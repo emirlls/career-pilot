@@ -1,0 +1,14 @@
+.idea/
+.dotnet-cli/
+.nuget/
+**/bin/
+**/obj/
+**/node_modules/
+**/.next/
+**/__pycache__/
+**/.venv/
+**/*.pyc
+.env
+.env.*
+!.env.example
+Logs/

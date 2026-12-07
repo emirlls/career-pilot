@@ -1,0 +1,11 @@
+.git
+.idea
+.dotnet-cli
+.nuget
+**/bin
+**/obj
+**/node_modules
+**/.next
+**/__pycache__
+**/.venv
+.env

@@ -1,0 +1,26 @@
+{
+  "culture": "en",
+  "texts": {
+    "Permission:CareerPilot": "CareerPilot",
+    "Permission:Profiles": "Profile",
+    "Permission:Profiles.Read": "View profile",
+    "Permission:Profiles.Update": "Update profile",
+    "CareerPilot:Profile:001": "Profile was not found.",
+    "Permission:Memberships": "Company memberships",
+    "Permission:Memberships.Read": "View company memberships",
+    "Permission:Memberships.Invite": "Invite company members",
+    "Permission:Memberships.Manage": "Manage company memberships",
+    "CareerPilot:CompanyInvitation:001": "The invitation expiry is invalid.",
+    "CareerPilot:CompanyInvitation:002": "The invitation email does not match this account.",
+    "CareerPilot:CompanyInvitation:003": "The invitation has been revoked.",
+    "CareerPilot:CompanyInvitation:004": "The invitation has already been used.",
+    "CareerPilot:CompanyInvitation:005": "The invitation has expired.",
+    "CareerPilot:CompanyInvitation:006": "The invitation was not found.",
+    "CareerPilot:CompanyInvitation:007": "A company context is required for this operation.",
+    "CareerPilot:CompanyInvitation:008": "A verified email address is required to accept an invitation.",
+    "CareerPilot:CompanyInvitation:009": "The company tenant was not found.",
+    "CareerPilot:CompanyMembership:001": "The company role is invalid.",
+    "CareerPilot:CompanyMembership:002": "The user is already an active member of this company.",
+    "CareerPilot:CompanyMembership:003": "Only an active company owner can invite members."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "culture": "tr",
+  "texts": {
+    "Permission:CareerPilot": "CareerPilot",
+    "Permission:Profiles": "Profil",
+    "Permission:Profiles.Read": "Profili görüntüle",
+    "Permission:Profiles.Update": "Profili düzenle",
+    "CareerPilot:Profile:001": "Profil bulunamadı.",
+    "Permission:Memberships": "Şirket üyelikleri",
+    "Permission:Memberships.Read": "Şirket üyeliklerini görüntüle",
+    "Permission:Memberships.Invite": "Şirkete üye davet et",
+    "Permission:Memberships.Manage": "Şirket üyeliklerini yönet",
+    "CareerPilot:CompanyInvitation:001": "Davet süresi geçersiz.",
+    "CareerPilot:CompanyInvitation:002": "Davet bu hesabın e-posta adresine ait değil.",
+    "CareerPilot:CompanyInvitation:003": "Davet iptal edilmiş.",
+    "CareerPilot:CompanyInvitation:004": "Davet daha önce kullanılmış.",
+    "CareerPilot:CompanyInvitation:005": "Davetin süresi dolmuş.",
+    "CareerPilot:CompanyInvitation:006": "Davet bulunamadı.",
+    "CareerPilot:CompanyInvitation:007": "Bu işlem için şirket bağlamı gerekli.",
+    "CareerPilot:CompanyInvitation:008": "Davet kabul etmek için doğrulanmış e-posta adresi gerekli.",
+    "CareerPilot:CompanyInvitation:009": "Şirket tenant'ı bulunamadı.",
+    "CareerPilot:CompanyMembership:001": "Şirket rolü geçersiz.",
+    "CareerPilot:CompanyMembership:002": "Kullanıcı bu şirkette zaten aktif üye.",
+    "CareerPilot:CompanyMembership:003": "Şirkete üye davet etmek için aktif şirket sahibi olmalısınız."
+  }
+}
