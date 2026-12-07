@@ -1,48 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CareerPilot.Entities.AiTasks;
+using CareerPilot.Enums;
 using CareerPilot.EntityFrameworkCore;
-using CareerPilot.Repositories.AiTasks;
 using Microsoft.EntityFrameworkCore;
-using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
-using Volo.Abp.MultiTenancy;
 
 namespace CareerPilot.Repositories.AiTasks;
 
-public sealed class EfCoreAiTaskRepository
-    : EfCoreRepository<ICareerPilotDbContext, AiTask, Guid>, IAiTaskRepository
+public class EfCoreAiTaskRepository : EfCoreRepository<ICareerPilotDbContext, AiTask, Guid>, IAiTaskRepository
 {
-    private readonly IDataFilter<IMultiTenant> multiTenantFilter;
-
-    public EfCoreAiTaskRepository(
-        IDbContextProvider<ICareerPilotDbContext> dbContextProvider,
-        IDataFilter<IMultiTenant> multiTenantFilter)
+    public EfCoreAiTaskRepository(IDbContextProvider<ICareerPilotDbContext> dbContextProvider)
         : base(dbContextProvider)
     {
-        this.multiTenantFilter = multiTenantFilter;
     }
 
-    public async Task<AiTask?> FindOwnedAsync(
-        Guid id,
-        Guid userId,
-        Guid? tenantId,
-        CancellationToken cancellationToken = default) =>
-        await (await GetQueryableAsync()).FirstOrDefaultAsync(
-            task => task.Id == id && task.UserId == userId && task.TenantId == tenantId,
-            GetCancellationToken(cancellationToken));
-
-    public async Task<AiTask?> FindNextPendingOrStaleAsync(
-        DateTime staleProcessingBefore,
-        CancellationToken cancellationToken = default)
+    public async Task<AiTask?> FindOwnedAsync(Guid id, Guid userId, CancellationToken cancellationToken = default)
     {
-        using (multiTenantFilter.Disable())
-        {
-            return await (await GetQueryableAsync())
-                .Where(task => task.Status == CareerPilot.Enums.AiTasks.AiTaskStatus.Pending ||
-                               (task.Status == CareerPilot.Enums.AiTasks.AiTaskStatus.Processing &&
-                                task.StartedAt < staleProcessingBefore))
-                .OrderBy(task => task.CreationTime)
-                .FirstOrDefaultAsync(GetCancellationToken(cancellationToken));
-        }
+        return await (await GetQueryableAsync())
+            .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId, GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<List<AiTask>> GetOwnedListAsync(
+        Guid userId,
+        int skipCount,
+        int maxResultCount,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await (await GetQueryableAsync())
+            .Where(t => t.UserId == userId)
+            .OrderByDescending(t => t.CreationTime)
+            .Skip(skipCount)
+            .Take(maxResultCount)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<long> GetOwnedCountAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync()).LongCountAsync(t => t.UserId == userId, GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<AiTask?> FindNextDueAsync(DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(t => (t.Status == AiTaskStatus.Pending && t.NextAttemptAt <= now)
+                        || (t.Status == AiTaskStatus.Processing && t.StartedAt <= staleBefore))
+            .OrderBy(t => t.NextAttemptAt)
+            .ThenBy(t => t.CreationTime)
+            .FirstOrDefaultAsync(GetCancellationToken(cancellationToken));
     }
 }

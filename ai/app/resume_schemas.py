@@ -18,7 +18,7 @@ class ResumeExperience(ResumeModel):
     start_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
     end_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
     is_current: bool = False
-    description: str = Field(default="", max_length=4_000)
+    description: str | None = Field(default=None, max_length=4_000)
     skills: list[str] = Field(default_factory=list, max_length=50)
     evidence: str | None = Field(default=None, max_length=1_000)
 

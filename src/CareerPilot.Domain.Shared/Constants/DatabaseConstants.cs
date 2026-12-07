@@ -2,8 +2,12 @@ namespace CareerPilot.Constants;
 
 public static class DatabaseConstants
 {
+    public const string ConnectionStringName = "Default";
     public const string SchemaName = "career_pilot";
-    public const string MigrationsHistory = "__ef_migrations_history";
+    public const string MigrationHistoryTable = "__ef_migrations_history";
+
+    /// <summary>Unbounded PostgreSQL text column, used for JSON documents and long free text.</summary>
+    public const string TextColumnType = "text";
 
     public static class Tables
     {
@@ -15,6 +19,6 @@ public static class DatabaseConstants
         public const string ResumeParses = "resume_parses";
         public const string Jobs = "jobs";
         public const string JobApplications = "job_applications";
-        public const string ApplicationStageHistories = "application_stage_histories";
+        public const string JobApplicationStageHistories = "job_application_stage_histories";
     }
 }

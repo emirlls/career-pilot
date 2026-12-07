@@ -1,144 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.Jobs;
 using CareerPilot.Entities.Jobs;
-using CareerPilot.Enums.Jobs;
-using CareerPilot.Jobs;
+using CareerPilot.Permissions.Jobs;
+using CareerPilot.Profiles.Jobs;
 using CareerPilot.Repositories.Jobs;
-using CareerPilot.Services.Jobs;
+using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
-using Volo.Abp.MultiTenancy;
+using Volo.Abp.Application.Dtos;
 using Volo.Abp.Users;
 
 namespace CareerPilot.Services.Jobs;
 
+/// <summary>
+/// Personal jobs are saved by an individual user outside any company; company jobs belong to the current tenant
+/// and go through draft, published and closed.
+/// </summary>
+[Authorize]
 public class JobAppService : CareerPilotAppService, IJobAppService
 {
-    private const int MaximumPageSize = 100;
-    private readonly IJobRepository jobRepository;
-    private readonly JobMapper jobMapper;
-    private readonly ICurrentTenant currentTenant;
+    private readonly IJobRepository _iJobRepository;
+    private readonly JobMapper _jobMapper;
 
-    public JobAppService(IJobRepository jobRepository, JobMapper jobMapper, ICurrentTenant currentTenant)
+    public JobAppService(IJobRepository jobRepository, JobMapper jobMapper)
     {
-        this.jobRepository = jobRepository;
-        this.jobMapper = jobMapper;
-        this.currentTenant = currentTenant;
+        _iJobRepository = jobRepository;
+        _jobMapper = jobMapper;
     }
 
-    public async Task<List<JobDto>> GetMineAsync(int skipCount = 0, int maxResultCount = 50, CancellationToken cancellationToken = default)
+    [Authorize(JobPermissions.Default)]
+    public async Task<PagedResultDto<JobDto>> GetPersonalListAsync(JobListInput input, CancellationToken cancellationToken = default)
     {
-        ValidatePage(skipCount, maxResultCount);
-        var jobs = await jobRepository.GetPersonalJobsAsync(CurrentUser.GetId(), skipCount, maxResultCount, cancellationToken);
-        return jobs.Select(jobMapper.ToDto).ToList();
+        var userId = CurrentUser.GetId();
+        var totalCount = await _iJobRepository.GetPersonalCountAsync(userId, cancellationToken);
+        var jobs = await _iJobRepository.GetPersonalListAsync(userId, input.SkipCount, input.MaxResultCount, cancellationToken);
+
+        return ToPagedResult(totalCount, jobs);
     }
 
-    public async Task<JobDto> CreateMineAsync(UpsertJobDto input, CancellationToken cancellationToken = default)
+    [Authorize(JobPermissions.Default)]
+    public async Task<JobDto> GetPersonalAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        Validate(input);
-        var job = CreateJob(null, CurrentUser.GetId(), input);
-        using (currentTenant.Change(null))
-            await jobRepository.InsertAsync(job, autoSave: true, cancellationToken);
-        return jobMapper.ToDto(job);
+        return _jobMapper.ToDto(await GetPersonalJobAsync(id, cancellationToken));
     }
 
-    public async Task<JobDto> UpdateMineAsync(Guid jobId, UpsertJobDto input, CancellationToken cancellationToken = default)
+    [Authorize(JobPermissions.ManagePersonal)]
+    public async Task<JobDto> CreatePersonalAsync(JobSaveDto input, CancellationToken cancellationToken = default)
     {
-        Validate(input);
-        var job = await FindPersonalJobAsync(jobId, cancellationToken);
-        Update(job, input);
-        using (currentTenant.Change(null))
-            await jobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
-        return jobMapper.ToDto(job);
+        var job = CreateJob(tenantId: null, CurrentUser.GetId(), input);
+        await _iJobRepository.InsertAsync(job, autoSave: true, cancellationToken);
+
+        return _jobMapper.ToDto(job);
     }
 
-    public async Task DeleteMineAsync(Guid jobId, CancellationToken cancellationToken = default)
+    [Authorize(JobPermissions.ManagePersonal)]
+    public async Task<JobDto> UpdatePersonalAsync(Guid id, JobSaveDto input, CancellationToken cancellationToken = default)
     {
-        var job = await FindPersonalJobAsync(jobId, cancellationToken);
-        using (currentTenant.Change(null))
-            await jobRepository.DeleteAsync(job, autoSave: true, cancellationToken);
+        var job = await GetPersonalJobAsync(id, cancellationToken);
+        return await UpdateJobAsync(job, input, cancellationToken);
     }
 
-    public async Task<List<JobDto>> GetCompanyJobsAsync(int skipCount = 0, int maxResultCount = 50, CancellationToken cancellationToken = default)
+    [Authorize(JobPermissions.ManagePersonal)]
+    public async Task DeletePersonalAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        ValidatePage(skipCount, maxResultCount);
-        var tenantId = RequireTenant();
-        var jobs = await jobRepository.GetCompanyJobsAsync(tenantId, skipCount, maxResultCount, cancellationToken);
-        return jobs.Select(jobMapper.ToDto).ToList();
+        var job = await GetPersonalJobAsync(id, cancellationToken);
+        await _iJobRepository.DeleteAsync(job, autoSave: true, cancellationToken);
     }
 
-    public async Task<JobDto> CreateCompanyJobAsync(UpsertJobDto input, CancellationToken cancellationToken = default)
+    [Authorize(JobPermissions.Default)]
+    public async Task<PagedResultDto<JobDto>> GetCompanyListAsync(JobListInput input, CancellationToken cancellationToken = default)
     {
-        Validate(input);
-        var job = CreateJob(RequireTenant(), null, input);
-        await jobRepository.InsertAsync(job, autoSave: true, cancellationToken);
-        return jobMapper.ToDto(job);
+        EnsureCompanyContext();
+        var totalCount = await _iJobRepository.GetCompanyCountAsync(cancellationToken);
+        var jobs = await _iJobRepository.GetCompanyListAsync(input.SkipCount, input.MaxResultCount, cancellationToken);
+
+        return ToPagedResult(totalCount, jobs);
     }
 
-    public async Task<JobDto> UpdateCompanyJobAsync(Guid jobId, UpsertJobDto input, CancellationToken cancellationToken = default)
+    [Authorize(JobPermissions.Default)]
+    public async Task<JobDto> GetCompanyAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        Validate(input);
-        var job = await FindCompanyJobAsync(jobId, cancellationToken);
-        Update(job, input);
-        await jobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
-        return jobMapper.ToDto(job);
+        return _jobMapper.ToDto(await GetCompanyJobAsync(id, cancellationToken));
     }
 
-    public async Task<JobDto> PublishCompanyJobAsync(Guid jobId, CancellationToken cancellationToken = default)
+    [Authorize(JobPermissions.ManageCompany)]
+    public async Task<JobDto> CreateCompanyAsync(JobSaveDto input, CancellationToken cancellationToken = default)
     {
-        var job = await FindCompanyJobAsync(jobId, cancellationToken);
+        var job = CreateJob(EnsureCompanyContext(), ownerUserId: null, input);
+        await _iJobRepository.InsertAsync(job, autoSave: true, cancellationToken);
+
+        return _jobMapper.ToDto(job);
+    }
+
+    [Authorize(JobPermissions.ManageCompany)]
+    public async Task<JobDto> UpdateCompanyAsync(Guid id, JobSaveDto input, CancellationToken cancellationToken = default)
+    {
+        var job = await GetCompanyJobAsync(id, cancellationToken);
+        return await UpdateJobAsync(job, input, cancellationToken);
+    }
+
+    [Authorize(JobPermissions.PublishCompany)]
+    public async Task<JobDto> PublishCompanyAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var job = await GetCompanyJobAsync(id, cancellationToken);
         job.Publish(Clock.Now);
-        await jobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
-        return jobMapper.ToDto(job);
+        await _iJobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
+
+        return _jobMapper.ToDto(job);
     }
 
-    public async Task<JobDto> CloseCompanyJobAsync(Guid jobId, CancellationToken cancellationToken = default)
+    [Authorize(JobPermissions.ManageCompany)]
+    public async Task<JobDto> CloseCompanyAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var job = await FindCompanyJobAsync(jobId, cancellationToken);
+        var job = await GetCompanyJobAsync(id, cancellationToken);
         job.Close();
-        await jobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
-        return jobMapper.ToDto(job);
+        await _iJobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
+
+        return _jobMapper.ToDto(job);
     }
 
-    private async Task<Job> FindPersonalJobAsync(Guid jobId, CancellationToken cancellationToken) =>
-        await jobRepository.FindPersonalJobAsync(jobId, CurrentUser.GetId(), cancellationToken)
-        ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
-
-    private async Task<Job> FindCompanyJobAsync(Guid jobId, CancellationToken cancellationToken) =>
-        await jobRepository.FindCompanyJobAsync(jobId, RequireTenant(), cancellationToken)
-        ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
-
-    private Guid RequireTenant() => currentTenant.Id ?? throw new BusinessException(ExceptionCodes.Job.TenantRequired);
-
-    private Job CreateJob(Guid? tenantId, Guid? ownerUserId, UpsertJobDto input) =>
-        new(GuidGenerator.Create(), tenantId, ownerUserId, input.Title, input.CompanyName,
-            input.Description, jobMapper.Serialize(input.RequiredSkills, JobConstants.MaxSkillCount),
-            jobMapper.Serialize(input.PreferredSkills, JobConstants.MaxSkillCount),
-            jobMapper.Serialize(input.LanguageRequirements, JobConstants.MaxLanguageCount),
-            input.MinimumExperienceYears, input.MaximumExperienceYears, input.Location,
-            input.WorkMode, input.EmploymentType, input.ClosingAt, input.SourceUrl);
-
-    private void Update(Job job, UpsertJobDto input) =>
-        job.Update(input.Title, input.CompanyName, input.Description,
-            jobMapper.Serialize(input.RequiredSkills, JobConstants.MaxSkillCount),
-            jobMapper.Serialize(input.PreferredSkills, JobConstants.MaxSkillCount),
-            jobMapper.Serialize(input.LanguageRequirements, JobConstants.MaxLanguageCount),
-            input.MinimumExperienceYears, input.MaximumExperienceYears, input.Location,
-            input.WorkMode, input.EmploymentType, input.ClosingAt, input.SourceUrl);
-
-    private static void Validate(UpsertJobDto input)
+    private Job CreateJob(Guid? tenantId, Guid? ownerUserId, JobSaveDto input)
     {
-        if (input.RequiredSkills is null || input.PreferredSkills is null || input.LanguageRequirements is null ||
-            input.RequiredSkills.Count > JobConstants.MaxSkillCount ||
-            input.PreferredSkills.Count > JobConstants.MaxSkillCount ||
-            input.LanguageRequirements.Count > JobConstants.MaxLanguageCount ||
-            !Enum.IsDefined(input.WorkMode) || !Enum.IsDefined(input.EmploymentType) ||
-            input.ClosingAt.HasValue && input.ClosingAt.Value <= DateTime.UtcNow)
-            throw new BusinessException(ExceptionCodes.Job.InvalidInput);
+        return new Job(
+            GuidGenerator.Create(),
+            tenantId,
+            ownerUserId,
+            input.Title,
+            input.CompanyName,
+            input.Description,
+            _jobMapper.SerializeList(input.RequiredSkills),
+            _jobMapper.SerializeList(input.PreferredSkills),
+            _jobMapper.SerializeList(input.LanguageRequirements),
+            input.MinimumExperienceYears,
+            input.MaximumExperienceYears,
+            input.Location,
+            input.WorkMode,
+            input.EmploymentType,
+            input.ClosingAt,
+            input.SourceUrl
+        );
     }
 
-    private static void ValidatePage(int skipCount, int maxResultCount)
+    private async Task<JobDto> UpdateJobAsync(Job job, JobSaveDto input, CancellationToken cancellationToken)
     {
-        if (skipCount < 0 || maxResultCount is < 1 or > MaximumPageSize)
-            throw new BusinessException(ExceptionCodes.Job.InvalidInput);
+        job.Update(
+            input.Title,
+            input.CompanyName,
+            input.Description,
+            _jobMapper.SerializeList(input.RequiredSkills),
+            _jobMapper.SerializeList(input.PreferredSkills),
+            _jobMapper.SerializeList(input.LanguageRequirements),
+            input.MinimumExperienceYears,
+            input.MaximumExperienceYears,
+            input.Location,
+            input.WorkMode,
+            input.EmploymentType,
+            input.ClosingAt,
+            input.SourceUrl
+        );
+        await _iJobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
+
+        return _jobMapper.ToDto(job);
+    }
+
+    private async Task<Job> GetPersonalJobAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return await _iJobRepository.FindPersonalAsync(id, CurrentUser.GetId(), cancellationToken)
+               ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
+    }
+
+    private async Task<Job> GetCompanyJobAsync(Guid id, CancellationToken cancellationToken)
+    {
+        EnsureCompanyContext();
+        return await _iJobRepository.FindCompanyAsync(id, cancellationToken)
+               ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
+    }
+
+    private Guid EnsureCompanyContext()
+    {
+        return CurrentTenant.Id ?? throw new BusinessException(ExceptionCodes.Job.TenantRequired);
+    }
+
+    private PagedResultDto<JobDto> ToPagedResult(long totalCount, List<Job> jobs)
+    {
+        return new PagedResultDto<JobDto>(totalCount, jobs.Select(_jobMapper.ToDto).ToList());
     }
 }

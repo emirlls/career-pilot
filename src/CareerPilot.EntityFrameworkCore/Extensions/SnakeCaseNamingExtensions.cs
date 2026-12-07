@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -5,88 +8,64 @@ namespace CareerPilot.Extensions;
 
 public static class SnakeCaseNamingExtensions
 {
-    public static void ApplySnakeCaseNamingToAllTables(this ModelBuilder modelBuilder)
+    /// <summary>
+    /// PostgreSQL-friendly names (job_applications.user_id, ix_job_applications_user_id ...) for the entities
+    /// in <paramref name="schema"/> only, so tables of other modules sharing the context keep their own names.
+    /// </summary>
+    public static void ApplySnakeCaseNaming(this ModelBuilder builder, string? schema)
     {
-        var candidates = modelBuilder.Model.GetEntityTypes()
-            .Where(entityType => entityType.GetTableName() is not null)
-            .ToArray();
+        Apply(builder.Model.GetEntityTypes().Where(e => string.Equals(e.GetSchema(), schema, StringComparison.Ordinal)));
+    }
 
-        foreach (var jsonRoot in candidates.Where(entityType =>
-                     entityType.IsMappedToJson() &&
-                     entityType.FindOwnership()?.PrincipalEntityType.IsMappedToJson() == false))
+    /// <summary>
+    /// Snake-cases every table, column, key, foreign key and index of the model,
+    /// e.g. PermissionGrants.ProviderName becomes permission_grants.provider_name.
+    /// </summary>
+    public static void ApplySnakeCaseNamingToAllTables(this ModelBuilder builder)
+    {
+        Apply(builder.Model.GetEntityTypes());
+    }
+
+    private static void Apply(IEnumerable<IMutableEntityType> entityTypes)
+    {
+        var candidates = entityTypes.Where(e => e.GetTableName() is not null).ToList();
+
+        // Types stored inside a JSON column (e.g. ABP's IdentityPasskeyData) use JSON property names, not columns;
+        // only the JSON column itself is renamed.
+        foreach (var jsonRoot in candidates.Where(e => e.IsMappedToJson() && e.FindOwnership()?.PrincipalEntityType.IsMappedToJson() == false))
         {
-            if (jsonRoot.GetContainerColumnName() is { } containerColumnName)
-            {
-                jsonRoot.SetContainerColumnName(ToSnakeCase(containerColumnName));
-            }
+            jsonRoot.SetContainerColumnName(jsonRoot.GetContainerColumnName()!.ToSnakeCase());
         }
 
-        var mappedEntities = candidates.Where(entityType => !entityType.IsMappedToJson()).ToArray();
+        var mappedTypes = candidates.Where(e => !e.IsMappedToJson()).ToList();
 
-        foreach (var entityType in mappedEntities)
+        // Tables and columns first: default key, foreign key and index names are derived from them.
+        foreach (var entityType in mappedTypes)
         {
-            entityType.SetTableName(ToSnakeCase(entityType.GetTableName()!));
+            entityType.SetTableName(entityType.GetTableName()!.ToSnakeCase());
 
             foreach (var property in entityType.GetProperties())
             {
-                var columnName = property.GetColumnName();
-                if (columnName is not null)
-                {
-                    property.SetColumnName(ToSnakeCase(columnName));
-                }
+                property.SetColumnName(property.GetColumnName().ToSnakeCase());
             }
         }
 
-        foreach (var entityType in mappedEntities)
+        foreach (var entityType in mappedTypes)
         {
             foreach (var key in entityType.GetKeys())
             {
-                if (key.GetName() is { } name)
-                {
-                    key.SetName(ToSnakeCase(name));
-                }
+                key.SetName(key.GetName()!.ToSnakeCase());
             }
 
             foreach (var foreignKey in entityType.GetForeignKeys())
             {
-                if (foreignKey.GetConstraintName() is { } name)
-                {
-                    foreignKey.SetConstraintName(ToSnakeCase(name));
-                }
+                foreignKey.SetConstraintName(foreignKey.GetConstraintName()!.ToSnakeCase());
             }
 
             foreach (var index in entityType.GetIndexes())
             {
-                if (index.GetDatabaseName() is { } name)
-                {
-                    index.SetDatabaseName(ToSnakeCase(name));
-                }
+                index.SetDatabaseName(index.GetDatabaseName()!.ToSnakeCase());
             }
         }
-    }
-
-    private static string ToSnakeCase(string value)
-    {
-        var result = new System.Text.StringBuilder(value.Length + 8);
-        for (var index = 0; index < value.Length; index++)
-        {
-            var character = value[index];
-            var hasPrevious = index > 0;
-            var hasNext = index + 1 < value.Length;
-            var previous = hasPrevious ? value[index - 1] : '\0';
-            var next = hasNext ? value[index + 1] : '\0';
-            var startsNewWord = char.IsUpper(character) && hasPrevious &&
-                (char.IsLower(previous) || char.IsDigit(previous) ||
-                 (char.IsUpper(previous) && hasNext && char.IsLower(next)));
-
-            if (startsNewWord && previous != '_')
-            {
-                result.Append('_');
-            }
-
-            result.Append(char.ToLowerInvariant(character));
-        }
-
-        return result.ToString();
     }
 }

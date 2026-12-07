@@ -1,5 +1,6 @@
-using CareerPilot.Enums.Companies;
+using System;
+using CareerPilot.Enums;
 
 namespace CareerPilot.Dtos.Companies;
 
-public sealed record CompanyMembershipDto(Guid TenantId, CompanyRole Role, DateTime JoinedAt);
+public record CompanyMembershipDto(Guid TenantId, CompanyRole Role, DateTime JoinedAt);

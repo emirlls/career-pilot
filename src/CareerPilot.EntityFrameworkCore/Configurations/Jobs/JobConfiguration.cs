@@ -1,30 +1,32 @@
 using CareerPilot.Constants;
 using CareerPilot.Entities.Jobs;
-using CareerPilot.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
 namespace CareerPilot.Configurations.Jobs;
 
-public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
+public class JobConfiguration : IEntityTypeConfiguration<Job>
 {
     public void Configure(EntityTypeBuilder<Job> builder)
     {
-        builder.ToTable(DatabaseConstants.Tables.Jobs, CareerPilotDbProperties.DbSchema);
+        builder.ToTable(CareerPilotDbProperties.DbTablePrefix + DatabaseConstants.Tables.Jobs, CareerPilotDbProperties.DbSchema);
         builder.ConfigureByConvention();
-        builder.Property(job => job.Title).IsRequired().HasMaxLength(JobConstants.MaxTitleLength);
-        builder.Property(job => job.CompanyName).IsRequired().HasMaxLength(JobConstants.MaxCompanyNameLength);
-        builder.Property(job => job.Description).IsRequired().HasMaxLength(JobConstants.MaxDescriptionLength);
-        builder.Property(job => job.RequiredSkillsJson).IsRequired().HasColumnType("text");
-        builder.Property(job => job.PreferredSkillsJson).IsRequired().HasColumnType("text");
-        builder.Property(job => job.LanguageRequirementsJson).IsRequired().HasColumnType("text");
-        builder.Property(job => job.Location).HasMaxLength(JobConstants.MaxLocationLength);
-        builder.Property(job => job.SourceUrl).HasMaxLength(JobConstants.MaxSourceUrlLength);
-        builder.Property(job => job.Status).HasConversion<string>().HasMaxLength(20);
-        builder.Property(job => job.WorkMode).HasConversion<string>().HasMaxLength(20);
-        builder.Property(job => job.EmploymentType).HasConversion<string>().HasMaxLength(20);
-        builder.HasIndex(job => new { job.TenantId, job.Status, job.CreationTime });
-        builder.HasIndex(job => new { job.TenantId, job.OwnerUserId, job.CreationTime });
+
+        builder.Ignore(j => j.IsPersonal);
+        builder.Property(j => j.Title).IsRequired().HasMaxLength(JobConstants.TitleMaxLength);
+        builder.Property(j => j.CompanyName).IsRequired().HasMaxLength(JobConstants.CompanyNameMaxLength);
+        builder.Property(j => j.Description).IsRequired().HasColumnType(DatabaseConstants.TextColumnType);
+        builder.Property(j => j.RequiredSkillsJson).IsRequired().HasColumnType(DatabaseConstants.TextColumnType);
+        builder.Property(j => j.PreferredSkillsJson).IsRequired().HasColumnType(DatabaseConstants.TextColumnType);
+        builder.Property(j => j.LanguageRequirementsJson).IsRequired().HasColumnType(DatabaseConstants.TextColumnType);
+        builder.Property(j => j.Location).HasMaxLength(JobConstants.LocationMaxLength);
+        builder.Property(j => j.SourceUrl).HasMaxLength(JobConstants.SourceUrlMaxLength);
+        builder.Property(j => j.Status).HasConversion<string>().HasMaxLength(JobConstants.EnumMaxLength).IsRequired();
+        builder.Property(j => j.WorkMode).HasConversion<string>().HasMaxLength(JobConstants.EnumMaxLength).IsRequired();
+        builder.Property(j => j.EmploymentType).HasConversion<string>().HasMaxLength(JobConstants.EnumMaxLength).IsRequired();
+
+        builder.HasIndex(j => new { j.TenantId, j.Status, j.CreationTime });
+        builder.HasIndex(j => new { j.OwnerUserId, j.CreationTime });
     }
 }

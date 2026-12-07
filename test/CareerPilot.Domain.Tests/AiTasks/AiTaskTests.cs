@@ -1,65 +1,72 @@
+using System;
+using CareerPilot.Constants;
 using CareerPilot.Entities.AiTasks;
-using CareerPilot.Enums.AiTasks;
+using CareerPilot.Enums;
+using Shouldly;
 using Volo.Abp;
 using Xunit;
 
-namespace CareerPilot.Domain.Tests.AiTasks;
+namespace CareerPilot.AiTasks;
 
-public sealed class AiTaskTests
+public class AiTaskTests
 {
-    private static readonly DateTime Now = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Now = new(2026, 12, 7, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime StaleBefore = Now.AddMinutes(-AiTaskConstants.StaleProcessingMinutes);
+
+    private static AiTask NewTask() => new(Guid.NewGuid(), Guid.NewGuid(), null, "{\"messages\":[]}", Now);
 
     [Fact]
-    public void New_task_starts_pending_and_can_complete_after_processing()
+    public void A_started_task_completes_with_the_answer()
     {
-        var task = Create();
+        var aiTask = NewTask();
 
-        Assert.Equal(AiTaskStatus.Pending, task.Status);
+        aiTask.Start(Now, StaleBefore);
+        aiTask.Complete("Merhaba", "qwen3:4b", Now.AddMinutes(1));
 
-        task.Start(Now);
-        task.Complete("answer", "local-model", Now.AddSeconds(4));
-
-        Assert.Equal(AiTaskStatus.Completed, task.Status);
-        Assert.Equal("answer", task.Result);
-        Assert.Equal("local-model", task.ModelName);
-        Assert.Equal(Now, task.StartedAt);
-        Assert.Equal(Now.AddSeconds(4), task.CompletedAt);
+        aiTask.Status.ShouldBe(AiTaskStatus.Completed);
+        aiTask.AttemptCount.ShouldBe(1);
+        aiTask.Result.ShouldBe("Merhaba");
+        aiTask.ModelName.ShouldBe("qwen3:4b");
     }
 
     [Fact]
-    public void Task_cannot_complete_before_processing()
+    public void A_transient_failure_is_retried_with_backoff_until_the_attempts_are_used_up()
     {
-        var task = Create();
+        var aiTask = NewTask();
 
-        Assert.Throws<BusinessException>(() => task.Complete("answer", "local-model", Now));
+        aiTask.Start(Now, StaleBefore);
+        aiTask.RetryOrFail(ExceptionCodes.LocalAiService.Unavailable, Now);
+        aiTask.Status.ShouldBe(AiTaskStatus.Pending);
+        aiTask.NextAttemptAt.ShouldBe(Now.AddMinutes(1));
+        aiTask.CanStart(Now, StaleBefore).ShouldBeFalse();
+
+        for (var attempt = 2; attempt <= AiTaskConstants.MaxAttemptCount; attempt++)
+        {
+            aiTask.Start(aiTask.NextAttemptAt, StaleBefore);
+            aiTask.RetryOrFail(ExceptionCodes.LocalAiService.Unavailable, aiTask.StartedAt!.Value);
+        }
+
+        aiTask.Status.ShouldBe(AiTaskStatus.Failed);
+        aiTask.AttemptCount.ShouldBe(AiTaskConstants.MaxAttemptCount);
+        aiTask.FailureCode.ShouldBe(ExceptionCodes.LocalAiService.Unavailable);
     }
 
     [Fact]
-    public void Failed_task_cannot_be_completed()
+    public void A_task_stuck_in_processing_can_be_claimed_again()
     {
-        var task = Create();
-        task.Start(Now);
-        task.Fail("CareerPilot:LocalAiService:001", Now.AddSeconds(4));
+        var aiTask = NewTask();
+        aiTask.Start(Now, StaleBefore);
 
-        Assert.Equal(AiTaskStatus.Failed, task.Status);
-        Assert.Throws<BusinessException>(() => task.Complete("answer", "local-model", Now.AddSeconds(5)));
+        aiTask.CanStart(Now.AddMinutes(1), Now.AddMinutes(1).AddMinutes(-AiTaskConstants.StaleProcessingMinutes)).ShouldBeFalse();
+        var later = Now.AddMinutes(AiTaskConstants.StaleProcessingMinutes + 1);
+        aiTask.CanStart(later, later.AddMinutes(-AiTaskConstants.StaleProcessingMinutes)).ShouldBeTrue();
     }
 
     [Fact]
-    public void Stale_processing_task_can_be_reclaimed()
+    public void Only_a_processing_task_can_be_completed()
     {
-        var task = Create();
-        task.Start(Now);
+        var exception = Should.Throw<BusinessException>(() => NewTask().Complete("x", "model", Now));
 
-        task.Start(Now.AddMinutes(31));
-
-        Assert.Equal(AiTaskStatus.Processing, task.Status);
-        Assert.Equal(Now.AddMinutes(31), task.StartedAt);
+        exception.Code.ShouldBe(ExceptionCodes.AiTask.InvalidState);
     }
-
-    private static AiTask Create() => new(
-        Guid.NewGuid(),
-        Guid.NewGuid(),
-        Guid.NewGuid(),
-        "{\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}]}");
 }

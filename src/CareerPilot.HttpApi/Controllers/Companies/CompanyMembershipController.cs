@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using CareerPilot.Dtos.Companies;
-using CareerPilot.HttpApi;
+using CareerPilot.Permissions.CompanyMemberships;
 using CareerPilot.Services.Companies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,17 +13,19 @@ namespace CareerPilot.Controllers.Companies;
 [Authorize]
 [RemoteService(Name = CareerPilotRemoteServiceConsts.RemoteServiceName)]
 [Area(CareerPilotRemoteServiceConsts.ModuleName)]
-[Route(CareerPilotRemoteServiceConsts.RoutePrefix + "/company-membership")]
-public sealed class CompanyMembershipController : CareerPilotController
+[Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
+public class CompanyMembershipController : CareerPilotController, ICompanyMembershipAppService
 {
-    private readonly ICompanyMembershipAppService _companyMembershipAppService;
+    private readonly ICompanyMembershipAppService _iCompanyMembershipAppService;
 
     public CompanyMembershipController(ICompanyMembershipAppService companyMembershipAppService)
     {
-        _companyMembershipAppService = companyMembershipAppService;
+        _iCompanyMembershipAppService = companyMembershipAppService;
     }
 
-    [HttpGet("mine")]
-    public async Task<IReadOnlyList<CompanyMembershipDto>> GetMineAsync(CancellationToken cancellationToken = default) =>
-        await _companyMembershipAppService.GetMineAsync(cancellationToken);
+    /// <summary>The companies the current user is an active member of.</summary>
+    [HttpGet("company-memberships/mine")]
+    [Authorize(CompanyMembershipPermissions.Default)]
+    public async Task<List<CompanyMembershipDto>> GetMineAsync(CancellationToken cancellationToken = default)
+        => await _iCompanyMembershipAppService.GetMineAsync(cancellationToken);
 }

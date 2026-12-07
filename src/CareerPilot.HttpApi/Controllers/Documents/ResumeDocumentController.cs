@@ -1,74 +1,62 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using CareerPilot.Constants;
 using CareerPilot.Dtos.Documents;
-using CareerPilot.HttpApi;
-using CareerPilot.Permissions;
+using CareerPilot.Permissions.Documents;
 using CareerPilot.Services.Documents;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Volo.Abp;
+using Volo.Abp.Application.Dtos;
+using Volo.Abp.Content;
 
 namespace CareerPilot.Controllers.Documents;
 
 [Authorize]
 [RemoteService(Name = CareerPilotRemoteServiceConsts.RemoteServiceName)]
 [Area(CareerPilotRemoteServiceConsts.ModuleName)]
-[Route(CareerPilotRemoteServiceConsts.RoutePrefix + "/resume-documents")]
-public sealed class ResumeDocumentController(
-    IResumeDocumentAppService resumeDocumentAppService,
-    IResumeParseAppService resumeParseAppService) : CareerPilotController
+[Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
+public class ResumeDocumentController : CareerPilotController, IResumeDocumentAppService
 {
-    [HttpPost]
-    [Authorize(CareerPilotPermissions.ResumeDocuments.Upload)]
-    [RequestSizeLimit(11 * 1024 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 11 * 1024 * 1024)]
+    private readonly IResumeDocumentAppService _iResumeDocumentAppService;
+
+    public ResumeDocumentController(IResumeDocumentAppService resumeDocumentAppService)
+    {
+        _iResumeDocumentAppService = resumeDocumentAppService;
+    }
+
+    /// <summary>Uploads a resume (PDF or DOCX, max 10 MB) as multipart form field <c>file</c>.</summary>
+    [HttpPost("resume-documents")]
     [Consumes("multipart/form-data")]
-    public async Task<ResumeDocumentDto> UploadAsync(
-        [FromForm] IFormFile file,
+    [RequestSizeLimit(ResumeDocumentConstants.RequestSizeLimitInBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = ResumeDocumentConstants.RequestSizeLimitInBytes)]
+    [Authorize(ResumeDocumentPermissions.Upload)]
+    public async Task<ResumeDocumentDto> UploadAsync([FromForm] ResumeDocumentUploadDto input, CancellationToken cancellationToken = default)
+        => await _iResumeDocumentAppService.UploadAsync(input, cancellationToken);
+
+    /// <summary>The current user's resumes, newest first.</summary>
+    [HttpGet("resume-documents")]
+    [Authorize(ResumeDocumentPermissions.Default)]
+    public async Task<PagedResultDto<ResumeDocumentDto>> GetListAsync(
+        [FromQuery] ResumeDocumentListInput input,
         CancellationToken cancellationToken = default)
-    {
-        await using var stream = file.OpenReadStream();
-        return await resumeDocumentAppService.UploadAsync(file.FileName, stream, cancellationToken);
-    }
+        => await _iResumeDocumentAppService.GetListAsync(input, cancellationToken);
 
-    [HttpGet("mine")]
-    [Authorize(CareerPilotPermissions.ResumeDocuments.Read)]
-    public Task<IReadOnlyList<ResumeDocumentDto>> GetMineAsync(CancellationToken cancellationToken = default) =>
-        resumeDocumentAppService.GetMineAsync(cancellationToken);
+    [HttpGet("resume-documents/{id:guid}")]
+    [Authorize(ResumeDocumentPermissions.Default)]
+    public async Task<ResumeDocumentDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
+        => await _iResumeDocumentAppService.GetAsync(id, cancellationToken);
 
-    [HttpGet("{id:guid}/download")]
-    [Authorize(CareerPilotPermissions.ResumeDocuments.Read)]
-    public async Task<IActionResult> DownloadMineAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var document = await resumeDocumentAppService.DownloadMineAsync(id, cancellationToken);
-        return File(document.Content, document.ContentType, document.FileName);
-    }
+    /// <summary>Downloads the original file.</summary>
+    [HttpGet("resume-documents/{id:guid}/file")]
+    [Authorize(ResumeDocumentPermissions.Default)]
+    public async Task<IRemoteStreamContent> GetFileAsync(Guid id, CancellationToken cancellationToken = default)
+        => await _iResumeDocumentAppService.GetFileAsync(id, cancellationToken);
 
-    [HttpPost("{documentId:guid}/parse")]
-    [Authorize(CareerPilotPermissions.ResumeDocuments.Parse)]
-    public Task<ResumeParseDto> RequestParseAsync(Guid documentId, CancellationToken cancellationToken = default) =>
-        resumeParseAppService.RequestAsync(documentId, cancellationToken);
-
-    [HttpGet("parses/{parseId:guid}")]
-    [Authorize(CareerPilotPermissions.ResumeDocuments.Read)]
-    public Task<ResumeParseDto> GetParseAsync(Guid parseId, CancellationToken cancellationToken = default) =>
-        resumeParseAppService.GetAsync(parseId, cancellationToken);
-
-    [HttpPut("parses/{parseId:guid}/draft")]
-    [Authorize(CareerPilotPermissions.ResumeDocuments.Parse)]
-    [RequestSizeLimit(1_048_576)]
-    public Task<ResumeParseDto> UpdateParseDraftAsync(
-        Guid parseId,
-        UpdateResumeParseDraftDto input,
-        CancellationToken cancellationToken = default) =>
-        resumeParseAppService.UpdateDraftAsync(parseId, input, cancellationToken);
-
-    [HttpPost("parses/{parseId:guid}/approve")]
-    [Authorize(CareerPilotPermissions.ResumeDocuments.Parse)]
-    public Task<ResumeParseDto> ApproveParseAsync(Guid parseId, CancellationToken cancellationToken = default) =>
-        resumeParseAppService.ApproveAsync(parseId, cancellationToken);
-
-    [HttpDelete("{id:guid}")]
-    [Authorize(CareerPilotPermissions.ResumeDocuments.Delete)]
-    public Task DeleteMineAsync(Guid id, CancellationToken cancellationToken = default) =>
-        resumeDocumentAppService.DeleteMineAsync(id, cancellationToken);
+    /// <summary>Deletes the resume together with its parses and stored files.</summary>
+    [HttpDelete("resume-documents/{id:guid}")]
+    [Authorize(ResumeDocumentPermissions.Delete)]
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+        => await _iResumeDocumentAppService.DeleteAsync(id, cancellationToken);
 }

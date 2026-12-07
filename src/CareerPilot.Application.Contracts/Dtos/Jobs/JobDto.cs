@@ -1,8 +1,10 @@
-using CareerPilot.Enums.Jobs;
+using System;
+using System.Collections.Generic;
+using CareerPilot.Enums;
 
 namespace CareerPilot.Dtos.Jobs;
 
-public sealed record JobDto(
+public record JobDto(
     Guid Id,
     Guid? TenantId,
     string Title,
@@ -20,4 +22,5 @@ public sealed record JobDto(
     DateTime? ClosingAt,
     string? SourceUrl,
     JobStatus Status,
-    DateTime CreationTime);
+    DateTime CreationTime
+);

@@ -1,149 +1,87 @@
-using System.IO.Compression;
-using System.Security.Cryptography;
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.Documents;
 using CareerPilot.Entities.Documents;
 using CareerPilot.Managers.Documents;
+using CareerPilot.Permissions.Documents;
+using CareerPilot.Profiles.Documents;
 using CareerPilot.Repositories.Documents;
+using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
+using Volo.Abp.Application.Dtos;
+using Volo.Abp.Content;
 using Volo.Abp.Users;
 
 namespace CareerPilot.Services.Documents;
 
+[Authorize]
 public class ResumeDocumentAppService : CareerPilotAppService, IResumeDocumentAppService
 {
-    private readonly IResumeDocumentRepository resumeDocumentRepository;
-    private readonly ResumeDocumentStorageManager resumeDocumentStorageManager;
-    private readonly IResumeParseRepository resumeParseRepository;
+    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
+    private readonly ResumeDocumentManager _resumeDocumentManager;
+    private readonly ResumeDocumentMapper _resumeDocumentMapper;
 
     public ResumeDocumentAppService(
         IResumeDocumentRepository resumeDocumentRepository,
-        ResumeDocumentStorageManager resumeDocumentStorageManager,
-        IResumeParseRepository resumeParseRepository)
+        ResumeDocumentManager resumeDocumentManager,
+        ResumeDocumentMapper resumeDocumentMapper
+    )
     {
-        this.resumeDocumentRepository = resumeDocumentRepository;
-        this.resumeDocumentStorageManager = resumeDocumentStorageManager;
-        this.resumeParseRepository = resumeParseRepository;
+        _iResumeDocumentRepository = resumeDocumentRepository;
+        _resumeDocumentManager = resumeDocumentManager;
+        _resumeDocumentMapper = resumeDocumentMapper;
     }
 
-    public async Task<ResumeDocumentDto> UploadAsync(
-        string fileName,
-        Stream content,
-        CancellationToken cancellationToken = default)
+    [Authorize(ResumeDocumentPermissions.Upload)]
+    public async Task<ResumeDocumentDto> UploadAsync(ResumeDocumentUploadDto input, CancellationToken cancellationToken = default)
     {
-        var safeFileName = Path.GetFileName(fileName);
-        var extension = Path.GetExtension(safeFileName).ToLowerInvariant();
-        if (safeFileName.Length > 255 || extension is not (".pdf" or ".docx"))
-        {
-            throw new BusinessException(ExceptionCodes.ResumeDocument.InvalidFile);
-        }
+        await using var content = input.File.GetStream();
+        var document = await _resumeDocumentManager.UploadAsync(CurrentUser.GetId(), input.File.FileName, content, cancellationToken);
 
-        await using var memoryStream = new MemoryStream();
-        var buffer = new byte[81920];
-        int bytesRead;
-        while ((bytesRead = await content.ReadAsync(buffer, cancellationToken)) > 0)
-        {
-            if (memoryStream.Length + bytesRead > DocumentConstants.MaxResumeSizeInBytes)
-            {
-                throw new BusinessException(ExceptionCodes.ResumeDocument.InvalidFile);
-            }
-
-            await memoryStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-        }
-
-        if (memoryStream.Length == 0)
-        {
-            throw new BusinessException(ExceptionCodes.ResumeDocument.InvalidFile);
-        }
-
-        memoryStream.Position = 0;
-        var signature = new byte[4];
-        var read = await memoryStream.ReadAsync(signature, cancellationToken);
-        var isPdf = extension == ".pdf" && read >= 4 && signature.AsSpan(0, 4).SequenceEqual("%PDF"u8);
-        var isDocx = extension == ".docx" && read >= 4 && signature.AsSpan(0, 4).SequenceEqual("PK\u0003\u0004"u8);
-        if (!isPdf && !isDocx)
-        {
-            throw new BusinessException(ExceptionCodes.ResumeDocument.InvalidFile);
-        }
-
-        if (isDocx)
-        {
-            try
-            {
-                memoryStream.Position = 0;
-                using var archive = new ZipArchive(memoryStream, ZipArchiveMode.Read, leaveOpen: true);
-                if (archive.GetEntry("[Content_Types].xml") is null || archive.GetEntry("word/document.xml") is null)
-                {
-                    throw new BusinessException(ExceptionCodes.ResumeDocument.InvalidFile);
-                }
-            }
-            catch (InvalidDataException)
-            {
-                throw new BusinessException(ExceptionCodes.ResumeDocument.InvalidFile);
-            }
-        }
-
-        memoryStream.Position = 0;
-        var blobName = GuidGenerator.Create().ToString("N");
-        var sha256 = Convert.ToHexString(await SHA256.HashDataAsync(memoryStream, cancellationToken));
-        memoryStream.Position = 0;
-        var document = new ResumeDocument(
-            GuidGenerator.Create(), CurrentUser.GetId(), safeFileName,
-            isPdf ? DocumentConstants.PdfContentType : DocumentConstants.DocxContentType,
-            blobName, sha256, memoryStream.Length, Clock.Now);
-
-        await resumeDocumentStorageManager.SaveAsync(blobName, memoryStream, cancellationToken);
-        try
-        {
-            await resumeDocumentRepository.InsertAsync(document, autoSave: true, cancellationToken);
-        }
-        catch
-        {
-            await resumeDocumentStorageManager.DeleteAsync(blobName, cancellationToken);
-            throw;
-        }
-
-        return Map(document);
+        return _resumeDocumentMapper.ToDto(document);
     }
 
-    public async Task<IReadOnlyList<ResumeDocumentDto>> GetMineAsync(CancellationToken cancellationToken = default)
+    [Authorize(ResumeDocumentPermissions.Default)]
+    public async Task<PagedResultDto<ResumeDocumentDto>> GetListAsync(
+        ResumeDocumentListInput input,
+        CancellationToken cancellationToken = default
+    )
     {
-        var documents = await resumeDocumentRepository.GetListOwnedAsync(CurrentUser.GetId(), cancellationToken);
-        return documents.Select(Map).ToArray();
+        var userId = CurrentUser.GetId();
+        var totalCount = await _iResumeDocumentRepository.GetOwnedCountAsync(userId, cancellationToken);
+        var documents = await _iResumeDocumentRepository.GetOwnedListAsync(userId, input.SkipCount, input.MaxResultCount, cancellationToken);
+
+        return new PagedResultDto<ResumeDocumentDto>(totalCount, documents.Select(_resumeDocumentMapper.ToDto).ToList());
     }
 
-    public async Task<ResumeDocumentDownload> DownloadMineAsync(
-        Guid documentId,
-        CancellationToken cancellationToken = default)
+    [Authorize(ResumeDocumentPermissions.Default)]
+    public async Task<ResumeDocumentDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var document = await resumeDocumentRepository.FindOwnedAsync(documentId, CurrentUser.GetId(), cancellationToken)
-            ?? throw new BusinessException(ExceptionCodes.ResumeDocument.NotFound);
-        var content = await resumeDocumentStorageManager.GetAsync(document.BlobName, cancellationToken);
-        return new ResumeDocumentDownload(content, document.ContentType, document.FileName);
+        return _resumeDocumentMapper.ToDto(await GetOwnedAsync(id, cancellationToken));
     }
 
-    public async Task DeleteMineAsync(Guid documentId, CancellationToken cancellationToken = default)
+    [Authorize(ResumeDocumentPermissions.Default)]
+    public async Task<IRemoteStreamContent> GetFileAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var document = await resumeDocumentRepository.FindOwnedAsync(documentId, CurrentUser.GetId(), cancellationToken)
-            ?? throw new BusinessException(ExceptionCodes.ResumeDocument.NotFound);
-        var parses = await resumeParseRepository.GetListOwnedByDocumentAsync(documentId, CurrentUser.GetId(), cancellationToken);
-        foreach (var parse in parses)
-        {
-            if (!string.IsNullOrWhiteSpace(parse.ExtractedTextBlobName))
-            {
-                await resumeDocumentStorageManager.DeleteAsync(parse.ExtractedTextBlobName, cancellationToken);
-            }
-        }
+        var document = await GetOwnedAsync(id, cancellationToken);
+        var file = await _resumeDocumentManager.GetFileAsync(document, cancellationToken);
 
-        await resumeDocumentStorageManager.DeleteAsync(document.BlobName, cancellationToken);
-        foreach (var parse in parses)
-        {
-            await resumeParseRepository.DeleteAsync(parse, autoSave: true, cancellationToken);
-        }
-
-        await resumeDocumentRepository.DeleteAsync(document, autoSave: true, cancellationToken);
+        return new RemoteStreamContent(file.Content, file.FileName, file.ContentType);
     }
 
-    private static ResumeDocumentDto Map(ResumeDocument document) => new(
-        document.Id, document.FileName, document.ContentType, document.SizeInBytes, document.Sha256, document.UploadedAt);
+    [Authorize(ResumeDocumentPermissions.Delete)]
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var document = await GetOwnedAsync(id, cancellationToken);
+        await _resumeDocumentManager.DeleteAsync(document, cancellationToken);
+    }
+
+    private async Task<ResumeDocument> GetOwnedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return await _iResumeDocumentRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
+               ?? throw new BusinessException(ExceptionCodes.ResumeDocument.NotFound);
+    }
 }

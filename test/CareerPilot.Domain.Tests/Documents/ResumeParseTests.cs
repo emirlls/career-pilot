@@ -1,84 +1,71 @@
+using System;
 using CareerPilot.Constants;
 using CareerPilot.Entities.Documents;
-using CareerPilot.Enums.Documents;
+using CareerPilot.Enums;
+using Shouldly;
 using Volo.Abp;
 using Xunit;
 
-namespace CareerPilot.Domain.Tests.Documents;
+namespace CareerPilot.Documents;
 
-public sealed class ResumeParseTests
+public class ResumeParseTests
 {
-    private static readonly DateTime Now = new(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Now = new(2026, 12, 7, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime StaleBefore = Now.AddMinutes(-ResumeParseConstants.StaleProcessingMinutes);
 
-    [Fact]
-    public void NewParse_IsPendingAndStartsAtVersion()
+    private static ResumeParse NewCompletedParse()
     {
-        var parse = CreateParse();
-
-        Assert.Equal(ResumeParseStatus.Pending, parse.Status);
-        Assert.Equal(1, parse.Version);
-        Assert.Equal(0, parse.AttemptCount);
-    }
-
-    [Fact]
-    public void Complete_StoresSeparateExtractionAndAwaitingReviewResult()
-    {
-        var parse = CreateProcessingParse();
-
-        parse.Complete("extracted-resume-text", "{}", "local-model", "resume-parse-v1", Now.AddMinutes(1));
-
-        Assert.Equal(ResumeParseStatus.Completed, parse.Status);
-        Assert.Equal("extracted-resume-text", parse.ExtractedTextBlobName);
-        Assert.NotNull(parse.ParsedResultJson);
-        Assert.Null(parse.FailureCode);
-    }
-
-    [Fact]
-    public void UserCanEditDraftBeforeApprovingIt()
-    {
-        var parse = CreateProcessingParse();
-        parse.Complete("extracted-resume-text", "{\"fullName\":null}", "local-model", "resume-parse-v1", Now);
-        parse.UpdateDraft("{\"fullName\":\"Ada Yılmaz\"}");
-        parse.Approve(Now.AddMinutes(1), []);
-
-        Assert.Equal(ResumeParseStatus.Approved, parse.Status);
-        Assert.Contains("Ada Yılmaz", parse.ParsedResultJson);
-    }
-
-    [Fact]
-    public void Approve_RequiresACompletedParse()
-    {
-        var parse = CreateParse();
-
-        var exception = Assert.Throws<BusinessException>(() => parse.Approve(Now, []));
-
-        Assert.Equal(ExceptionCodes.ResumeParse.InvalidState, exception.Code);
-    }
-
-    [Fact]
-    public void RetryOrFail_SchedulesBoundedRetryThenFails()
-    {
-        var parse = CreateProcessingParse();
-        parse.RetryOrFail(ExceptionCodes.LocalAiService.Unavailable, Now);
-
-        Assert.Equal(ResumeParseStatus.Pending, parse.Status);
-        Assert.Equal(Now.AddMinutes(1), parse.NextAttemptAt);
-
-        parse.Start(Now.AddMinutes(1), Now.AddMinutes(-29));
-        parse.RetryOrFail(ExceptionCodes.LocalAiService.Unavailable, Now.AddMinutes(1));
-        parse.Start(Now.AddMinutes(3), Now.AddMinutes(-27));
-        parse.RetryOrFail(ExceptionCodes.LocalAiService.Unavailable, Now.AddMinutes(3));
-
-        Assert.Equal(ResumeParseStatus.Failed, parse.Status);
-        Assert.Equal(3, parse.AttemptCount);
-    }
-
-    private static ResumeParse CreateParse() => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, Now);
-
-    private static ResumeParse CreateProcessingParse()
-    {
-        var parse = CreateParse();
-        parse.Start(Now, Now.AddMinutes(-30));
+        var parse = new ResumeParse(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, Now);
+        parse.Start(Now, StaleBefore);
+        parse.Complete("extracted-1", "{}", "qwen3:4b", "resume-parse-v2", Now);
         return parse;
+    }
+
+    [Fact]
+    public void A_completed_parse_can_be_edited_and_approved_once()
+    {
+        var parse = NewCompletedParse();
+
+        parse.UpdateDraft("{\"fullName\":\"Ayşe Yılmaz\"}");
+        parse.Approve(Now, ["headline"]);
+
+        parse.Status.ShouldBe(ResumeParseStatus.Approved);
+        parse.ProfileAppliedAt.ShouldBe(Now);
+        parse.ProfileAppliedFieldsJson.ShouldBe("[\"headline\"]");
+        Should.Throw<BusinessException>(() => parse.UpdateDraft("{}")).Code.ShouldBe(ExceptionCodes.ResumeParse.InvalidState);
+    }
+
+    [Fact]
+    public void Approving_without_profile_changes_records_no_application_time()
+    {
+        var parse = NewCompletedParse();
+
+        parse.Approve(Now, []);
+
+        parse.ProfileAppliedAt.ShouldBeNull();
+        parse.ProfileAppliedFieldsJson.ShouldBe(ResumeParseConstants.EmptyJsonArray);
+    }
+
+    [Fact]
+    public void A_parse_that_is_not_completed_cannot_be_approved()
+    {
+        var parse = new ResumeParse(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, Now);
+
+        Should.Throw<BusinessException>(() => parse.Approve(Now, [])).Code.ShouldBe(ExceptionCodes.ResumeParse.InvalidState);
+    }
+
+    [Fact]
+    public void A_failed_attempt_is_retried_until_the_limit()
+    {
+        var parse = new ResumeParse(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, Now);
+
+        for (var attempt = 1; attempt <= ResumeParseConstants.MaxAttemptCount; attempt++)
+        {
+            parse.Start(parse.NextAttemptAt, StaleBefore);
+            parse.RetryOrFail(ExceptionCodes.LocalAiService.Timeout, parse.StartedAt!.Value);
+        }
+
+        parse.Status.ShouldBe(ResumeParseStatus.Failed);
+        parse.FailureCode.ShouldBe(ExceptionCodes.LocalAiService.Timeout);
     }
 }

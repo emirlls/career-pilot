@@ -1,8 +1,10 @@
-using CareerPilot.Enums.Companies;
+using System;
+using CareerPilot.Enums;
 
 namespace CareerPilot.Dtos.Companies;
 
-public sealed record CompanyInvitationDto(
+/// <param name="Token">The secret of the invitation link; returned only once, when the invitation is created.</param>
+public record CompanyInvitationDto(
     Guid Id,
     Guid TenantId,
     string Email,
@@ -10,4 +12,5 @@ public sealed record CompanyInvitationDto(
     DateTime ExpiresAt,
     bool IsAccepted,
     bool IsRevoked,
-    string? Token);
+    string? Token
+);

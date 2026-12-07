@@ -1,58 +1,92 @@
+using System;
 using CareerPilot.Constants;
-using CareerPilot.Enums.AiTasks;
+using CareerPilot.Enums;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
 
 namespace CareerPilot.Entities.AiTasks;
 
-public sealed class AiTask : CreationAuditedAggregateRoot<Guid>, IMultiTenant
+/// <summary>
+/// A request queued for the local model. The background worker claims it, runs the inference and records the
+/// answer; transient runtime errors are retried with backoff before the task is marked failed.
+/// </summary>
+public class AiTask : CreationAuditedAggregateRoot<Guid>, IMultiTenant
 {
     public Guid? TenantId { get; private set; }
     public Guid UserId { get; private set; }
     public AiTaskStatus Status { get; private set; }
-    public string InputJson { get; private set; } = string.Empty;
+    public string InputJson { get; private set; } = default!;
     public string? Result { get; private set; }
     public string? ModelName { get; private set; }
     public string? FailureCode { get; private set; }
+    public int AttemptCount { get; private set; }
+    public DateTime NextAttemptAt { get; private set; }
     public DateTime? StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
 
-    private AiTask() { }
+    protected AiTask()
+    {
+    }
 
-    public AiTask(Guid id, Guid userId, Guid? tenantId, string inputJson) : base(id)
+    public AiTask(Guid id, Guid userId, Guid? tenantId, string inputJson, DateTime now) : base(id)
     {
         UserId = Check.NotDefaultOrNull<Guid>(userId, nameof(userId));
         TenantId = tenantId;
-        InputJson = Check.NotNullOrWhiteSpace(inputJson, nameof(inputJson), 32768);
+        InputJson = Check.NotNullOrWhiteSpace(inputJson, nameof(inputJson), AiTaskConstants.InputJsonMaxLength);
         Status = AiTaskStatus.Pending;
+        NextAttemptAt = now;
     }
 
-    public void Start(DateTime startedAt)
+    public bool CanStart(DateTime now, DateTime staleBefore)
     {
-        if (Status != AiTaskStatus.Pending &&
-            !(Status == AiTaskStatus.Processing && StartedAt < startedAt.AddMinutes(-30)))
+        var isDue = Status == AiTaskStatus.Pending && NextAttemptAt <= now;
+        var isStale = Status == AiTaskStatus.Processing && StartedAt <= staleBefore;
+        return isDue || isStale;
+    }
+
+    public void Start(DateTime now, DateTime staleBefore)
+    {
+        if (!CanStart(now, staleBefore))
         {
             throw new BusinessException(ExceptionCodes.AiTask.InvalidState);
         }
 
+        AttemptCount++;
         Status = AiTaskStatus.Processing;
-        StartedAt = startedAt;
+        StartedAt = now;
+        FailureCode = null;
     }
 
     public void Complete(string result, string modelName, DateTime completedAt)
     {
         EnsureProcessing();
-        Result = Check.NotNullOrWhiteSpace(result, nameof(result), 32000);
-        ModelName = Check.NotNullOrWhiteSpace(modelName, nameof(modelName), 128);
+        Result = Check.NotNullOrWhiteSpace(result, nameof(result), AiTaskConstants.ResultMaxLength);
+        ModelName = Check.NotNullOrWhiteSpace(modelName, nameof(modelName), AiTaskConstants.ModelNameMaxLength);
         Status = AiTaskStatus.Completed;
         CompletedAt = completedAt;
+    }
+
+    /// <summary>Schedules another attempt with exponential backoff, or fails once the attempts are used up.</summary>
+    public void RetryOrFail(string failureCode, DateTime now)
+    {
+        EnsureProcessing();
+        if (AttemptCount >= AiTaskConstants.MaxAttemptCount)
+        {
+            Fail(failureCode, now);
+            return;
+        }
+
+        FailureCode = Check.NotNullOrWhiteSpace(failureCode, nameof(failureCode), AiTaskConstants.FailureCodeMaxLength);
+        NextAttemptAt = now.AddMinutes(Math.Pow(2, AttemptCount - 1));
+        StartedAt = null;
+        Status = AiTaskStatus.Pending;
     }
 
     public void Fail(string failureCode, DateTime completedAt)
     {
         EnsureProcessing();
-        FailureCode = Check.NotNullOrWhiteSpace(failureCode, nameof(failureCode), 128);
+        FailureCode = Check.NotNullOrWhiteSpace(failureCode, nameof(failureCode), AiTaskConstants.FailureCodeMaxLength);
         Status = AiTaskStatus.Failed;
         CompletedAt = completedAt;
     }

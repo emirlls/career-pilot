@@ -1,53 +1,64 @@
+using System;
+using CareerPilot.Constants;
 using CareerPilot.Entities.Companies;
-using CareerPilot.Enums.Companies;
+using CareerPilot.Enums;
+using Shouldly;
 using Volo.Abp;
 using Xunit;
 
-namespace CareerPilot.Domain.Tests.Companies;
+namespace CareerPilot.Companies;
 
-public sealed class CompanyInvitationTests
+public class CompanyInvitationTests
 {
-    private static readonly DateTime Now = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Now = new(2026, 12, 7, 10, 0, 0, DateTimeKind.Utc);
 
-    private static CompanyInvitation Create(DateTime? expiresAt = null) => new(
-        Guid.NewGuid(), Guid.NewGuid(), "owner@example.test", new string('A', 64),
-        CompanyRole.Owner, expiresAt ?? Now.AddHours(24), Now);
+    private static CompanyInvitation NewInvitation() => new(
+        Guid.NewGuid(), Guid.NewGuid(), " Recruiter@Example.test ", new string('a', CompanyInvitationConstants.TokenHashLength),
+        CompanyRole.Recruiter, Now.AddHours(24), Now);
 
     [Fact]
-    public void Accept_normalizes_email_and_records_member()
+    public void The_invited_email_accepts_case_insensitively()
     {
+        var invitation = NewInvitation();
         var userId = Guid.NewGuid();
-        var invitation = Create();
 
-        invitation.Accept(userId, "OWNER@example.test", Now);
+        invitation.Accept(userId, "recruiter@example.TEST", Now.AddHours(1));
 
-        Assert.Equal(userId, invitation.AcceptedByUserId);
-        Assert.Equal(Now, invitation.AcceptedAt);
-        Assert.False(invitation.IsUsableAt(Now));
+        invitation.AcceptedByUserId.ShouldBe(userId);
+        invitation.IsUsableAt(Now.AddHours(2)).ShouldBeFalse();
     }
 
     [Fact]
-    public void Accept_rejects_different_email()
+    public void Another_email_cannot_accept()
     {
-        var invitation = Create();
+        var exception = Should.Throw<BusinessException>(() => NewInvitation().Accept(Guid.NewGuid(), "other@example.test", Now));
 
-        Assert.Throws<BusinessException>(() => invitation.Accept(Guid.NewGuid(), "other@example.test", Now));
+        exception.Code.ShouldBe(ExceptionCodes.CompanyInvitation.EmailMismatch);
     }
 
     [Fact]
-    public void Expired_invitation_cannot_be_accepted()
+    public void Expired_revoked_and_used_invitations_cannot_be_accepted()
     {
-        var invitation = Create(Now.AddMinutes(1));
+        var expired = NewInvitation();
+        var revoked = NewInvitation();
+        revoked.Revoke();
+        var used = NewInvitation();
+        used.Accept(Guid.NewGuid(), "recruiter@example.test", Now);
 
-        Assert.Throws<BusinessException>(() => invitation.Accept(Guid.NewGuid(), "owner@example.test", Now.AddMinutes(2)));
+        Should.Throw<BusinessException>(() => expired.Accept(Guid.NewGuid(), "recruiter@example.test", Now.AddHours(24)))
+            .Code.ShouldBe(ExceptionCodes.CompanyInvitation.Expired);
+        Should.Throw<BusinessException>(() => revoked.Accept(Guid.NewGuid(), "recruiter@example.test", Now))
+            .Code.ShouldBe(ExceptionCodes.CompanyInvitation.Revoked);
+        Should.Throw<BusinessException>(() => used.Accept(Guid.NewGuid(), "recruiter@example.test", Now))
+            .Code.ShouldBe(ExceptionCodes.CompanyInvitation.AlreadyAccepted);
     }
 
     [Fact]
-    public void Revoked_invitation_cannot_be_accepted()
+    public void An_invitation_must_expire_in_the_future()
     {
-        var invitation = Create();
-        invitation.Revoke();
+        var exception = Should.Throw<BusinessException>(() => new CompanyInvitation(
+            Guid.NewGuid(), Guid.NewGuid(), "a@example.test", new string('a', 64), CompanyRole.Owner, Now, Now));
 
-        Assert.Throws<BusinessException>(() => invitation.Accept(Guid.NewGuid(), "owner@example.test", Now));
+        exception.Code.ShouldBe(ExceptionCodes.CompanyInvitation.InvalidExpiry);
     }
 }

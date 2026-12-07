@@ -1,0 +1,41 @@
+using CareerPilot.Entities.AiTasks;
+using CareerPilot.Entities.Companies;
+using CareerPilot.Entities.Documents;
+using CareerPilot.Entities.IndividualProfiles;
+using CareerPilot.Entities.JobApplications;
+using CareerPilot.Entities.Jobs;
+using CareerPilot.Repositories.AiTasks;
+using CareerPilot.Repositories.Companies;
+using CareerPilot.Repositories.Documents;
+using CareerPilot.Repositories.IndividualProfiles;
+using CareerPilot.Repositories.JobApplications;
+using CareerPilot.Repositories.Jobs;
+using Microsoft.Extensions.DependencyInjection;
+using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.Modularity;
+
+namespace CareerPilot.EntityFrameworkCore;
+
+[DependsOn(
+    typeof(CareerPilotDomainModule),
+    typeof(AbpEntityFrameworkCoreModule)
+)]
+public class CareerPilotEntityFrameworkCoreModule : AbpModule
+{
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.AddAbpDbContext<CareerPilotDbContext>(options =>
+        {
+            options.AddDefaultRepositories<ICareerPilotDbContext>();
+
+            options.AddRepository<IndividualProfile, EfCoreIndividualProfileRepository>();
+            options.AddRepository<CompanyMembership, EfCoreCompanyMembershipRepository>();
+            options.AddRepository<CompanyInvitation, EfCoreCompanyInvitationRepository>();
+            options.AddRepository<AiTask, EfCoreAiTaskRepository>();
+            options.AddRepository<ResumeDocument, EfCoreResumeDocumentRepository>();
+            options.AddRepository<ResumeParse, EfCoreResumeParseRepository>();
+            options.AddRepository<Job, EfCoreJobRepository>();
+            options.AddRepository<JobApplication, EfCoreJobApplicationRepository>();
+        });
+    }
+}

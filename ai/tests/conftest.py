@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+
+import httpx
+import pytest
+
+from app.config import Settings
+from app.ollama_client import OllamaClient
+
+Handler = Callable[[httpx.Request], httpx.Response]
+
+
+def ollama_answer(content: str) -> httpx.Response:
+    return httpx.Response(200, json={"model": "qwen3:4b", "message": {"role": "assistant", "content": content}})
+
+
+class FakeOllama:
+    """Answers queued responses in order and records the request bodies."""
+
+    def __init__(self, *responses: httpx.Response | Handler) -> None:
+        self.responses = list(responses)
+        self.requests: list[dict] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "qwen3:4b"}]})
+        self.requests.append(json.loads(request.content))
+        response = self.responses.pop(0)
+        return response(request) if callable(response) else response
+
+
+@pytest.fixture
+def settings() -> Settings:
+    return Settings(base_url="http://ollama:11434", model="qwen3:4b", timeout_seconds=10)
+
+
+@pytest.fixture
+def make_client(settings: Settings):
+    def factory(fake: FakeOllama) -> OllamaClient:
+        return OllamaClient(settings, transport=httpx.MockTransport(fake))
+
+    return factory

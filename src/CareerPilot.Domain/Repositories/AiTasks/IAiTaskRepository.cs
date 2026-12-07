@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using CareerPilot.Entities.AiTasks;
 using Volo.Abp.Domain.Repositories;
 
@@ -5,13 +9,12 @@ namespace CareerPilot.Repositories.AiTasks;
 
 public interface IAiTaskRepository : IRepository<AiTask, Guid>
 {
-    Task<AiTask?> FindOwnedAsync(
-        Guid id,
-        Guid userId,
-        Guid? tenantId,
-        CancellationToken cancellationToken = default);
+    Task<AiTask?> FindOwnedAsync(Guid id, Guid userId, CancellationToken cancellationToken = default);
 
-    Task<AiTask?> FindNextPendingOrStaleAsync(
-        DateTime staleProcessingBefore,
-        CancellationToken cancellationToken = default);
+    Task<List<AiTask>> GetOwnedListAsync(Guid userId, int skipCount, int maxResultCount, CancellationToken cancellationToken = default);
+
+    Task<long> GetOwnedCountAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the oldest task that is due (pending and past its next attempt time) or stuck in processing.</summary>
+    Task<AiTask?> FindNextDueAsync(DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default);
 }

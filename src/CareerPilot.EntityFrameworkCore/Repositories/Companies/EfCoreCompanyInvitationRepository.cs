@@ -1,34 +1,33 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CareerPilot.Entities.Companies;
 using CareerPilot.EntityFrameworkCore;
-using CareerPilot.Repositories.Companies;
 using Microsoft.EntityFrameworkCore;
-using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.MultiTenancy;
 
 namespace CareerPilot.Repositories.Companies;
 
-public sealed class EfCoreCompanyInvitationRepository
+public class EfCoreCompanyInvitationRepository
     : EfCoreRepository<ICareerPilotDbContext, CompanyInvitation, Guid>, ICompanyInvitationRepository
 {
-    private readonly IDataFilter<IMultiTenant> _multiTenantFilter;
-
-    public EfCoreCompanyInvitationRepository(
-        IDbContextProvider<ICareerPilotDbContext> dbContextProvider,
-        IDataFilter<IMultiTenant> multiTenantFilter) : base(dbContextProvider)
+    public EfCoreCompanyInvitationRepository(IDbContextProvider<ICareerPilotDbContext> dbContextProvider)
+        : base(dbContextProvider)
     {
-        _multiTenantFilter = multiTenantFilter;
     }
 
     public async Task<CompanyInvitation?> FindByTokenHashAcrossTenantsAsync(
-        string tokenHash, CancellationToken cancellationToken = default)
+        string tokenHash,
+        CancellationToken cancellationToken = default
+    )
     {
-        using (_multiTenantFilter.Disable())
+        using (DataFilter.Disable<IMultiTenant>())
         {
             return await (await GetQueryableAsync())
-                .FirstOrDefaultAsync(invitation => invitation.TokenHash == tokenHash,
-                    GetCancellationToken(cancellationToken));
+                .FirstOrDefaultAsync(i => i.TokenHash == tokenHash, GetCancellationToken(cancellationToken));
         }
     }
 }

@@ -1,12 +1,19 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
 using CareerPilot.Constants;
-using CareerPilot.Enums.Documents;
+using CareerPilot.Enums;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
 
 namespace CareerPilot.Entities.Documents;
 
-public sealed class ResumeParse : CreationAuditedAggregateRoot<Guid>, IMultiTenant
+/// <summary>
+/// One versioned AI parse of a <see cref="ResumeDocument"/>. The extracted text and the structured result are kept
+/// apart from the original file; the result only becomes profile data after the user reviews and approves it.
+/// </summary>
+public class ResumeParse : CreationAuditedAggregateRoot<Guid>, IMultiTenant
 {
     public Guid? TenantId { get; private set; }
     public Guid ResumeDocumentId { get; private set; }
@@ -23,9 +30,11 @@ public sealed class ResumeParse : CreationAuditedAggregateRoot<Guid>, IMultiTena
     public DateTime? StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
     public DateTime? ProfileAppliedAt { get; private set; }
-    public string ProfileAppliedFieldsJson { get; private set; } = "[]";
+    public string ProfileAppliedFieldsJson { get; private set; } = ResumeParseConstants.EmptyJsonArray;
 
-    private ResumeParse() { }
+    protected ResumeParse()
+    {
+    }
 
     public ResumeParse(Guid id, Guid resumeDocumentId, Guid userId, int version, DateTime now) : base(id)
     {
@@ -41,11 +50,16 @@ public sealed class ResumeParse : CreationAuditedAggregateRoot<Guid>, IMultiTena
         NextAttemptAt = now;
     }
 
-    public void Start(DateTime now, DateTime staleBefore)
+    public bool CanStart(DateTime now, DateTime staleBefore)
     {
         var isDue = Status == ResumeParseStatus.Pending && NextAttemptAt <= now;
         var isStale = Status == ResumeParseStatus.Processing && StartedAt <= staleBefore;
-        if (!isDue && !isStale)
+        return isDue || isStale;
+    }
+
+    public void Start(DateTime now, DateTime staleBefore)
+    {
+        if (!CanStart(now, staleBefore))
         {
             throw new BusinessException(ExceptionCodes.ResumeParse.InvalidState);
         }
@@ -56,55 +70,57 @@ public sealed class ResumeParse : CreationAuditedAggregateRoot<Guid>, IMultiTena
         FailureCode = null;
     }
 
-    public void Complete(string extractedTextBlobName, string parsedResultJson,
-        string modelName, string promptVersion, DateTime completedAt)
+    public void Complete(
+        string extractedTextBlobName,
+        string parsedResultJson,
+        string modelName,
+        string promptVersion,
+        DateTime completedAt
+    )
     {
         EnsureProcessing();
-        ExtractedTextBlobName = Check.NotNullOrWhiteSpace(extractedTextBlobName,
-            nameof(extractedTextBlobName), 100);
-        ParsedResultJson = Check.NotNullOrWhiteSpace(parsedResultJson, nameof(parsedResultJson), 128_000);
-        ModelName = Check.NotNullOrWhiteSpace(modelName, nameof(modelName), 128);
-        PromptVersion = Check.NotNullOrWhiteSpace(promptVersion, nameof(promptVersion), 64);
+        ExtractedTextBlobName = Check.NotNullOrWhiteSpace(
+            extractedTextBlobName, nameof(extractedTextBlobName), ResumeParseConstants.ExtractedTextBlobNameMaxLength);
+        ParsedResultJson = Check.NotNullOrWhiteSpace(
+            parsedResultJson, nameof(parsedResultJson), ResumeParseConstants.ParsedResultJsonMaxLength);
+        ModelName = Check.NotNullOrWhiteSpace(modelName, nameof(modelName), ResumeParseConstants.ModelNameMaxLength);
+        PromptVersion = Check.NotNullOrWhiteSpace(promptVersion, nameof(promptVersion), ResumeParseConstants.PromptVersionMaxLength);
         Status = ResumeParseStatus.Completed;
         CompletedAt = completedAt;
     }
 
     public void UpdateDraft(string parsedResultJson)
     {
-        if (Status != ResumeParseStatus.Completed)
+        EnsureCompleted();
+        if (parsedResultJson.Length > ResumeParseConstants.ParsedResultJsonMaxLength)
         {
-            throw new BusinessException(ExceptionCodes.ResumeParse.InvalidState);
+            throw new BusinessException(ExceptionCodes.ResumeParse.InvalidDraft);
         }
 
-        ParsedResultJson = Check.NotNullOrWhiteSpace(parsedResultJson, nameof(parsedResultJson), 128_000);
+        ParsedResultJson = Check.NotNullOrWhiteSpace(parsedResultJson, nameof(parsedResultJson));
     }
 
     public void Approve(DateTime approvedAt, IReadOnlyCollection<string> appliedProfileFields)
     {
-        if (Status != ResumeParseStatus.Completed)
-        {
-            throw new BusinessException(ExceptionCodes.ResumeParse.InvalidState);
-        }
-
+        EnsureCompleted();
         Status = ResumeParseStatus.Approved;
         CompletedAt = approvedAt;
         ProfileAppliedAt = appliedProfileFields.Count == 0 ? null : approvedAt;
-        ProfileAppliedFieldsJson = System.Text.Json.JsonSerializer.Serialize(appliedProfileFields);
+        ProfileAppliedFieldsJson = JsonSerializer.Serialize(appliedProfileFields);
     }
 
+    /// <summary>Schedules another attempt with exponential backoff, or fails once the attempts are used up.</summary>
     public void RetryOrFail(string failureCode, DateTime now)
     {
         EnsureProcessing();
-        FailureCode = Check.NotNullOrWhiteSpace(failureCode, nameof(failureCode), 128);
-        if (AttemptCount >= 3)
+        if (AttemptCount >= ResumeParseConstants.MaxAttemptCount)
         {
-            Status = ResumeParseStatus.Failed;
-            CompletedAt = now;
+            Fail(failureCode, now);
             return;
         }
 
-        var delayMinutes = Math.Pow(2, AttemptCount - 1);
-        NextAttemptAt = now.AddMinutes(delayMinutes);
+        FailureCode = Check.NotNullOrWhiteSpace(failureCode, nameof(failureCode), ResumeParseConstants.FailureCodeMaxLength);
+        NextAttemptAt = now.AddMinutes(Math.Pow(2, AttemptCount - 1));
         StartedAt = null;
         Status = ResumeParseStatus.Pending;
     }
@@ -112,9 +128,17 @@ public sealed class ResumeParse : CreationAuditedAggregateRoot<Guid>, IMultiTena
     public void Fail(string failureCode, DateTime completedAt)
     {
         EnsureProcessing();
-        FailureCode = Check.NotNullOrWhiteSpace(failureCode, nameof(failureCode), 128);
+        FailureCode = Check.NotNullOrWhiteSpace(failureCode, nameof(failureCode), ResumeParseConstants.FailureCodeMaxLength);
         Status = ResumeParseStatus.Failed;
         CompletedAt = completedAt;
+    }
+
+    private void EnsureCompleted()
+    {
+        if (Status != ResumeParseStatus.Completed)
+        {
+            throw new BusinessException(ExceptionCodes.ResumeParse.InvalidState);
+        }
     }
 
     private void EnsureProcessing()

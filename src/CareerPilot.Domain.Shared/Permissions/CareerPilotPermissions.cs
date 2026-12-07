@@ -1,77 +1,97 @@
-using CareerPilot.Enums.Companies;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CareerPilot.Enums;
+using CareerPilot.Permissions.AiTasks;
+using CareerPilot.Permissions.Companies;
+using CareerPilot.Permissions.CompanyMemberships;
+using CareerPilot.Permissions.Documents;
+using CareerPilot.Permissions.IndividualProfiles;
+using CareerPilot.Permissions.JobApplications;
+using CareerPilot.Permissions.Jobs;
+using Volo.Abp.Reflection;
 
 namespace CareerPilot.Permissions;
 
+/// <summary>
+/// Platform-level permissions, one group per feature. Personal permissions go to every registered user through
+/// the default individual role; company permissions are granted per tenant from the member's company role.
+/// Who may act on a given record (owner, tenant) is still decided by the domain and repository rules.
+/// </summary>
 public static class CareerPilotPermissions
 {
-    public const string GroupName = "CareerPilot";
+    public const string Prefix = "CareerPilot";
 
-    public static class Profiles
+    private static readonly Type[] FeaturePermissionTypes =
+    [
+        typeof(IndividualProfilePermissions),
+        typeof(CompanyMembershipPermissions),
+        typeof(CompanyPermissions),
+        typeof(AiTaskPermissions),
+        typeof(ResumeDocumentPermissions),
+        typeof(JobPermissions),
+        typeof(JobApplicationPermissions)
+    ];
+
+    /// <summary>What every registered user needs for the personal career features.</summary>
+    private static readonly string[] IndividualPermissions =
+    [
+        IndividualProfilePermissions.Default,
+        IndividualProfilePermissions.Update,
+        CompanyMembershipPermissions.Default,
+        AiTaskPermissions.Default,
+        AiTaskPermissions.Submit,
+        ResumeDocumentPermissions.Default,
+        ResumeDocumentPermissions.Upload,
+        ResumeDocumentPermissions.Delete,
+        ResumeDocumentPermissions.Parse,
+        JobPermissions.Default,
+        JobPermissions.ManagePersonal,
+        JobApplicationPermissions.Default,
+        JobApplicationPermissions.Manage
+    ];
+
+    public static IReadOnlyList<string> GetAll()
     {
-        public const string GroupName = CareerPilotPermissions.GroupName + ".Profiles";
-        public const string Read = GroupName + ".Read";
-        public const string Update = GroupName + ".Update";
+        return FeaturePermissionTypes
+            .SelectMany(ReflectionHelper.GetPublicConstantsRecursively)
+            .Where(IsPermissionName)
+            .ToList();
     }
 
-    public static class Memberships
+    public static IReadOnlyList<string> GetIndividualPermissions()
     {
-        public const string GroupName = CareerPilotPermissions.GroupName + ".Memberships";
-        public const string Read = GroupName + ".Read";
-        public const string Invite = GroupName + ".Invite";
-        public const string Manage = GroupName + ".Manage";
+        return IndividualPermissions;
     }
 
-    public static class Companies
+    /// <summary>Permissions granted inside a company tenant for the member's role.</summary>
+    public static IReadOnlyList<string> GetCompanyRolePermissions(CompanyRole role)
     {
-        public const string GroupName = CareerPilotPermissions.GroupName + ".Companies";
-        public const string Provision = GroupName + ".Provision";
+        return role switch
+        {
+            CompanyRole.Owner =>
+            [
+                CompanyMembershipPermissions.Default, CompanyMembershipPermissions.Invite, CompanyMembershipPermissions.Manage,
+                AiTaskPermissions.Default, AiTaskPermissions.Submit,
+                JobPermissions.Default, JobPermissions.ManageCompany, JobPermissions.PublishCompany
+            ],
+            CompanyRole.Recruiter =>
+            [
+                CompanyMembershipPermissions.Default,
+                AiTaskPermissions.Default, AiTaskPermissions.Submit,
+                JobPermissions.Default, JobPermissions.ManageCompany, JobPermissions.PublishCompany
+            ],
+            CompanyRole.HiringManager =>
+            [
+                CompanyMembershipPermissions.Default,
+                AiTaskPermissions.Default, AiTaskPermissions.Submit,
+                JobPermissions.Default, JobPermissions.ManageCompany
+            ],
+            CompanyRole.CompanyViewer => [CompanyMembershipPermissions.Default, JobPermissions.Default],
+            _ => []
+        };
     }
 
-    public static class AiTasks
-    {
-        public const string GroupName = CareerPilotPermissions.GroupName + ".AiTasks";
-        public const string Read = GroupName + ".Read";
-        public const string Submit = GroupName + ".Submit";
-    }
-
-    public static class ResumeDocuments
-    {
-        public const string GroupName = CareerPilotPermissions.GroupName + ".ResumeDocuments";
-        public const string Read = GroupName + ".Read";
-        public const string Upload = GroupName + ".Upload";
-        public const string Delete = GroupName + ".Delete";
-        public const string Parse = GroupName + ".Parse";
-    }
-
-    public static class Jobs
-    {
-        public const string GroupName = CareerPilotPermissions.GroupName + ".Jobs";
-        public const string Read = GroupName + ".Read";
-        public const string ManagePersonal = GroupName + ".ManagePersonal";
-        public const string ManageCompany = GroupName + ".ManageCompany";
-        public const string PublishCompany = GroupName + ".PublishCompany";
-    }
-
-    public static class Applications
-    {
-        public const string GroupName = CareerPilotPermissions.GroupName + ".Applications";
-        public const string Read = GroupName + ".Read";
-        public const string Manage = GroupName + ".Manage";
-    }
-
-    public static string[] GetPermissionsForRole(CompanyRole role) => role switch
-    {
-        CompanyRole.Owner =>
-        [
-            Memberships.Read, Memberships.Invite, Memberships.Manage,
-            AiTasks.Read, AiTasks.Submit,
-            Jobs.Read, Jobs.ManageCompany, Jobs.PublishCompany
-        ],
-        CompanyRole.Recruiter =>
-        [Memberships.Read, AiTasks.Read, AiTasks.Submit, Jobs.Read, Jobs.ManageCompany, Jobs.PublishCompany],
-        CompanyRole.HiringManager =>
-        [Memberships.Read, AiTasks.Read, AiTasks.Submit, Jobs.Read, Jobs.ManageCompany],
-        CompanyRole.CompanyViewer => [Memberships.Read],
-        _ => []
-    };
+    /// <summary>Permission names are <c>CareerPilot.{Feature}.{Type}</c>; group names (<c>CareerPilot.{Feature}</c>) are skipped.</summary>
+    private static bool IsPermissionName(string name) => name.Count(c => c == '.') == 2;
 }

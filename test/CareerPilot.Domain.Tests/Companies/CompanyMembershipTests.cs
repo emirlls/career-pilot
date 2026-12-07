@@ -1,33 +1,41 @@
+using System;
+using CareerPilot.Constants;
 using CareerPilot.Entities.Companies;
-using CareerPilot.Enums.Companies;
+using CareerPilot.Enums;
+using Shouldly;
+using Volo.Abp;
 using Xunit;
 
-namespace CareerPilot.Domain.Tests.Companies;
+namespace CareerPilot.Companies;
 
-public sealed class CompanyMembershipTests
+public class CompanyMembershipTests
 {
     [Fact]
-    public void Same_user_can_hold_memberships_in_multiple_companies()
+    public void A_deactivated_member_can_rejoin_with_a_new_role()
     {
-        var userId = Guid.NewGuid();
-        var first = new CompanyMembership(Guid.NewGuid(), Guid.NewGuid(), userId, CompanyRole.Owner, DateTime.UtcNow);
-        var second = new CompanyMembership(Guid.NewGuid(), Guid.NewGuid(), userId, CompanyRole.Recruiter, DateTime.UtcNow);
+        var membership = new CompanyMembership(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CompanyRole.Recruiter, DateTime.UtcNow);
 
-        Assert.Equal(userId, first.UserId);
-        Assert.Equal(userId, second.UserId);
-        Assert.NotEqual(first.TenantId, second.TenantId);
+        membership.Deactivate();
+        membership.Reactivate(CompanyRole.HiringManager);
+
+        membership.IsActive.ShouldBeTrue();
+        membership.Role.ShouldBe(CompanyRole.HiringManager);
     }
 
     [Fact]
-    public void Deactivated_membership_can_be_reactivated()
+    public void An_active_member_cannot_join_again()
     {
-        var membership = new CompanyMembership(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CompanyRole.Recruiter, DateTime.UtcNow);
+        var membership = new CompanyMembership(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CompanyRole.Recruiter, DateTime.UtcNow);
 
-        membership.Deactivate();
-        Assert.False(membership.IsActive);
+        Should.Throw<BusinessException>(() => membership.Reactivate(CompanyRole.Owner))
+            .Code.ShouldBe(ExceptionCodes.CompanyMembership.AlreadyActive);
+    }
 
-        membership.Reactivate();
-        Assert.True(membership.IsActive);
+    [Fact]
+    public void Unknown_roles_are_rejected()
+    {
+        Should.Throw<BusinessException>(() =>
+                new CompanyMembership(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), (CompanyRole)99, DateTime.UtcNow))
+            .Code.ShouldBe(ExceptionCodes.CompanyMembership.InvalidRole);
     }
 }

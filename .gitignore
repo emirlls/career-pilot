@@ -12,3 +12,18 @@
 .env.*
 !.env.example
 Logs/
+
+## User-specific IDE files
+*.DotSettings.user
+*.suo
+*.user
+
+## Secrets & certificates (never commit real credentials)
+**/appsettings.secrets.json
+*.pfx
+
+# Archives may hold server secrets (database dumps, certificates); keep them out of git.
+*.tar.gz
+*.tgz
+careerpilot-secrets*
+*.egg-info/

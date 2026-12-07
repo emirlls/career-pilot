@@ -1,44 +1,106 @@
+"""Service settings, read once from the environment.
+
+Every value has a default sized for a CPU-only VDS (about 6 cores and 8 GB RAM) running a small quantized model
+through Ollama. Resume text must never leave the server, so the runtime address has to be local or private.
+"""
+
+from __future__ import annotations
+
 from dataclasses import dataclass
+from functools import lru_cache
 import ipaddress
 import os
 from urllib.parse import urlparse
 
+# Non-thinking Qwen3 4B (Apache-2.0), Q4_K_M: ~2.5 GB, good Turkish and reliable JSON on CPU.
+DEFAULT_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
+LOCAL_HOST_NAMES = {"localhost", "ollama", "host.docker.internal"}
+LOCAL_HOST_SUFFIXES = (".internal", ".local", ".localhost")
+
 
 @dataclass(frozen=True)
 class Settings:
-    local_llm_base_url: str
-    local_llm_model: str | None
-    local_llm_timeout_seconds: float
+    base_url: str = "http://127.0.0.1:11434"
+    model: str = DEFAULT_MODEL
+    # The whole request budget (queue wait, inference and one repair attempt). Must stay below the API's
+    # Ai:ChatTimeoutSeconds / Ai:ResumeParseTimeoutSeconds so the API sees a clean 504 instead of its own timeout.
+    timeout_seconds: float = 840
+    connect_timeout_seconds: float = 5
+    # Sent to Ollama only when set. Hybrid models (qwen3:1.7b, qwen3:4b) need false: "thinking" multiplies CPU
+    # time and breaks structured output. Instruct models have no thinking mode, so the default leaves it out.
+    think: bool | None = None
+    num_ctx: int = 8192
+    num_predict: int = 3072
+    keep_alive: str = "30m"
+    # One generation at a time: parallel requests on a CPU only slow each other down and double KV-cache memory.
+    max_concurrency: int = 1
+    # Resume text sent to the model; the full extracted text is still returned to the API.
+    max_prompt_characters: int = 12_000
 
 
-def _validate_local_url(value: str) -> str:
+class SettingsError(ValueError):
+    """Raised when the environment holds an invalid setting."""
+
+
+def validate_local_url(value: str) -> str:
     parsed = urlparse(value)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        raise ValueError("LOCAL_LLM_BASE_URL must be an HTTP(S) URL for a local runtime")
+        raise SettingsError("LOCAL_LLM_BASE_URL must be an HTTP(S) URL of a local runtime")
 
     host = parsed.hostname.lower()
-    known_local_hosts = {"localhost", "ollama", "host.docker.internal"}
     try:
         address = ipaddress.ip_address(host)
-        is_private_address = address.is_private or address.is_loopback or address.is_link_local
+        is_local = address.is_private or address.is_loopback or address.is_link_local
     except ValueError:
-        is_private_address = host in known_local_hosts or host.endswith(".internal") or host.endswith(".local")
+        is_local = host in LOCAL_HOST_NAMES or host.endswith(LOCAL_HOST_SUFFIXES)
 
-    if not is_private_address:
-        raise ValueError("LOCAL_LLM_BASE_URL must point to a loopback or private local-network runtime")
+    if not is_local:
+        raise SettingsError("LOCAL_LLM_BASE_URL must point to a loopback or private-network runtime")
     return value.rstrip("/")
 
 
-def get_settings() -> Settings:
-    timeout = float(os.getenv("LOCAL_LLM_TIMEOUT_SECONDS", "120"))
-    if timeout <= 0 or timeout > 600:
-        raise ValueError("LOCAL_LLM_TIMEOUT_SECONDS must be between 1 and 600")
+def _number(name: str, default: float, minimum: float, maximum: float) -> float:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError as exception:
+        raise SettingsError(f"{name} must be a number") from exception
+    if not minimum <= value <= maximum:
+        raise SettingsError(f"{name} must be between {minimum:g} and {maximum:g}")
+    return value
 
-    model = os.getenv("LOCAL_LLM_MODEL", "").strip() or None
+
+def _flag(name: str, default: bool | None) -> bool | None:
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return default
+    if raw in {"1", "true", "yes", "on"}:
+        return True
+    if raw in {"0", "false", "no", "off"}:
+        return False
+    raise SettingsError(f"{name} must be true or false")
+
+
+def load_settings() -> Settings:
+    defaults = Settings()
     return Settings(
-        local_llm_base_url=_validate_local_url(
-            os.getenv("LOCAL_LLM_BASE_URL", "http://127.0.0.1:11434")
+        base_url=validate_local_url(os.getenv("LOCAL_LLM_BASE_URL", "").strip() or defaults.base_url),
+        model=os.getenv("LOCAL_LLM_MODEL", "").strip() or defaults.model,
+        timeout_seconds=_number("LOCAL_LLM_TIMEOUT_SECONDS", defaults.timeout_seconds, 10, 3_600),
+        connect_timeout_seconds=defaults.connect_timeout_seconds,
+        think=_flag("LOCAL_LLM_THINK", defaults.think),
+        num_ctx=int(_number("LOCAL_LLM_NUM_CTX", defaults.num_ctx, 2_048, 32_768)),
+        num_predict=int(_number("LOCAL_LLM_NUM_PREDICT", defaults.num_predict, 256, 8_192)),
+        keep_alive=os.getenv("LOCAL_LLM_KEEP_ALIVE", "").strip() or defaults.keep_alive,
+        max_concurrency=int(_number("LOCAL_LLM_MAX_CONCURRENCY", defaults.max_concurrency, 1, 4)),
+        max_prompt_characters=int(
+            _number("RESUME_MAX_PROMPT_CHARACTERS", defaults.max_prompt_characters, 2_000, 24_000)
         ),
-        local_llm_model=model,
-        local_llm_timeout_seconds=timeout,
     )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return load_settings()

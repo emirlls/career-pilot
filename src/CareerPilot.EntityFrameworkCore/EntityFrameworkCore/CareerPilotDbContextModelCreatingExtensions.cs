@@ -1,34 +1,20 @@
+using CareerPilot.Extensions;
 using Microsoft.EntityFrameworkCore;
+using Volo.Abp;
 
 namespace CareerPilot.EntityFrameworkCore;
 
 public static class CareerPilotDbContextModelCreatingExtensions
 {
+    /// <summary>
+    /// Maps the module's entities. Call it from any DbContext that hosts the module (the module's own
+    /// context, a host's migrations context ...) to get an identical model everywhere.
+    /// </summary>
     public static void ConfigureCareerPilot(this ModelBuilder builder)
     {
-        builder.ApplyConfigurationsFromAssembly(typeof(CareerPilotDbContext).Assembly);
-        foreach (var entity in builder.Model.GetEntityTypes().Where(entity => entity.GetSchema() == CareerPilotDbProperties.DbSchema))
-        {
-            entity.SetTableName(ToSnakeCase(entity.GetTableName()!));
-            foreach (var property in entity.GetProperties())
-            {
-                property.SetColumnName(ToSnakeCase(property.GetColumnName()));
-            }
-        }
-    }
+        Check.NotNull(builder, nameof(builder));
 
-    private static string ToSnakeCase(string value)
-    {
-        var result = new System.Text.StringBuilder(value.Length + 8);
-        for (var index = 0; index < value.Length; index++)
-        {
-            var character = value[index];
-            if (char.IsUpper(character) && index > 0 && value[index - 1] != '_')
-            {
-                result.Append('_');
-            }
-            result.Append(char.ToLowerInvariant(character));
-        }
-        return result.ToString();
+        builder.ApplyConfigurationsFromAssembly(typeof(CareerPilotDbContext).Assembly);
+        builder.ApplySnakeCaseNaming(CareerPilotDbProperties.DbSchema);
     }
 }

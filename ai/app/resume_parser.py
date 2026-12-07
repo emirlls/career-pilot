@@ -8,6 +8,8 @@ from xml.etree import ElementTree
 from pypdf import PdfReader
 
 
+MAX_RESUME_BYTES = 10 * 1024 * 1024
+SUPPORTED_EXTENSIONS = frozenset({"pdf", "docx"})
 MAX_PAGES = 100
 MAX_EXTRACTED_CHARACTERS = 24_000
 MAX_DOCX_ENTRIES = 1_000

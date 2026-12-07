@@ -1,94 +1,70 @@
+using System;
+using System.Linq;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using CareerPilot.AiServices.Models;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.AiTasks;
 using CareerPilot.Entities.AiTasks;
-using CareerPilot.Enums.AiTasks;
+using CareerPilot.Extensions;
+using CareerPilot.Permissions.AiTasks;
+using CareerPilot.Profiles.AiTasks;
 using CareerPilot.Repositories.AiTasks;
+using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
-using Volo.Abp.MultiTenancy;
+using Volo.Abp.Application.Dtos;
 using Volo.Abp.Users;
 
 namespace CareerPilot.Services.AiTasks;
 
+[Authorize]
 public class AiTaskAppService : CareerPilotAppService, IAiTaskAppService
 {
-    private const int MaxTotalContentLength = 24000;
-    private static readonly JsonSerializerOptions InputJsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter() }
-    };
+    private readonly IAiTaskRepository _iAiTaskRepository;
+    private readonly AiTaskMapper _aiTaskMapper;
 
-    private readonly IAiTaskRepository aiTaskRepository;
-    private readonly ICurrentTenant currentTenant;
-
-    public AiTaskAppService(
-        IAiTaskRepository aiTaskRepository,
-        ICurrentTenant currentTenant)
+    public AiTaskAppService(IAiTaskRepository aiTaskRepository, AiTaskMapper aiTaskMapper)
     {
-        this.aiTaskRepository = aiTaskRepository;
-        this.currentTenant = currentTenant;
+        _iAiTaskRepository = aiTaskRepository;
+        _aiTaskMapper = aiTaskMapper;
     }
 
-    public async Task<AiTaskDto> SubmitChatAsync(
-        CreateAiChatTaskDto input,
-        CancellationToken cancellationToken = default)
+    [Authorize(AiTaskPermissions.Submit)]
+    public async Task<AiTaskDto> CreateChatAsync(AiChatTaskCreateDto input, CancellationToken cancellationToken = default)
     {
-        ValidateInput(input);
-
-        var task = new AiTask(
+        var request = new ChatCompletionRequest(
+            input.Messages.Select(message => new ChatCompletionMessage(message.Role, message.Content)).ToList(),
+            input.Temperature ?? AiTaskConstants.DefaultTemperature
+        );
+        var aiTask = new AiTask(
             GuidGenerator.Create(),
             CurrentUser.GetId(),
-            currentTenant.Id,
-            JsonSerializer.Serialize(input, InputJsonOptions));
-        await aiTaskRepository.InsertAsync(task, autoSave: true, cancellationToken);
-        return ToDto(task);
+            CurrentTenant.Id,
+            JsonSerializer.Serialize(request, JsonSerializerOptionsProvider.Web),
+            Clock.Now
+        );
+
+        await _iAiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
+        return _aiTaskMapper.ToDto(aiTask);
     }
 
+    [Authorize(AiTaskPermissions.Default)]
     public async Task<AiTaskDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var task = await aiTaskRepository.FindOwnedAsync(
-            id,
-            CurrentUser.GetId(),
-            currentTenant.Id,
-            cancellationToken);
+        var aiTask = await _iAiTaskRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
+                     ?? throw new BusinessException(ExceptionCodes.AiTask.NotFound);
 
-        return task is null
-            ? throw new BusinessException(ExceptionCodes.AiTask.NotFound)
-            : ToDto(task);
+        return _aiTaskMapper.ToDto(aiTask);
     }
 
-    private static void ValidateInput(CreateAiChatTaskDto input)
+    [Authorize(AiTaskPermissions.Default)]
+    public async Task<PagedResultDto<AiTaskDto>> GetListAsync(AiTaskListInput input, CancellationToken cancellationToken = default)
     {
-        if (input is null || input.Messages is null)
-        {
-            throw new BusinessException(ExceptionCodes.AiTask.InvalidInput);
-        }
+        var userId = CurrentUser.GetId();
+        var totalCount = await _iAiTaskRepository.GetOwnedCountAsync(userId, cancellationToken);
+        var aiTasks = await _iAiTaskRepository.GetOwnedListAsync(userId, input.SkipCount, input.MaxResultCount, cancellationToken);
 
-        var isInvalid = input.Messages.Count is < 1 or > 32 ||
-            input.Temperature is < 0 or > 1 ||
-            !input.Messages.Any(message => message?.Role == AiChatRole.User) ||
-            input.Messages.Any(message =>
-                message is null ||
-                !Enum.IsDefined(message.Role) ||
-                string.IsNullOrWhiteSpace(message.Content) ||
-                message.Content.Length > 12000) ||
-            input.Messages.Where(message => message is not null)
-                .Sum(message => message.Content?.Length ?? 0) > MaxTotalContentLength;
-
-        if (isInvalid)
-        {
-            throw new BusinessException(ExceptionCodes.AiTask.InvalidInput);
-        }
+        return new PagedResultDto<AiTaskDto>(totalCount, aiTasks.Select(_aiTaskMapper.ToDto).ToList());
     }
-
-    private static AiTaskDto ToDto(AiTask task) => new(
-        task.Id,
-        task.Status,
-        task.Result,
-        task.ModelName,
-        task.FailureCode,
-        task.CreationTime,
-        task.StartedAt,
-        task.CompletedAt);
 }

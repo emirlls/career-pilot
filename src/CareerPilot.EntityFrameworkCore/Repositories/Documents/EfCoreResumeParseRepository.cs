@@ -1,58 +1,56 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CareerPilot.Entities.Documents;
+using CareerPilot.Enums;
 using CareerPilot.EntityFrameworkCore;
-using CareerPilot.Enums.Documents;
-using CareerPilot.Repositories.Documents;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
-using Volo.Abp.Data;
-using Volo.Abp.MultiTenancy;
 
 namespace CareerPilot.Repositories.Documents;
 
-public sealed class EfCoreResumeParseRepository(
-    IDbContextProvider<ICareerPilotDbContext> dbContextProvider,
-    IDataFilter<IMultiTenant> multiTenantFilter)
-    : EfCoreRepository<ICareerPilotDbContext, ResumeParse, Guid>(dbContextProvider), IResumeParseRepository
+public class EfCoreResumeParseRepository : EfCoreRepository<ICareerPilotDbContext, ResumeParse, Guid>, IResumeParseRepository
 {
-    public async Task<ResumeParse?> FindOwnedAsync(Guid parseId, Guid userId, CancellationToken cancellationToken = default)
+    public EfCoreResumeParseRepository(IDbContextProvider<ICareerPilotDbContext> dbContextProvider)
+        : base(dbContextProvider)
     {
-        using (multiTenantFilter.Disable())
-        {
-            return await (await GetQueryableAsync()).FirstOrDefaultAsync(
-                parse => parse.Id == parseId && parse.UserId == userId && parse.TenantId == null,
-                GetCancellationToken(cancellationToken));
-        }
     }
 
-    public async Task<ResumeParse?> FindLatestOwnedAsync(Guid documentId, Guid userId, CancellationToken cancellationToken = default)
+    public async Task<ResumeParse?> FindOwnedAsync(Guid id, Guid userId, CancellationToken cancellationToken = default)
     {
-        using (multiTenantFilter.Disable())
-        {
-            return await (await GetQueryableAsync())
-                .Where(parse => parse.ResumeDocumentId == documentId && parse.UserId == userId && parse.TenantId == null)
-                .OrderByDescending(parse => parse.Version)
-                .FirstOrDefaultAsync(GetCancellationToken(cancellationToken));
-        }
+        return await (await GetQueryableAsync())
+            .FirstOrDefaultAsync(p => p.Id == id && p.UserId == userId, GetCancellationToken(cancellationToken));
     }
 
-    public async Task<List<ResumeParse>> GetListOwnedByDocumentAsync(Guid documentId, Guid userId, CancellationToken cancellationToken = default)
+    public async Task<List<ResumeParse>> GetOwnedListByDocumentAsync(
+        Guid resumeDocumentId,
+        Guid userId,
+        CancellationToken cancellationToken = default
+    )
     {
-        using (multiTenantFilter.Disable())
-        {
-            return await (await GetQueryableAsync())
-                .Where(parse => parse.ResumeDocumentId == documentId && parse.UserId == userId && parse.TenantId == null)
-                .ToListAsync(GetCancellationToken(cancellationToken));
-        }
+        return await (await GetQueryableAsync())
+            .Where(p => p.ResumeDocumentId == resumeDocumentId && p.UserId == userId)
+            .OrderByDescending(p => p.Version)
+            .ToListAsync(GetCancellationToken(cancellationToken));
     }
 
-    public async Task<ResumeParse?> FindNextPendingOrStaleAsync(
-        DateTime staleBefore, DateTime now, CancellationToken cancellationToken = default) =>
-        await (await GetQueryableAsync())
-            .Where(parse =>
-                (parse.Status == ResumeParseStatus.Pending && parse.NextAttemptAt <= now) ||
-                (parse.Status == ResumeParseStatus.Processing && parse.StartedAt <= staleBefore))
-            .OrderBy(parse => parse.NextAttemptAt)
-            .ThenBy(parse => parse.CreationTime)
+    public async Task<List<ResumeParse>> GetListByDocumentAsync(Guid resumeDocumentId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(p => p.ResumeDocumentId == resumeDocumentId)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<ResumeParse?> FindNextDueAsync(DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(p => (p.Status == ResumeParseStatus.Pending && p.NextAttemptAt <= now)
+                        || (p.Status == ResumeParseStatus.Processing && p.StartedAt <= staleBefore))
+            .OrderBy(p => p.NextAttemptAt)
+            .ThenBy(p => p.CreationTime)
             .FirstOrDefaultAsync(GetCancellationToken(cancellationToken));
+    }
 }

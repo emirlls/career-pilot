@@ -1,31 +1,45 @@
-using CareerPilot.Enums.Companies;
+using System;
 using CareerPilot.Constants;
+using CareerPilot.Enums;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
 
 namespace CareerPilot.Entities.Companies;
 
-public sealed class CompanyInvitation : CreationAuditedAggregateRoot<Guid>, IMultiTenant
+/// <summary>
+/// A single-use, e-mail bound invitation into a company tenant. Only the hash of the token is stored.
+/// Created through <see cref="Managers.Companies.CompanyInvitationManager"/>.
+/// </summary>
+public class CompanyInvitation : CreationAuditedAggregateRoot<Guid>, IMultiTenant
 {
     public Guid? TenantId { get; private set; }
-    public string Email { get; private set; } = string.Empty;
-    public string TokenHash { get; private set; } = string.Empty;
+    public string Email { get; private set; } = default!;
+    public string TokenHash { get; private set; } = default!;
     public CompanyRole Role { get; private set; }
     public DateTime ExpiresAt { get; private set; }
     public Guid? AcceptedByUserId { get; private set; }
     public DateTime? AcceptedAt { get; private set; }
     public bool IsRevoked { get; private set; }
 
-    private CompanyInvitation() { }
+    protected CompanyInvitation()
+    {
+    }
 
-    public CompanyInvitation(Guid id, Guid tenantId, string email, string tokenHash,
-        CompanyRole role, DateTime expiresAt, DateTime now) : base(id)
+    internal CompanyInvitation(
+        Guid id,
+        Guid tenantId,
+        string email,
+        string tokenHash,
+        CompanyRole role,
+        DateTime expiresAt,
+        DateTime now
+    ) : base(id)
     {
         TenantId = Check.NotDefaultOrNull<Guid>(tenantId, nameof(tenantId));
         Email = NormalizeEmail(email);
-        TokenHash = Check.NotNullOrWhiteSpace(tokenHash, nameof(tokenHash), 64);
-        Role = CheckEnum(role);
+        TokenHash = Check.NotNullOrWhiteSpace(tokenHash, nameof(tokenHash), CompanyInvitationConstants.TokenHashLength);
+        Role = CompanyMembership.EnsureValidRole(role);
         if (expiresAt <= now)
         {
             throw new BusinessException(ExceptionCodes.CompanyInvitation.InvalidExpiry);
@@ -76,16 +90,10 @@ public sealed class CompanyInvitation : CreationAuditedAggregateRoot<Guid>, IMul
         }
     }
 
-    private static string NormalizeEmail(string email) =>
-        Check.NotNullOrWhiteSpace(email, nameof(email), 256).Trim().ToUpperInvariant();
-
-    private static CompanyRole CheckEnum(CompanyRole role)
+    private static string NormalizeEmail(string email)
     {
-        if (!Enum.IsDefined(role))
-        {
-            throw new BusinessException(ExceptionCodes.CompanyMembership.InvalidRole);
-        }
-
-        return role;
+        return Check.NotNullOrWhiteSpace(email, nameof(email), CompanyInvitationConstants.EmailMaxLength)
+            .Trim()
+            .ToUpperInvariant();
     }
 }

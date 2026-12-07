@@ -1,12 +1,23 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using CareerPilot.Dtos.Documents;
+using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Content;
 
 namespace CareerPilot.Services.Documents;
 
 public interface IResumeDocumentAppService : IApplicationService
 {
-    Task<ResumeDocumentDto> UploadAsync(string fileName, Stream content, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<ResumeDocumentDto>> GetMineAsync(CancellationToken cancellationToken = default);
-    Task<ResumeDocumentDownload> DownloadMineAsync(Guid documentId, CancellationToken cancellationToken = default);
-    Task DeleteMineAsync(Guid documentId, CancellationToken cancellationToken = default);
+    Task<ResumeDocumentDto> UploadAsync(ResumeDocumentUploadDto input, CancellationToken cancellationToken = default);
+
+    Task<PagedResultDto<ResumeDocumentDto>> GetListAsync(ResumeDocumentListInput input, CancellationToken cancellationToken = default);
+
+    Task<ResumeDocumentDto> GetAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<IRemoteStreamContent> GetFileAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes the document, its parses and their stored files.</summary>
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }

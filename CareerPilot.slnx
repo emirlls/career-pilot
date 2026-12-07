@@ -13,5 +13,6 @@
   <Folder Name="/test/">
     <Project Path="test/CareerPilot.Domain.Tests/CareerPilot.Domain.Tests.csproj" />
     <Project Path="test/CareerPilot.Application.Tests/CareerPilot.Application.Tests.csproj" />
+    <Project Path="test/CareerPilot.TestBase/CareerPilot.TestBase.csproj" />
   </Folder>
 </Solution>
