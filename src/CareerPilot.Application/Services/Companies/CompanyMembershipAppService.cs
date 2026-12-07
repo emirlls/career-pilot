@@ -5,19 +5,19 @@ using Volo.Abp.Users;
 
 namespace CareerPilot.Services.Companies;
 
-public sealed class CompanyMembershipAppService : CareerPilotAppService, ICompanyMembershipAppService
+public class CompanyMembershipAppService : CareerPilotAppService, ICompanyMembershipAppService
 {
-    private readonly ICompanyMembershipRepository _memberships;
+    private readonly ICompanyMembershipRepository companyMembershipRepository;
 
     public CompanyMembershipAppService(
-        ICompanyMembershipRepository memberships)
+        ICompanyMembershipRepository companyMembershipRepository)
     {
-        _memberships = memberships;
+        this.companyMembershipRepository = companyMembershipRepository;
     }
 
     public async Task<IReadOnlyList<CompanyMembershipDto>> GetMineAsync(CancellationToken cancellationToken = default)
     {
-        var memberships = await _memberships.GetActiveListByUserIdAsync(CurrentUser.GetId(), cancellationToken);
+        var memberships = await companyMembershipRepository.GetActiveListByUserIdAsync(CurrentUser.GetId(), cancellationToken);
         return memberships
             .Select(membership => new CompanyMembershipDto(
                 membership.TenantId!.Value, membership.Role, membership.JoinedAt))

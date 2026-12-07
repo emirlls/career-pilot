@@ -1,8 +1,8 @@
 # CareerPilot -- AI Career & Talent Platform
 
-## Codex için Ürün Gereksinimleri, Mimari Tasarım ve Uygulama Rehberi
+## Claude için Ürün Gereksinimleri, Mimari Tasarım ve Uygulama Rehberi
 
-**Belge amacı:** Bu dosya, Codex'in projeyi tek seferde kontrolsüz
+**Belge amacı:** Bu dosya, Claude'in projeyi tek seferde kontrolsüz
 biçimde üretmesi yerine, gereksinimleri anlayarak aşamalı, test
 edilebilir ve yayınlanabilir şekilde geliştirmesi için ana proje
 talimatıdır.
@@ -14,7 +14,7 @@ ilanlarını ve aday değerlendirme süreçlerini AI destekli araçlarla
 yönetebildiği çok kiracılı (multi-tenant) bir platform.
 
 **Önemli çalışma ilkesi:** Bu belge bir başlangıç spesifikasyonudur.
-Codex önce mevcut repository'yi, verilen ABP referans projelerini ve
+Claude önce mevcut repository'yi, verilen ABP referans projelerini ve
 geliştirme ortamını incelemeli; sonra bir uygulama planı sunmalı;
 onaylanmış planı küçük ve doğrulanabilir adımlarla hayata geçirmelidir.
 Referans projeler incelenmeden ABP mimarisi, modül isimleri,
@@ -23,7 +23,7 @@ yapılmamalıdır.
 
 ------------------------------------------------------------------------
 
-# 1. Codex için çalışma talimatları
+# 1. Claude için çalışma talimatları
 
 Bu bölüm proje boyunca geçerli ana talimatlardır.
 
@@ -79,7 +79,7 @@ projeler mimari ve kodlama standardı için birincil referanstır.
     dizelerini veya kişisel verileri yeni projeye kopyalama.
 -   Yeni kodda referans projedeki lisans ve telif koşullarına uy.
 
-## 1.3 Codex'in kod üretme kuralları
+## 1.3 Claude'in kod üretme kuralları
 
 -   Her aşamada önce ilgili dosyaları oku; sonra değişiklik yap.
 -   Bir görevde gerekmeyen dosyalara dokunma.
@@ -548,7 +548,7 @@ varsayılmamalıdır. İlk denemeler düşük parametreli, quantized modellerle
 ve tek eşzamanlı istekle yapılmalıdır. GPU offload ve hız gerçek ortamda
 ölçülmelidir.
 
-Model seçimi Codex tarafından doğrulanmadan sabitlenmemelidir. Güncel
+Model seçimi Claude tarafından doğrulanmadan sabitlenmemelidir. Güncel
 Ollama model etiketi, lisans, quantization, RAM/VRAM ihtiyacı ve Türkçe
 çıktı kalitesi test edilmelidir.
 
@@ -972,7 +972,7 @@ anda tamamlamaya çalışma.
 `REFERENCE_ARCHITECTURE.md` - Solution ve paket sürüm raporu - Önerilen
 modül yapısı - Risk ve açık karar listesi - Uygulama planı
 
-Kabul kriteri: - Codex gerçek referans desenlerini gösterebilmeli. -
+Kabul kriteri: - Claude gerçek referans desenlerini gösterebilmeli. -
 Yeni solution yapısı kullanıcı tarafından onaylanmalı. - Framework
 sürümü ve paketler varsayımla seçilmemeli.
 
@@ -1111,7 +1111,7 @@ kesin CPU, disk ve işletim sistemi özellikleri deployment öncesinde
     için değerlendirilebilir; ürünün sürekli çalışması ücretli harici
     LLM API'sine bağlı olmamalı.
 
-Deployment öncesinde Codex şu bilgileri kullanıcıdan istemeli: - VPS CPU
+Deployment öncesinde Claude şu bilgileri kullanıcıdan istemeli: - VPS CPU
 modeli/vCPU - RAM - Disk türü ve boş alan - İşletim sistemi - Docker
 desteği - Domain ve DNS durumu - Mevcut çalışan servisler
 
@@ -1206,9 +1206,9 @@ ortamı dışında otomatik seed edilmemeli.
 
 ------------------------------------------------------------------------
 
-# 17. Codex için görev yürütme şablonu
+# 17. Claude için görev yürütme şablonu
 
-Her faza başlamadan önce Codex şu formatta yanıt vermeli:
+Her faza başlamadan önce Claude şu formatta yanıt vermeli:
 
 1.  **Mevcut durum:** İlgili dosyalar ve mevcut mimari.
 2.  **Hedef:** Bu görevin çözeceği problem.
@@ -1229,16 +1229,16 @@ Uygulama sonrasında:
 5.  `IMPLEMENTATION_PLAN.md` ilerleme durumunu güncelle.
 6.  Bir sonraki küçük görevi öner.
 
-Codex bir fazın tüm alt görevlerini tek yanıtta üretmeye çalışmamalı.
+Claude bir fazın tüm alt görevlerini tek yanıtta üretmeye çalışmamalı.
 Kullanıcı token limitini verimli kullanmak için her seferinde tek bir
 küçük ve doğrulanabilir görev üzerinde ilerlemelidir.
 
 ------------------------------------------------------------------------
 
-# 18. Codex'e verilecek ilk prompt
+# 18. Claude'e verilecek ilk prompt
 
 Bu dosyayı repository köküne `PROJECT_SPEC.md` adıyla koyduktan ve ABP
-referans projelerini Codex'in erişebileceği bir klasörde paylaştıktan
+referans projelerini Claude'in erişebileceği bir klasörde paylaştıktan
 sonra aşağıdaki prompt ile başla:
 
 > `PROJECT_SPEC.md` dosyasını baştan sona oku. Henüz uygulama kodu

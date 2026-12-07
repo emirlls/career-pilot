@@ -25,11 +25,15 @@ services:
       Database__MigrateOnStartup: ${DATABASE_MIGRATE_ON_STARTUP:-true}
       AuthServer__Authority: ${AUTHORITY:-http://localhost:5080}
       AuthServer__RequireHttpsMetadata: ${AUTH_REQUIRE_HTTPS_METADATA:-false}
+      Ai__BaseUrl: http://ai:8000
+      BlobStoring__FileSystemPath: /var/lib/careerpilot/documents
     depends_on:
       postgres:
         condition: service_healthy
     ports:
       - "127.0.0.1:5080:8080"
+    volumes:
+      - documents_data:/var/lib/careerpilot/documents
     restart: unless-stopped
 
   ai:
@@ -54,3 +58,4 @@ services:
 volumes:
   postgres_data:
   ollama_data:
+  documents_data:

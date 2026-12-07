@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
+using CareerPilot.Constants;
 
 namespace CareerPilot;
 
@@ -23,7 +24,8 @@ public sealed class CareerPilotHostDbContextFactory : IDesignTimeDbContextFactor
         }
 
         var options = new DbContextOptionsBuilder<CareerPilotHostDbContext>()
-            .UseNpgsql(connectionString)
+            .UseNpgsql(connectionString, npgsqlOptions =>
+                npgsqlOptions.MigrationsHistoryTable(DatabaseConstants.MigrationsHistory))
             .Options;
         return new CareerPilotHostDbContext(options);
     }

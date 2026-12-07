@@ -27,11 +27,50 @@ public static class CareerPilotPermissions
         public const string Provision = GroupName + ".Provision";
     }
 
+    public static class AiTasks
+    {
+        public const string GroupName = CareerPilotPermissions.GroupName + ".AiTasks";
+        public const string Read = GroupName + ".Read";
+        public const string Submit = GroupName + ".Submit";
+    }
+
+    public static class ResumeDocuments
+    {
+        public const string GroupName = CareerPilotPermissions.GroupName + ".ResumeDocuments";
+        public const string Read = GroupName + ".Read";
+        public const string Upload = GroupName + ".Upload";
+        public const string Delete = GroupName + ".Delete";
+        public const string Parse = GroupName + ".Parse";
+    }
+
+    public static class Jobs
+    {
+        public const string GroupName = CareerPilotPermissions.GroupName + ".Jobs";
+        public const string Read = GroupName + ".Read";
+        public const string ManagePersonal = GroupName + ".ManagePersonal";
+        public const string ManageCompany = GroupName + ".ManageCompany";
+        public const string PublishCompany = GroupName + ".PublishCompany";
+    }
+
+    public static class Applications
+    {
+        public const string GroupName = CareerPilotPermissions.GroupName + ".Applications";
+        public const string Read = GroupName + ".Read";
+        public const string Manage = GroupName + ".Manage";
+    }
+
     public static string[] GetPermissionsForRole(CompanyRole role) => role switch
     {
-        CompanyRole.Owner => [Memberships.Read, Memberships.Invite, Memberships.Manage],
-        CompanyRole.Recruiter => [Memberships.Read],
-        CompanyRole.HiringManager => [Memberships.Read],
+        CompanyRole.Owner =>
+        [
+            Memberships.Read, Memberships.Invite, Memberships.Manage,
+            AiTasks.Read, AiTasks.Submit,
+            Jobs.Read, Jobs.ManageCompany, Jobs.PublishCompany
+        ],
+        CompanyRole.Recruiter =>
+        [Memberships.Read, AiTasks.Read, AiTasks.Submit, Jobs.Read, Jobs.ManageCompany, Jobs.PublishCompany],
+        CompanyRole.HiringManager =>
+        [Memberships.Read, AiTasks.Read, AiTasks.Submit, Jobs.Read, Jobs.ManageCompany],
         CompanyRole.CompanyViewer => [Memberships.Read],
         _ => []
     };

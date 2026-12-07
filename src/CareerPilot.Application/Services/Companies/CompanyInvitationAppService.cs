@@ -4,7 +4,6 @@ using CareerPilot.Entities.Companies;
 using CareerPilot.Enums.Companies;
 using CareerPilot.Permissions;
 using CareerPilot.Repositories.Companies;
-using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Identity;
@@ -15,52 +14,49 @@ using Volo.Abp.Users;
 
 namespace CareerPilot.Services.Companies;
 
-[Authorize]
-public sealed class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvitationAppService
+public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvitationAppService
 {
-    private readonly ICompanyMembershipRepository _memberships;
-    private readonly ICompanyInvitationRepository _invitations;
-    private readonly ITenantRepository _tenants;
-    private readonly IIdentityUserRepository _users;
-    private readonly ICurrentTenant _currentTenant;
-    private readonly IPermissionDataSeeder _permissionDataSeeder;
-    private readonly ICompanyInvitationTokenGenerator _tokenGenerator;
+    private readonly ICompanyMembershipRepository companyMembershipRepository;
+    private readonly ICompanyInvitationRepository companyInvitationRepository;
+    private readonly ITenantRepository tenantRepository;
+    private readonly IIdentityUserRepository identityUserRepository;
+    private readonly ICurrentTenant currentTenant;
+    private readonly IPermissionDataSeeder permissionDataSeeder;
+    private readonly ICompanyInvitationTokenGenerator companyInvitationTokenGenerator;
 
     public CompanyInvitationAppService(
-        ICompanyMembershipRepository memberships,
-        ICompanyInvitationRepository invitations,
-        ITenantRepository tenants,
-        IIdentityUserRepository users,
+        ICompanyMembershipRepository companyMembershipRepository,
+        ICompanyInvitationRepository companyInvitationRepository,
+        ITenantRepository tenantRepository,
+        IIdentityUserRepository identityUserRepository,
         ICurrentTenant currentTenant,
         IPermissionDataSeeder permissionDataSeeder,
-        ICompanyInvitationTokenGenerator tokenGenerator)
+        ICompanyInvitationTokenGenerator companyInvitationTokenGenerator)
     {
-        _memberships = memberships;
-        _invitations = invitations;
-        _tenants = tenants;
-        _users = users;
-        _currentTenant = currentTenant;
-        _permissionDataSeeder = permissionDataSeeder;
-        _tokenGenerator = tokenGenerator;
+        this.companyMembershipRepository = companyMembershipRepository;
+        this.companyInvitationRepository = companyInvitationRepository;
+        this.tenantRepository = tenantRepository;
+        this.identityUserRepository = identityUserRepository;
+        this.currentTenant = currentTenant;
+        this.permissionDataSeeder = permissionDataSeeder;
+        this.companyInvitationTokenGenerator = companyInvitationTokenGenerator;
     }
 
-    [Authorize(CareerPilotPermissions.Memberships.Invite)]
     public async Task<CompanyInvitationDto> CreateInvitationAsync(
         CreateCompanyInvitationDto input,
         CancellationToken cancellationToken = default)
     {
-        var tenantId = _currentTenant.Id
+        var tenantId = currentTenant.Id
             ?? throw new BusinessException(ExceptionCodes.CompanyInvitation.TenantRequired);
         await EnsureCurrentUserIsOwnerAsync(cancellationToken);
         return await CreateInvitationForTenantAsync(tenantId, input, cancellationToken);
     }
 
-    [Authorize(CareerPilotPermissions.Companies.Provision)]
     public async Task<CompanyInvitationDto> CreateInitialOwnerInvitationAsync(
         CreateInitialOwnerInvitationDto input,
         CancellationToken cancellationToken = default)
     {
-        if (await _tenants.FindAsync(input.TenantId, cancellationToken: cancellationToken) is null)
+        if (await tenantRepository.FindAsync(input.TenantId, cancellationToken: cancellationToken) is null)
         {
             throw new BusinessException(ExceptionCodes.CompanyInvitation.TenantNotFound);
         }
@@ -72,7 +68,7 @@ public sealed class CompanyInvitationAppService : CareerPilotAppService, ICompan
             ValidityHours = input.ValidityHours
         };
 
-        using (_currentTenant.Change(input.TenantId))
+        using (currentTenant.Change(input.TenantId))
         {
             return await CreateInvitationForTenantAsync(input.TenantId, ownerInput, cancellationToken);
         }
@@ -84,36 +80,36 @@ public sealed class CompanyInvitationAppService : CareerPilotAppService, ICompan
     {
         var userId = CurrentUser.GetId();
         var user = await GetVerifiedCurrentUserAsync(userId, cancellationToken);
-        var tokenHash = _tokenGenerator.Hash(input.Token);
-        var invitation = await _invitations.FindByTokenHashAcrossTenantsAsync(tokenHash, cancellationToken);
+        var tokenHash = companyInvitationTokenGenerator.Hash(input.Token);
+        var invitation = await companyInvitationRepository.FindByTokenHashAcrossTenantsAsync(tokenHash, cancellationToken);
         if (invitation?.TenantId is not Guid tenantId)
         {
             throw new BusinessException(ExceptionCodes.CompanyInvitation.NotFound);
         }
 
-        using (_currentTenant.Change(tenantId))
+        using (currentTenant.Change(tenantId))
         {
             invitation.Accept(userId, user.Email!, Clock.Now);
-            var membership = await _memberships.FindByTenantAndUserIdAsync(tenantId, userId, cancellationToken);
+            var membership = await companyMembershipRepository.FindByTenantAndUserIdAsync(tenantId, userId, cancellationToken);
             if (membership is null)
             {
                 membership = new CompanyMembership(
                     GuidGenerator.Create(), tenantId, userId, invitation.Role, Clock.Now);
-                await _memberships.InsertAsync(membership, cancellationToken: cancellationToken);
+                await companyMembershipRepository.InsertAsync(membership, cancellationToken: cancellationToken);
             }
             else if (!membership.IsActive)
             {
                 membership.Reactivate();
                 membership.ChangeRole(invitation.Role);
-                await _memberships.UpdateAsync(membership, cancellationToken: cancellationToken);
+                await companyMembershipRepository.UpdateAsync(membership, cancellationToken: cancellationToken);
             }
             else
             {
                 throw new BusinessException(ExceptionCodes.CompanyMembership.AlreadyActive);
             }
 
-            await _invitations.UpdateAsync(invitation, autoSave: true, cancellationToken);
-            await _permissionDataSeeder.SeedAsync(
+            await companyInvitationRepository.UpdateAsync(invitation, autoSave: true, cancellationToken);
+            await permissionDataSeeder.SeedAsync(
                 UserPermissionValueProvider.ProviderName,
                 userId.ToString("D"),
                 CareerPilotPermissions.GetPermissionsForRole(invitation.Role),
@@ -123,20 +119,19 @@ public sealed class CompanyInvitationAppService : CareerPilotAppService, ICompan
         }
     }
 
-    [Authorize(CareerPilotPermissions.Memberships.Invite)]
     public async Task RevokeInvitationAsync(Guid invitationId, CancellationToken cancellationToken = default)
     {
         await EnsureCurrentUserIsOwnerAsync(cancellationToken);
-        var invitation = await _invitations.GetAsync(invitationId, cancellationToken: cancellationToken);
+        var invitation = await companyInvitationRepository.GetAsync(invitationId, cancellationToken: cancellationToken);
         invitation.Revoke();
-        await _invitations.UpdateAsync(invitation, autoSave: true, cancellationToken);
+        await companyInvitationRepository.UpdateAsync(invitation, autoSave: true, cancellationToken);
     }
 
     private async Task<IdentityUser> GetVerifiedCurrentUserAsync(Guid userId, CancellationToken cancellationToken)
     {
-        using (_currentTenant.Change(null))
+        using (currentTenant.Change(null))
         {
-            var user = await _users.FindAsync(userId, cancellationToken: cancellationToken);
+            var user = await identityUserRepository.FindAsync(userId, cancellationToken: cancellationToken);
             if (user is null || !user.EmailConfirmed || string.IsNullOrWhiteSpace(user.Email))
             {
                 throw new BusinessException(ExceptionCodes.CompanyInvitation.VerifiedUserEmailRequired);
@@ -148,13 +143,13 @@ public sealed class CompanyInvitationAppService : CareerPilotAppService, ICompan
 
     private async Task EnsureCurrentUserIsOwnerAsync(CancellationToken cancellationToken)
     {
-        var tenantId = _currentTenant.Id;
+        var tenantId = currentTenant.Id;
         if (tenantId is null)
         {
             throw new BusinessException(ExceptionCodes.CompanyInvitation.TenantRequired);
         }
 
-        var membership = await _memberships.FindByTenantAndUserIdAsync(
+        var membership = await companyMembershipRepository.FindByTenantAndUserIdAsync(
             tenantId.Value, CurrentUser.GetId(), cancellationToken);
         if (membership?.Role != CompanyRole.Owner)
         {
@@ -168,12 +163,12 @@ public sealed class CompanyInvitationAppService : CareerPilotAppService, ICompan
         CancellationToken cancellationToken)
     {
         var now = Clock.Now;
-        var generatedToken = _tokenGenerator.Generate();
+        var generatedToken = companyInvitationTokenGenerator.Generate();
         var invitation = new CompanyInvitation(
             GuidGenerator.Create(), tenantId, input.Email, generatedToken.Hash, input.Role,
             now.AddHours(input.ValidityHours), now);
 
-        await _invitations.InsertAsync(invitation, autoSave: true, cancellationToken);
+        await companyInvitationRepository.InsertAsync(invitation, autoSave: true, cancellationToken);
         return new CompanyInvitationDto(
             invitation.Id, tenantId, invitation.Email, invitation.Role,
             invitation.ExpiresAt, false, false, generatedToken.Value);

@@ -1,7 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using CareerPilot.EntityFrameworkCore;
+using CareerPilot.Extensions;
 using CareerPilot.Entities.Companies;
+using CareerPilot.Entities.AiTasks;
 using CareerPilot.Entities.Profiles;
+using CareerPilot.Entities.Documents;
+using CareerPilot.Entities.Jobs;
+using CareerPilot.Entities.Applications;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
@@ -39,6 +44,12 @@ public sealed class CareerPilotHostDbContext : AbpDbContext<CareerPilotHostDbCon
     public DbSet<IndividualProfile> IndividualProfiles { get; set; } = default!;
     public DbSet<CompanyMembership> CompanyMemberships { get; set; } = default!;
     public DbSet<CompanyInvitation> CompanyInvitations { get; set; } = default!;
+    public DbSet<AiTask> AiTasks { get; set; } = default!;
+    public DbSet<ResumeDocument> ResumeDocuments { get; set; } = default!;
+    public DbSet<ResumeParse> ResumeParses { get; set; } = default!;
+    public DbSet<Job> Jobs { get; set; } = default!;
+    public DbSet<JobApplication> JobApplications { get; set; } = default!;
+    public DbSet<ApplicationStageHistory> ApplicationStageHistories { get; set; } = default!;
     public DbSet<IdentityUser> Users { get; set; } = default!;
     public DbSet<IdentityRole> Roles { get; set; } = default!;
     public DbSet<IdentityClaimType> ClaimTypes { get; set; } = default!;
@@ -71,5 +82,6 @@ public sealed class CareerPilotHostDbContext : AbpDbContext<CareerPilotHostDbCon
         builder.ConfigureSettingManagement();
         builder.ConfigureTenantManagement();
         builder.ConfigureCareerPilot();
+        builder.ApplySnakeCaseNamingToAllTables();
     }
 }

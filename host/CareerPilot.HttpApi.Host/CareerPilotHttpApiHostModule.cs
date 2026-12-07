@@ -1,9 +1,15 @@
 using CareerPilot;
 using CareerPilot.EntityFrameworkCore;
 using CareerPilot.HttpApi;
+using CareerPilot.Constants;
+using CareerPilot.AI;
+using CareerPilot.BackgroundWorkers;
+using CareerPilot.Entities.Documents;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.Account;
 using Volo.Abp.Autofac;
+using Volo.Abp.BlobStoring;
+using Volo.Abp.BlobStoring.FileSystem;
 using Volo.Abp.AspNetCore.Serilog;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.PostgreSql;
@@ -32,6 +38,7 @@ namespace CareerPilot;
     typeof(CareerPilotEntityFrameworkCoreModule),
     typeof(CareerPilotHttpApiModule),
     typeof(AbpAutofacModule),
+    typeof(AbpBlobStoringFileSystemModule),
     typeof(AbpAspNetCoreSerilogModule),
     typeof(AbpSwashbuckleModule),
     typeof(AbpEntityFrameworkCorePostgreSqlModule),
@@ -56,8 +63,32 @@ public sealed class CareerPilotHttpApiHostModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        var configuration = context.Services.GetConfiguration();
         Configure<AbpMultiTenancyOptions>(options => options.IsEnabled = true);
-        Configure<AbpDbContextOptions>(options => options.UseNpgsql());
+        Configure<AbpBlobStoringOptions>(options =>
+        {
+            options.Containers.Configure<ResumeDocumentBlobContainer>(container =>
+                container.UseFileSystem(fileSystem =>
+                    fileSystem.BasePath = configuration["BlobStoring:FileSystemPath"]
+                        ?? Path.Combine(AppContext.BaseDirectory, "data", "documents")));
+        });
+        Configure<AbpDbContextOptions>(options => options.UseNpgsql(
+            npgsqlOptions => npgsqlOptions.MigrationsHistoryTable(DatabaseConstants.MigrationsHistory)));
+
+        var localAiBaseUrl = LocalAiServiceUrlValidator.Validate(
+            configuration["Ai:BaseUrl"] ?? "http://127.0.0.1:8000");
+        context.Services.AddHttpClient<ILocalAiChatClient, LocalAiChatClient>(httpClient =>
+        {
+            httpClient.BaseAddress = localAiBaseUrl;
+            httpClient.Timeout = TimeSpan.FromSeconds(125);
+        });
+        context.Services.AddHttpClient<ILocalAiResumeClient, LocalAiResumeClient>(httpClient =>
+        {
+            httpClient.BaseAddress = localAiBaseUrl;
+            httpClient.Timeout = TimeSpan.FromSeconds(180);
+        });
+        context.Services.AddHostedService<AiTaskPollingWorker>();
+        context.Services.AddHostedService<ResumeParsePollingWorker>();
 
         context.Services.AddAbpDbContext<CareerPilotHostDbContext>(options =>
         {

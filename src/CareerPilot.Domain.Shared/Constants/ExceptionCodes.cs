@@ -32,6 +32,62 @@ public static class ExceptionCodes
         public const string AlreadyActive = CodePrefix + "002";
         public const string OwnerRequired = CodePrefix + "003";
     }
+
+    public static class AiTask
+    {
+        private const string CodePrefix = Prefix + "AiTask:";
+        public const string NotFound = CodePrefix + "001";
+        public const string InvalidState = CodePrefix + "002";
+        public const string InvalidInput = CodePrefix + "003";
+    }
+
+    public static class LocalAiService
+    {
+        private const string CodePrefix = Prefix + "LocalAiService:";
+        public const string Unavailable = CodePrefix + "001";
+        public const string InvalidResponse = CodePrefix + "002";
+    }
+
+    public static class ResumeDocument
+    {
+        private const string CodePrefix = Prefix + "ResumeDocument:";
+        public const string InvalidFile = CodePrefix + "001";
+        public const string NotFound = CodePrefix + "002";
+    }
+
+    public static class ResumeParse
+    {
+        private const string CodePrefix = Prefix + "ResumeParse:";
+        public const string NotFound = CodePrefix + "001";
+        public const string InvalidState = CodePrefix + "002";
+        public const string InvalidDraft = CodePrefix + "003";
+        public const string ProcessingFailed = CodePrefix + "004";
+    }
+
+    public static class Job
+    {
+        private const string CodePrefix = Prefix + "Job:";
+        public const string NotFound = CodePrefix + "001";
+        public const string InvalidInput = CodePrefix + "002";
+        public const string InvalidState = CodePrefix + "003";
+        public const string TenantRequired = CodePrefix + "004";
+    }
+
+    public static class JobApplication
+    {
+        private const string CodePrefix = Prefix + "JobApplication:";
+        public const string NotFound = CodePrefix + "001";
+        public const string InvalidInput = CodePrefix + "002";
+        public const string InvalidStage = CodePrefix + "003";
+        public const string JobNotFound = CodePrefix + "004";
+    }
+}
+
+public static class DocumentConstants
+{
+    public const long MaxResumeSizeInBytes = 10 * 1024 * 1024;
+    public const string PdfContentType = "application/pdf";
+    public const string DocxContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 }
 
 public static class ExceptionDataKeys

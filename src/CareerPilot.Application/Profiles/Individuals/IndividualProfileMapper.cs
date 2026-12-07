@@ -10,6 +10,7 @@ public sealed class IndividualProfileMapper : ITransientDependency
         profile.UserId,
         profile.FirstName,
         profile.LastName,
+        profile.Headline,
         profile.Location,
         profile.Summary,
         profile.CareerGoal,
