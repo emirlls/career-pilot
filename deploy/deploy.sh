@@ -21,11 +21,13 @@ HOST="${DEPLOY_HOST:?set DEPLOY_HOST to the server address}"
 PORT="${DEPLOY_PORT:-22}"
 USER_NAME="${DEPLOY_USER:-cpadmin}"
 KEY="${DEPLOY_KEY:-$HOME/.ssh/careerpilot_ed25519}"
-SSH_OPTS=(-p "$PORT" -i "$KEY" -o IdentitiesOnly=yes -o ServerAliveInterval=30)
+# The known-hosts path is explicit: Git Bash's ssh derives its own home folder, which breaks on non-ASCII user names.
+KNOWN_HOSTS=(-o UserKnownHostsFile="$HOME/.ssh/known_hosts")
+SSH_OPTS=(-p "$PORT" -i "$KEY" -o IdentitiesOnly=yes -o ServerAliveInterval=30 "${KNOWN_HOSTS[@]}")
 
 log() { printf '\n==> %s\n' "$*"; }
 remote() { ssh "${SSH_OPTS[@]}" "$USER_NAME@$HOST" "$@"; }
-upload() { scp -q -P "$PORT" -i "$KEY" -o IdentitiesOnly=yes "$1" "$USER_NAME@$HOST:$2"; }
+upload() { scp -q -P "$PORT" -i "$KEY" -o IdentitiesOnly=yes "${KNOWN_HOSTS[@]}" "$1" "$USER_NAME@$HOST:$2"; }
 
 revision() {
   local rev

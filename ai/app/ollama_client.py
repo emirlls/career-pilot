@@ -101,6 +101,7 @@ class OllamaClient:
                 "temperature": temperature,
                 "num_ctx": self._settings.num_ctx,
                 "num_predict": self._settings.num_predict,
+                **self._thread_option(),
             },
         }
         if self._settings.think is not None:
@@ -126,7 +127,7 @@ class OllamaClient:
             "input": inputs,
             "truncate": True,
             "keep_alive": self._settings.keep_alive,
-            "options": {"num_ctx": self._settings.embedding_num_ctx},
+            "options": {"num_ctx": self._settings.embedding_num_ctx, **self._thread_option()},
         }
 
         data = await self._post("/api/embed", payload)
@@ -134,6 +135,9 @@ class OllamaClient:
         if not isinstance(embeddings, list) or not all(isinstance(vector, list) for vector in embeddings):
             raise LocalModelBadResponse("Local model returned invalid embeddings")
         return embeddings
+
+    def _thread_option(self) -> dict[str, int]:
+        return {} if self._settings.num_thread is None else {"num_thread": self._settings.num_thread}
 
     async def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         # One runtime call at a time, generations and embeddings alike: on a CPU they only slow each other down.

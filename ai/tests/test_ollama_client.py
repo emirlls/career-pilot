@@ -41,6 +41,19 @@ async def test_thinking_is_turned_off_for_hybrid_models(settings) -> None:
     assert fake.requests[0]["think"] is False
 
 
+async def test_the_thread_count_is_sent_to_chat_and_embedding_calls(settings) -> None:
+    from dataclasses import replace
+
+    fake = FakeOllama(ollama_answer("Cevap"), ollama_embeddings([1.0]))
+    client = OllamaClient(replace(settings, num_thread=4), transport=httpx.MockTransport(fake))
+
+    await client.chat([{"role": "user", "content": "x"}], temperature=0)
+    await client.embed(["x"])
+
+    assert fake.requests[0]["options"]["num_thread"] == 4
+    assert fake.requests[1]["options"] == {"num_ctx": 2048, "num_thread": 4}
+
+
 async def test_reasoning_blocks_are_removed(make_client) -> None:
     client = make_client(FakeOllama(ollama_answer("<think>\nhmm\n</think>\n\nCevap")))
 

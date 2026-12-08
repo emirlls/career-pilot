@@ -25,6 +25,13 @@ def test_defaults_fit_a_cpu_only_server(monkeypatch: pytest.MonkeyPatch) -> None
     assert settings.max_concurrency == 1
     assert settings.embedding_model == "qwen3-embedding:0.6b"
     assert settings.embedding_num_ctx == 2048
+    assert settings.num_thread is None
+
+
+def test_the_thread_count_is_read_when_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LOCAL_LLM_NUM_THREAD", "4")
+
+    assert load_settings().num_thread == 4
 
 
 @pytest.mark.parametrize(
@@ -34,6 +41,8 @@ def test_defaults_fit_a_cpu_only_server(monkeypatch: pytest.MonkeyPatch) -> None
         ("LOCAL_LLM_THINK", "maybe"),
         ("LOCAL_LLM_NUM_CTX", "abc"),
         ("LOCAL_EMBEDDING_NUM_CTX", "100"),
+        ("LOCAL_LLM_NUM_THREAD", "0"),
+        ("LOCAL_LLM_NUM_THREAD", "2.5"),
     ],
 )
 def test_invalid_settings_fail_at_startup(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:

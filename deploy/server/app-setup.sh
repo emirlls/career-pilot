@@ -59,8 +59,9 @@ SMTP_PASSWORD=
 LOCAL_LLM_MODEL=qwen3:4b-instruct-2507-q4_K_M
 LOCAL_LLM_THINK=
 LOCAL_EMBEDDING_MODEL=qwen3-embedding:0.6b
-OLLAMA_CPUS=5
-OLLAMA_MEMORY_LIMIT=5g
+LOCAL_LLM_NUM_THREAD=4
+OLLAMA_CPUS=4
+OLLAMA_MEMORY_LIMIT=6g
 API_TAG=latest
 ENV
   umask 022
@@ -116,6 +117,7 @@ install -m 755 "$HERE/backup.sh" /usr/local/sbin/careerpilot-backup
 install -m 755 "$HERE/bootstrap.sh" /usr/local/sbin/careerpilot-bootstrap
 install -m 755 "$HERE/rotate-secrets.sh" /usr/local/sbin/careerpilot-rotate-secrets
 install -m 755 "$HERE/smtp-setup.sh" /usr/local/sbin/careerpilot-smtp
+install -m 755 "$HERE/evaluate.sh" /usr/local/sbin/careerpilot-evaluate
 cat > /etc/cron.d/careerpilot <<'CRON'
 # Daily database and resume backup; weekly refresh of Cloudflare's address ranges (firewall + real client IP).
 SHELL=/bin/bash
