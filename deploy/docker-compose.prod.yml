@@ -37,6 +37,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       App__SelfUrl: https://api.${DOMAIN:?run app-setup.sh first}
       App__CorsOrigins: https://${DOMAIN}
+      # Password-reset mails link to the web client.
+      App__ClientUrl: https://${DOMAIN}
       App__BehindReverseProxy: "true"
       AuthServer__Authority: https://api.${DOMAIN}
       AuthServer__RequireHttpsMetadata: "true"

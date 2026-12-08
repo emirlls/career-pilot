@@ -16,7 +16,7 @@
 set -euo pipefail
 
 API_REPO="$(cd "$(dirname "$0")/.." && pwd)"
-WEB_REPO="${WEB_DIR:-$API_REPO/../careerpilot-ui}"
+WEB_REPO="${WEB_DIR:-$API_REPO/../career-pilot-ui}"
 HOST="${DEPLOY_HOST:?set DEPLOY_HOST to the server address}"
 PORT="${DEPLOY_PORT:-22}"
 USER_NAME="${DEPLOY_USER:-cpadmin}"

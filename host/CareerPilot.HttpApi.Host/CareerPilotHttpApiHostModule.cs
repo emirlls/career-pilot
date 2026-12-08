@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using CareerPilot.Account;
 using CareerPilot.AiServices;
 using CareerPilot.Constants;
+using CareerPilot.Emailing;
 using CareerPilot.EntityFrameworkCore;
 using CareerPilot.HealthChecks;
 using Microsoft.AspNetCore.Builder;
@@ -14,6 +16,7 @@ using Microsoft.AspNetCore.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
@@ -23,11 +26,13 @@ using OpenIddict.Validation.AspNetCore;
 using Volo.Abp;
 using Volo.Abp.Account;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.AspNetCore.Auditing;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.Serilog;
 using Volo.Abp.Autofac;
 using Volo.Abp.BlobStoring;
 using Volo.Abp.BlobStoring.FileSystem;
+using Volo.Abp.Emailing;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.PostgreSql;
 using Volo.Abp.Identity;
@@ -48,6 +53,8 @@ using Volo.Abp.Swashbuckle;
 using Volo.Abp.TenantManagement;
 using Volo.Abp.TenantManagement.EntityFrameworkCore;
 using Volo.Abp.Timing;
+using Volo.Abp.UI.Navigation.Urls;
+using Volo.Abp.VirtualFileSystem;
 
 namespace CareerPilot;
 
@@ -85,6 +92,7 @@ public class CareerPilotHttpApiHostModule : AbpModule
     private const string LiveHealthPath = "/health";
     private const string ReadyHealthPath = "/health/ready";
     private const string DatabaseHealthCheckName = "database";
+    private const string ApplicationName = "CareerPilot";
 
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
@@ -152,6 +160,8 @@ public class CareerPilotHttpApiHostModule : AbpModule
         ConfigureSwagger(context);
         ConfigureCors(context, configuration);
         ConfigureHealthChecks(context);
+        ConfigureAuditing();
+        ConfigureEmailing(context, configuration);
     }
 
     private static void ConfigureDatabase(ServiceConfigurationContext context)
@@ -300,6 +310,46 @@ public class CareerPilotHttpApiHostModule : AbpModule
             .AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>(DatabaseHealthCheckName)
             .AddCheck<LocalAiHealthCheck>(LocalAiServiceConstants.HealthCheckName, tags: [LocalAiServiceConstants.ReadinessTag]);
+    }
+
+    /// <summary>
+    /// The password-reset requests carry their secret token in the body, and so does accepting a company invitation.
+    /// Audit entries are written to the log (there is no audit store), so these requests are left out rather than
+    /// copying working links into log files.
+    /// </summary>
+    private void ConfigureAuditing()
+    {
+        Configure<AbpAspNetCoreAuditingOptions>(options =>
+        {
+            options.IgnoredUrls.Add("/api/account/verify-password-reset-token");
+            options.IgnoredUrls.Add("/api/account/reset-password");
+            options.IgnoredUrls.Add($"/{CareerPilotRemoteServiceConsts.RoutePrefix}/company-invitations/accept");
+        });
+    }
+
+    /// <summary>
+    /// Password-reset mails link to the web client (App:ClientUrl) and use the templates in Emailing/Templates. SMTP
+    /// itself (Resend) is configured through the Abp.Mailing.* settings (Settings__ environment variables on the
+    /// server); debug builds log mails instead of sending them.
+    /// </summary>
+    private void ConfigureEmailing(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        Configure<AppUrlOptions>(options =>
+        {
+            var app = options.Applications[ApplicationName];
+            app.RootUrl = configuration["App:ClientUrl"];
+            app.Urls[AccountUrlNames.PasswordReset] = "reset-password";
+        });
+
+        Configure<AbpVirtualFileSystemOptions>(options => options.FileSets.AddEmbedded<CareerPilotHttpApiHostModule>(ApplicationName));
+
+        // A reset link is a password substitute in an inbox; it should not stay valid for ABP's default of a day.
+        Configure<AbpPasswordResetTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
+        Configure<MailSendLimitOptions>(configuration.GetSection("Mail"));
+
+#if DEBUG
+        context.Services.Replace(ServiceDescriptor.Singleton<IEmailSender, NullEmailSender>());
+#endif
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
