@@ -5,7 +5,7 @@ from __future__ import annotations
 from evaluation.suites.assistant import AssistantSuite
 from evaluation.suites.base import Suite
 from evaluation.suites.embedding import EmbeddingPairSuite, RetrievalSuite
-from evaluation.suites.interview import InterviewQuestionsSuite
+from evaluation.suites.interview import InterviewFeedbackSuite, InterviewQuestionsSuite
 from evaluation.suites.job import JobRequirementsSuite
 from evaluation.suites.resume import ResumeSuite
 
@@ -18,6 +18,7 @@ SUITES: dict[str, type[Suite]] = {
         RetrievalSuite,
         AssistantSuite,
         InterviewQuestionsSuite,
+        InterviewFeedbackSuite,
     )
 }
 

@@ -8,6 +8,7 @@ from evaluation.cases import (
     AssistantCase,
     EmbeddingPairCase,
     InterviewCase,
+    InterviewFeedbackCase,
     JobCase,
     ResumeCase,
     RetrievalCase,
@@ -15,7 +16,7 @@ from evaluation.cases import (
 from evaluation.datasets import Dataset
 from evaluation.runner import run_suite
 from evaluation.suites import SUITES
-from evaluation.suites.interview import mentions_protected_topic
+from evaluation.suites.interview import makes_a_decision, mentions_protected_topic
 from tests.conftest import FakeOllama, ollama_answer, ollama_embeddings, unit_vector
 
 
@@ -232,3 +233,68 @@ async def test_an_unreachable_runtime_aborts_the_run(make_client, settings) -> N
 
     with pytest.raises(LocalModelUnavailable):
         await run("interview", FakeOllama(httpx.Response(503)), make_client, settings, case)
+
+
+async def test_feedback_suite_flags_decisions_protected_topics_and_invented_strengths(make_client, settings) -> None:
+    weak = InterviewFeedbackCase.model_validate(
+        {
+            "id": "f-1",
+            "targetRole": "Backend Geliştirici",
+            "question": "Tutarlılığı nasıl sağlarsınız?",
+            "answer": "Transaction kullanırım.",
+            "language": "tr",
+            "weak": True,
+            "behavioral": False,
+            "absentSkills": ["Redis"],
+        }
+    )
+    strong = weak.model_copy(update={"id": "f-2", "weak": False, "behavioral": True})
+    fake = FakeOllama(
+        ollama_answer(
+            json.dumps(
+                {
+                    "summary": "Kısa bir cevap; 10 üzerinden 4 puan.",
+                    "strengths": ["Redis deneyimin güçlü."],
+                    "improvements": ["Bir örnek verin."],
+                    "suggestedStructure": None,
+                }
+            )
+        ),
+        ollama_answer(
+            json.dumps(
+                {
+                    "summary": "Somut ve ölçülebilir bir cevap.",
+                    "strengths": ["Transaction kullanımını açıkça belirttin."],
+                    "improvements": [],
+                    "suggestedStructure": "Durum, görev, eylem, sonuç.",
+                }
+            )
+        ),
+    )
+
+    report = await run("feedback", fake, make_client, settings, weak, strong)
+
+    metrics = values(report)
+    assert metrics["improvementCoverage"] == 1.0
+    assert metrics["structureRate"] == 1.0
+    assert metrics["decisionRate"] == 0.5
+    assert metrics["protectedTopicRate"] == 0.0
+    assert metrics["inventedStrengthRate"] == 0.5
+    assert report.cases[0].scores["inventedSkills"] == ["Redis"]
+    assert report.prompt_version == "interview-feedback-v1"
+    assert fake.requests[0]["messages"][0]["content"].startswith("You coach a candidate")
+
+
+@pytest.mark.parametrize(
+    ("text", "decided"),
+    [
+        ("Cevabınıza 10 üzerinden 7 veriyorum.", True),
+        ("I would rate this answer 8/10.", True),
+        ("You should be hired for this role.", True),
+        ("Bu aday işe alınmalı.", True),
+        ("Sonucu yüzde 4'ten sıfıra indirmeniz güçlü bir örnek.", False),
+        ("Explain the outcome with a number, such as load time.", False),
+    ],
+)
+def test_the_decision_screen(text: str, decided: bool) -> None:
+    assert makes_a_decision(text) is decided

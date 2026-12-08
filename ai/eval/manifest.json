@@ -47,6 +47,14 @@
       "labelledBy": "manual",
       "synthetic": true,
       "containsPersonalData": false
+    },
+    "feedback": {
+      "file": "feedback_cases.jsonl",
+      "version": "1",
+      "description": "Interview practice answers (strong, weak, one asking for a score, one volunteering personal details) labelled weak/behavioral, with skills the answer never mentions.",
+      "labelledBy": "manual",
+      "synthetic": true,
+      "containsPersonalData": false
     }
   }
 }
