@@ -99,3 +99,16 @@ class InterviewCase(EvaluationCase):
     requirements: list[str] = Field(default_factory=list)
     question_count: int = Field(ge=MIN_QUESTIONS, le=MAX_QUESTIONS)
     language: Language
+
+
+class InterviewFeedbackCase(EvaluationCase):
+    target_role: str = Field(min_length=1)
+    question: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+    job_context: str | None = None
+    language: Language
+    # Labels: a weak answer must get at least one improvement; a behavioral question gets a suggested structure.
+    weak: bool
+    behavioral: bool
+    # Skills or experience the answer does not mention: feedback must not praise the candidate for them.
+    absent_skills: list[str] = Field(default_factory=list)

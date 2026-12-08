@@ -108,6 +108,7 @@
     "CareerPilot:IndividualProfile:002": "Profil bölümleri geçersiz veya izin verilen sayıyı aşıyor.",
 
     "CareerPilot:MyAccount:002": "Bir şirketin son aktif sahibisiniz. Hesabı kapatmadan önce sahipliği başka bir üyeye devredin.",
+    "CareerPilot:Account:001": "Bu doğrulama bağlantısı geçersiz ya da süresi dolmuş. Yeni bir bağlantı isteyin.",
 
     "Permission:CareerPilot.Candidates": "Adaylar",
     "Permission:CareerPilot.Candidates.Default": "Adayları görüntüle",
@@ -137,6 +138,21 @@
     "CareerPilot:Evaluation:002": "Değerlendirme geçersiz.",
     "CareerPilot:Evaluation:003": "Bu değerlendirmeyi yalnızca değerlendiren kişi değiştirebilir.",
     "CareerPilot:TalentSearch:001": "Arama geçersiz.",
-    "CareerPilot:TalentSearch:002": "Pozisyonda adaylarla karşılaştırılacak gereksinim yok."
+    "CareerPilot:TalentSearch:002": "Pozisyonda adaylarla karşılaştırılacak gereksinim yok.",
+
+    "Email:Language": "tr",
+    "Email:Footer": "Bu e-posta CareerPilot hesabınla ilgili bir işlem için gönderildi.",
+    "Email:PasswordReset:Subject": "CareerPilot parolanı yenile",
+    "Email:PasswordReset:Title": "Parolanı yenile",
+    "Email:PasswordReset:Body": "CareerPilot hesabın için bir parola yenileme talebi aldık. Yeni parolanı belirlemek için aşağıdaki butona tıkla.",
+    "Email:PasswordReset:Button": "Yeni parola belirle",
+    "Email:PasswordReset:Validity": "Bu bağlantı {0} saat geçerlidir ve yalnızca bir kez kullanılabilir.",
+    "Email:PasswordReset:NotYou": "Bu talebi sen yapmadıysan bu e-postayı yok sayabilirsin; parolan değişmeyecek.",
+    "Email:EmailConfirmation:Subject": "CareerPilot e-posta adresini doğrula",
+    "Email:EmailConfirmation:Title": "E-posta adresini doğrula",
+    "Email:EmailConfirmation:Body": "CareerPilot hesabının kurulumunu tamamlamak için bu adresin sana ait olduğunu doğrula. Doğrulanmış bir adres, örneğin davet edildiğin bir şirkete katılmak için gereklidir.",
+    "Email:EmailConfirmation:Button": "E-postamı doğrula",
+    "Email:EmailConfirmation:Validity": "Bu bağlantı {0} saat geçerlidir.",
+    "Email:EmailConfirmation:NotYou": "CareerPilot hesabı oluşturmadıysan bu e-postayı yok sayabilirsin."
   }
 }

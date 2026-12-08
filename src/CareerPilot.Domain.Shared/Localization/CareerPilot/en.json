@@ -108,6 +108,7 @@
     "CareerPilot:IndividualProfile:002": "Profile sections are invalid or exceed the allowed count.",
 
     "CareerPilot:MyAccount:002": "You are the last active owner of a company. Hand ownership to another member before closing the account.",
+    "CareerPilot:Account:001": "This confirmation link is invalid or has expired. Request a new one.",
 
     "Permission:CareerPilot.Candidates": "Candidates",
     "Permission:CareerPilot.Candidates.Default": "View candidates",
@@ -137,6 +138,21 @@
     "CareerPilot:Evaluation:002": "The evaluation is invalid.",
     "CareerPilot:Evaluation:003": "Only the evaluator can change this evaluation.",
     "CareerPilot:TalentSearch:001": "The search is invalid.",
-    "CareerPilot:TalentSearch:002": "The position has no requirements to compare candidates with."
+    "CareerPilot:TalentSearch:002": "The position has no requirements to compare candidates with.",
+
+    "Email:Language": "en",
+    "Email:Footer": "This e-mail was sent about an action on your CareerPilot account.",
+    "Email:PasswordReset:Subject": "Reset your CareerPilot password",
+    "Email:PasswordReset:Title": "Reset your password",
+    "Email:PasswordReset:Body": "We received a request to reset the password of your CareerPilot account. Use the button below to choose a new password.",
+    "Email:PasswordReset:Button": "Choose a new password",
+    "Email:PasswordReset:Validity": "This link is valid for {0} hours and can be used only once.",
+    "Email:PasswordReset:NotYou": "If you did not ask for this, you can ignore this e-mail; your password will not change.",
+    "Email:EmailConfirmation:Subject": "Confirm your CareerPilot e-mail address",
+    "Email:EmailConfirmation:Title": "Confirm your e-mail address",
+    "Email:EmailConfirmation:Body": "Confirm that this address belongs to you to finish setting up your CareerPilot account. A confirmed address is needed, for example, to join a company you were invited to.",
+    "Email:EmailConfirmation:Button": "Confirm my e-mail",
+    "Email:EmailConfirmation:Validity": "This link is valid for {0} hours.",
+    "Email:EmailConfirmation:NotYou": "If you did not create a CareerPilot account, you can ignore this e-mail."
   }
 }

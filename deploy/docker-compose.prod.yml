@@ -4,8 +4,10 @@
 # iptables rules, so a port published on all interfaces would bypass ufw; never drop the 127.0.0.1 prefix.
 # The AI service and Ollama stay on the compose network: resume text never leaves this server.
 #
-# Memory budget for ~8 GB: Ollama 5 GB (4B Q4 chat model + 8K context and the ~0.6 GB embedding model), PostgreSQL 1 GB,
-# API 1 GB, AI service 512 MB.
+# Sized for 5 vCPU / 10 GB RAM (plus 4 GB swap as a safety net). Memory: Ollama 6 GB (4B Q4 chat model ~2.5 GB,
+# its 8K-token KV cache ~1.2 GB, the ~0.6 GB embedding model and buffers), PostgreSQL 1 GB, API 1 GB, AI service
+# 512 MB; about 1.5 GB stays for the OS, Docker and nginx. CPU: Ollama gets 4 cores and 4 threads, so one core is
+# always left for the API, PostgreSQL and nginx while a resume is being analysed.
 name: careerpilot
 
 services:
@@ -35,6 +37,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       App__SelfUrl: https://api.${DOMAIN:?run app-setup.sh first}
       App__CorsOrigins: https://${DOMAIN}
+      # Password-reset mails link to the web client.
+      App__ClientUrl: https://${DOMAIN}
       App__BehindReverseProxy: "true"
       AuthServer__Authority: https://api.${DOMAIN}
       AuthServer__RequireHttpsMetadata: "true"
@@ -52,6 +56,9 @@ services:
       Ai__ChatTimeoutSeconds: "900"
       Ai__ResumeParseTimeoutSeconds: "960"
       Ai__EmbeddingTimeoutSeconds: "900"
+      # Calibrated with the evaluation reports (careerpilot-evaluate); the defaults are the appsettings.json values.
+      Matching__SemanticThreshold: ${MATCHING_SEMANTIC_THRESHOLD:-0.75}
+      Assistant__MinSourceSimilarity: ${ASSISTANT_MIN_SOURCE_SIMILARITY:-0.35}
       Settings__Abp.Mailing.DefaultFromAddress: ${MAIL_FROM_ADDRESS:-}
       Settings__Abp.Mailing.DefaultFromDisplayName: CareerPilot
       Settings__Abp.Mailing.Smtp.Host: ${SMTP_HOST:-}
@@ -89,6 +96,7 @@ services:
       LOCAL_LLM_NUM_CTX: ${LOCAL_LLM_NUM_CTX:-8192}
       LOCAL_LLM_KEEP_ALIVE: 30m
       LOCAL_LLM_MAX_CONCURRENCY: "1"
+      LOCAL_LLM_NUM_THREAD: ${LOCAL_LLM_NUM_THREAD:-4}
       LOCAL_EMBEDDING_MODEL: ${LOCAL_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
@@ -118,8 +126,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 10
-    cpus: ${OLLAMA_CPUS:-5}
-    mem_limit: ${OLLAMA_MEMORY_LIMIT:-5g}
+    cpus: ${OLLAMA_CPUS:-4}
+    mem_limit: ${OLLAMA_MEMORY_LIMIT:-6g}
 
 volumes:
   postgres-data:

@@ -70,14 +70,21 @@ phase_base() {
   if [[ "$SWAP_SIZE" == 0 ]]; then
     log "Swap: skipped (SWAP_SIZE=0)"
   else
-    log "Swap: $SWAP_SIZE"
-    if ! swapon --show=NAME --noheadings | grep -qx /swapfile; then
-      [[ -f /swapfile ]] || fallocate -l "$SWAP_SIZE" /swapfile
-      chmod 600 /swapfile
-      mkswap /swapfile >/dev/null
-      swapon /swapfile
+    local existing
+    existing="$(swapon --show=NAME --noheadings | grep -vx /swapfile | paste -sd ' ' || true)"
+    if [[ -n "$existing" ]]; then
+      # Many provider images ship their own swap (/swap.img); a second file would only take disk space.
+      log "Swap: keeping the existing $existing"
+    else
+      log "Swap: $SWAP_SIZE"
+      if ! swapon --show=NAME --noheadings | grep -qx /swapfile; then
+        [[ -f /swapfile ]] || fallocate -l "$SWAP_SIZE" /swapfile
+        chmod 600 /swapfile
+        mkswap /swapfile >/dev/null
+        swapon /swapfile
+      fi
+      grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
     fi
-    grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
     # Use RAM first; swap is a safety net against out-of-memory kills, not extra memory.
     echo 'vm.swappiness=10' > /etc/sysctl.d/99-careerpilot.conf
     sysctl -q -p /etc/sysctl.d/99-careerpilot.conf

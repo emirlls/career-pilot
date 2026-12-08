@@ -48,6 +48,7 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.CompanyInvitation.Expired] = HttpStatusCode.Gone,
         [ExceptionCodes.CompanyInvitation.Revoked] = HttpStatusCode.Gone,
         [ExceptionCodes.CompanyInvitation.AlreadyAccepted] = HttpStatusCode.Gone,
+        [ExceptionCodes.Account.InvalidEmailConfirmationLink] = HttpStatusCode.Gone,
 
         // Valid request that conflicts with the current state.
         [ExceptionCodes.CompanyMembership.AlreadyActive] = HttpStatusCode.Conflict,

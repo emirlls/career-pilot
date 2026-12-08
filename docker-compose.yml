@@ -1,4 +1,4 @@
-# Single-VDS deployment (about 6 vCPU / 8 GB RAM, no GPU). Only the API is published, and only on loopback:
+# Single-VDS deployment (5 vCPU / 10 GB RAM, no GPU). Only the API is published, and only on loopback:
 # put a TLS reverse proxy in front of it. The AI service and Ollama are reachable from the internal network only.
 services:
   postgres:
@@ -66,6 +66,7 @@ services:
       LOCAL_LLM_NUM_PREDICT: ${LOCAL_LLM_NUM_PREDICT:-3072}
       LOCAL_LLM_KEEP_ALIVE: ${LOCAL_LLM_KEEP_ALIVE:-30m}
       LOCAL_LLM_MAX_CONCURRENCY: 1
+      LOCAL_LLM_NUM_THREAD: ${LOCAL_LLM_NUM_THREAD:-4}
       LOCAL_EMBEDDING_MODEL: ${LOCAL_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
     expose:
       - "8000"
@@ -98,8 +99,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 10
-    cpus: ${OLLAMA_CPUS:-5}
-    mem_limit: ${OLLAMA_MEMORY_LIMIT:-5g}
+    cpus: ${OLLAMA_CPUS:-4}
+    mem_limit: ${OLLAMA_MEMORY_LIMIT:-6g}
     restart: unless-stopped
 
   # Pulls the configured models once (a no-op when they are already in the volume) before the AI service starts.

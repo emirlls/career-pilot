@@ -105,6 +105,12 @@ public static class ExceptionCodes
         public const string LastCompanyOwner = $"{CodePrefix}002";
     }
 
+    public static class Account
+    {
+        private const string CodePrefix = $"{Prefix}Account:";
+        public const string InvalidEmailConfirmationLink = $"{CodePrefix}001";
+    }
+
     public static class JobMatch
     {
         private const string CodePrefix = $"{Prefix}JobMatch:";

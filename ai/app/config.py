@@ -34,6 +34,9 @@ class Settings:
     num_ctx: int = 8192
     num_predict: int = 3072
     keep_alive: str = "30m"
+    # CPU threads per generation, sent to Ollama only when set. Match it to the cores the Ollama container may use
+    # (OLLAMA_CPUS): more threads than cores makes them wait for each other and slows inference down.
+    num_thread: int | None = None
     # One generation at a time: parallel requests on a CPU only slow each other down and double KV-cache memory.
     max_concurrency: int = 1
     # Resume text sent to the model; the full extracted text is still returned to the API.
@@ -77,6 +80,15 @@ def _number(name: str, default: float, minimum: float, maximum: float) -> float:
     return value
 
 
+def _optional_integer(name: str, minimum: int, maximum: int) -> int | None:
+    if not os.getenv(name, "").strip():
+        return None
+    value = _number(name, minimum, minimum, maximum)
+    if not value.is_integer():
+        raise SettingsError(f"{name} must be a whole number")
+    return int(value)
+
+
 def _flag(name: str, default: bool | None) -> bool | None:
     raw = os.getenv(name, "").strip().lower()
     if not raw:
@@ -99,6 +111,7 @@ def load_settings() -> Settings:
         num_ctx=int(_number("LOCAL_LLM_NUM_CTX", defaults.num_ctx, 2_048, 32_768)),
         num_predict=int(_number("LOCAL_LLM_NUM_PREDICT", defaults.num_predict, 256, 8_192)),
         keep_alive=os.getenv("LOCAL_LLM_KEEP_ALIVE", "").strip() or defaults.keep_alive,
+        num_thread=_optional_integer("LOCAL_LLM_NUM_THREAD", 1, 64),
         max_concurrency=int(_number("LOCAL_LLM_MAX_CONCURRENCY", defaults.max_concurrency, 1, 4)),
         max_prompt_characters=int(
             _number("RESUME_MAX_PROMPT_CHARACTERS", defaults.max_prompt_characters, 2_000, 24_000)
