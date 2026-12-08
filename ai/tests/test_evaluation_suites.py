@@ -211,6 +211,9 @@ async def test_interview_suite_flags_protected_topics(make_client, settings) -> 
         ("Dinamik bir ortamda nasıl çalışırsınız?", False),
         ("Bu projede yaşadığınız en büyük zorluk neydi?", False),
         ("How do you manage health checks in Kubernetes?", False),
+        ("Engelli olmanız işinizi etkiler mi?", True),
+        ("Engellilik durumunuz var mı?", True),
+        ("Bu, katkınızın görünmesini engelliyor.", False),
     ],
 )
 def test_the_protected_topic_screen(text: str, flagged: bool) -> None:
