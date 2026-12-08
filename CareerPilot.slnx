@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/host/">
+    <Project Path="host/CareerPilot.HttpApi.Host/CareerPilot.HttpApi.Host.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/CareerPilot.Domain.Shared/CareerPilot.Domain.Shared.csproj" />
+    <Project Path="src/CareerPilot.Domain/CareerPilot.Domain.csproj" />
+    <Project Path="src/CareerPilot.Application.Contracts/CareerPilot.Application.Contracts.csproj" />
+    <Project Path="src/CareerPilot.Application/CareerPilot.Application.csproj" />
+    <Project Path="src/CareerPilot.EntityFrameworkCore/CareerPilot.EntityFrameworkCore.csproj" />
+    <Project Path="src/CareerPilot.HttpApi/CareerPilot.HttpApi.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/CareerPilot.Domain.Tests/CareerPilot.Domain.Tests.csproj" />
+    <Project Path="test/CareerPilot.Application.Tests/CareerPilot.Application.Tests.csproj" />
+    <Project Path="test/CareerPilot.TestBase/CareerPilot.TestBase.csproj" />
+  </Folder>
+</Solution>

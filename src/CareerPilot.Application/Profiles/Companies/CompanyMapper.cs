@@ -1,0 +1,28 @@
+using CareerPilot.Dtos.Companies;
+using CareerPilot.Entities.Companies;
+using Volo.Abp.DependencyInjection;
+
+namespace CareerPilot.Profiles.Companies;
+
+public class CompanyMapper : ITransientDependency
+{
+    /// <param name="token">The secret link token; pass it only right after the invitation was created.</param>
+    public CompanyInvitationDto ToDto(CompanyInvitation invitation, string? token = null)
+    {
+        return new CompanyInvitationDto(
+            invitation.Id,
+            invitation.TenantId!.Value,
+            invitation.Email,
+            invitation.Role,
+            invitation.ExpiresAt,
+            invitation.AcceptedAt is not null,
+            invitation.IsRevoked,
+            token
+        );
+    }
+
+    public CompanyMembershipDto ToDto(CompanyMembership membership)
+    {
+        return new CompanyMembershipDto(membership.TenantId!.Value, membership.Role, membership.JoinedAt);
+    }
+}

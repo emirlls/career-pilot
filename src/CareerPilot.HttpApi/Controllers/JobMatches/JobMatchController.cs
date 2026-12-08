@@ -1,0 +1,47 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using CareerPilot.Dtos.JobMatches;
+using CareerPilot.Permissions.JobMatches;
+using CareerPilot.Services.JobMatches;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Volo.Abp;
+using Volo.Abp.Application.Dtos;
+
+namespace CareerPilot.Controllers.JobMatches;
+
+[Authorize]
+[RemoteService(Name = CareerPilotRemoteServiceConsts.RemoteServiceName)]
+[Area(CareerPilotRemoteServiceConsts.ModuleName)]
+[Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
+public class JobMatchController : CareerPilotController, IJobMatchAppService
+{
+    private readonly IJobMatchAppService _iJobMatchAppService;
+
+    public JobMatchController(IJobMatchAppService jobMatchAppService)
+    {
+        _iJobMatchAppService = jobMatchAppService;
+    }
+
+    /// <summary>Queues a match of a resume (default resume when none is given) against a saved job; poll the result.</summary>
+    [HttpPost("jobs/personal/{jobId:guid}/matches")]
+    [Authorize(JobMatchPermissions.Create)]
+    public async Task<JobMatchDto> CreatePersonalAsync(Guid jobId, JobMatchCreateDto input, CancellationToken cancellationToken = default)
+        => await _iJobMatchAppService.CreatePersonalAsync(jobId, input, cancellationToken);
+
+    [HttpGet("job-matches/{id:guid}")]
+    [Authorize(JobMatchPermissions.Default)]
+    public async Task<JobMatchDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
+        => await _iJobMatchAppService.GetAsync(id, cancellationToken);
+
+    [HttpGet("job-matches")]
+    [Authorize(JobMatchPermissions.Default)]
+    public async Task<PagedResultDto<JobMatchDto>> GetListAsync([FromQuery] JobMatchListInput input, CancellationToken cancellationToken = default)
+        => await _iJobMatchAppService.GetListAsync(input, cancellationToken);
+
+    [HttpDelete("job-matches/{id:guid}")]
+    [Authorize(JobMatchPermissions.Default)]
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+        => await _iJobMatchAppService.DeleteAsync(id, cancellationToken);
+}
