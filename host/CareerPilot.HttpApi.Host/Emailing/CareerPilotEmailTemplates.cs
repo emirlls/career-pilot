@@ -8,6 +8,7 @@ public static class CareerPilotEmailTemplates
 {
     public const string Layout = "CareerPilot.Email.Layout";
     public const string PasswordReset = "CareerPilot.Email.PasswordReset";
+    public const string EmailConfirmation = "CareerPilot.Email.EmailConfirmation";
 }
 
 /// <summary>
@@ -22,7 +23,9 @@ public class CareerPilotEmailTemplateDefinitionProvider : TemplateDefinitionProv
             new TemplateDefinition(CareerPilotEmailTemplates.Layout, localizationResource: typeof(CareerPilotResource), isLayout: true)
                 .WithVirtualFilePath("/Emailing/Templates/Layout.tpl", isInlineLocalized: true),
             new TemplateDefinition(CareerPilotEmailTemplates.PasswordReset, localizationResource: typeof(CareerPilotResource), layout: CareerPilotEmailTemplates.Layout)
-                .WithVirtualFilePath("/Emailing/Templates/PasswordReset.tpl", isInlineLocalized: true)
+                .WithVirtualFilePath("/Emailing/Templates/PasswordReset.tpl", isInlineLocalized: true),
+            new TemplateDefinition(CareerPilotEmailTemplates.EmailConfirmation, localizationResource: typeof(CareerPilotResource), layout: CareerPilotEmailTemplates.Layout)
+                .WithVirtualFilePath("/Emailing/Templates/EmailConfirmation.tpl", isInlineLocalized: true)
         );
     }
 }

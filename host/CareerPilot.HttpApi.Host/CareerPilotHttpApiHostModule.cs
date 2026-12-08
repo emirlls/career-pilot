@@ -313,7 +313,8 @@ public class CareerPilotHttpApiHostModule : AbpModule
     }
 
     /// <summary>
-    /// The password-reset requests carry their secret token in the body, and so does accepting a company invitation.
+    /// The password-reset and e-mail confirmation requests carry their secret token in the body, and so does accepting a
+    /// company invitation.
     /// Audit entries are written to the log (there is no audit store), so these requests are left out rather than
     /// copying working links into log files.
     /// </summary>
@@ -323,12 +324,13 @@ public class CareerPilotHttpApiHostModule : AbpModule
         {
             options.IgnoredUrls.Add("/api/account/verify-password-reset-token");
             options.IgnoredUrls.Add("/api/account/reset-password");
+            options.IgnoredUrls.Add("/api/account/confirm-email");
             options.IgnoredUrls.Add($"/{CareerPilotRemoteServiceConsts.RoutePrefix}/company-invitations/accept");
         });
     }
 
     /// <summary>
-    /// Password-reset mails link to the web client (App:ClientUrl) and use the templates in Emailing/Templates. SMTP
+    /// Password-reset and e-mail confirmation mails link to the web client (App:ClientUrl) and use the templates in Emailing/Templates. SMTP
     /// itself (Resend) is configured through the Abp.Mailing.* settings (Settings__ environment variables on the
     /// server); debug builds log mails instead of sending them.
     /// </summary>
@@ -339,12 +341,15 @@ public class CareerPilotHttpApiHostModule : AbpModule
             var app = options.Applications[ApplicationName];
             app.RootUrl = configuration["App:ClientUrl"];
             app.Urls[AccountUrlNames.PasswordReset] = "reset-password";
+            app.Urls[CareerPilotAccountEmailer.EmailConfirmationUrlName] = "confirm-email";
         });
 
         Configure<AbpVirtualFileSystemOptions>(options => options.FileSets.AddEmbedded<CareerPilotHttpApiHostModule>(ApplicationName));
 
         // A reset link is a password substitute in an inbox; it should not stay valid for ABP's default of a day.
         Configure<AbpPasswordResetTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
+        // A confirmation link only proves ownership of the address, so a new user gets a whole day for it.
+        Configure<AbpEmailConfirmationTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(24));
         Configure<MailSendLimitOptions>(configuration.GetSection("Mail"));
 
 #if DEBUG
