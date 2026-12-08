@@ -12,4 +12,7 @@ public interface IUserAccountService
     /// surname and phone number are cleared as well; the user name and e-mail stay as the account's identity.
     /// </summary>
     Task DeactivateAsync(Guid userId, bool removePersonalDetails, CancellationToken cancellationToken = default);
+
+    /// <summary>Allows the user to sign in again.</summary>
+    Task ActivateAsync(Guid userId, CancellationToken cancellationToken = default);
 }

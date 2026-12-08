@@ -15,8 +15,8 @@ from app.ollama_client import LocalModelBadResponse, OllamaClient
 from app.resume_grounding import normalize
 from app.structured_chat import chat_structured
 
-QUESTIONS_PROMPT_VERSION = "interview-questions-v1"
-FEEDBACK_PROMPT_VERSION = "interview-feedback-v1"
+QUESTIONS_PROMPT_VERSION = "interview-questions-v2"
+FEEDBACK_PROMPT_VERSION = "interview-feedback-v2"
 
 LANGUAGE_NAMES = {"tr": "Turkish", "en": "English"}
 

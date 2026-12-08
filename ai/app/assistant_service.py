@@ -9,7 +9,7 @@ from app.assistant_schemas import AssistantAnswer, AssistantRequest
 from app.ollama_client import OllamaClient
 from app.structured_chat import chat_structured
 
-PROMPT_VERSION = "career-assistant-v1"
+PROMPT_VERSION = "career-assistant-v2"
 
 SYSTEM_PROMPT = """You are CareerPilot's career assistant. Answer in the language of the user's question.
 You receive the user's own sources (resume passages, saved job postings, notes), each with an id such as S1.

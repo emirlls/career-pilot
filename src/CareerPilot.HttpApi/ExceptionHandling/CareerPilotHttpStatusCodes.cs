@@ -43,6 +43,8 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.CandidateNote.NotFound] = HttpStatusCode.NotFound,
         [ExceptionCodes.Pipeline.NotFound] = HttpStatusCode.NotFound,
         [ExceptionCodes.Evaluation.NotFound] = HttpStatusCode.NotFound,
+        [ExceptionCodes.Platform.CompanyNotFound] = HttpStatusCode.NotFound,
+        [ExceptionCodes.Platform.UserNotFound] = HttpStatusCode.NotFound,
 
         // Links that existed but can no longer be used.
         [ExceptionCodes.CompanyInvitation.Expired] = HttpStatusCode.Gone,
@@ -68,6 +70,7 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.Pipeline.AlreadyExists] = HttpStatusCode.Conflict,
         [ExceptionCodes.Pipeline.InvalidStage] = HttpStatusCode.Conflict,
         [ExceptionCodes.TalentSearch.JobHasNoCriteria] = HttpStatusCode.Conflict,
+        [ExceptionCodes.Platform.CompanyNameTaken] = HttpStatusCode.Conflict,
 
         // Uploaded files.
         [ExceptionCodes.ResumeDocument.TooLarge] = HttpStatusCode.RequestEntityTooLarge,

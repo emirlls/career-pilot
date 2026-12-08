@@ -15,6 +15,7 @@ using CareerPilot.Permissions.InterviewPractices;
 using CareerPilot.Permissions.JobMatches;
 using CareerPilot.Permissions.Jobs;
 using CareerPilot.Permissions.MyAccount;
+using CareerPilot.Permissions.Platform;
 using Volo.Abp.Reflection;
 
 namespace CareerPilot.Permissions;
@@ -42,7 +43,8 @@ public static class CareerPilotPermissions
         typeof(CareerAssistantPermissions),
         typeof(InterviewPracticePermissions),
         typeof(MyAccountPermissions),
-        typeof(CandidatePermissions)
+        typeof(CandidatePermissions),
+        typeof(PlatformPermissions)
     ];
 
     /// <summary>What every registered user needs for the personal career features.</summary>

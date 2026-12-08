@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 using CareerPilot.Enums;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.Linq;
 
 namespace CareerPilot.Repositories.Talent;
 
@@ -76,5 +78,57 @@ public class EfCoreCandidateRepository : EfCoreRepository<ICareerPilotDbContext,
                      || (c.Email != null && EF.Functions.Like(c.Email.ToLower(), pattern!))
                      || (c.Headline != null && EF.Functions.Like(c.Headline.ToLower(), pattern!))
                      || (c.Location != null && EF.Functions.Like(c.Location.ToLower(), pattern!)));
+    }
+
+    public async Task<List<Candidate>> GetListAcrossTenantsAsync(
+        string? filter,
+        Guid? tenantId,
+        int skipCount,
+        int maxResultCount,
+        CancellationToken cancellationToken = default
+    )
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetFilteredQueryAsync(filter, null, null))
+                .WhereIf(tenantId.HasValue, c => c.TenantId == tenantId)
+                .OrderByDescending(c => c.CreationTime)
+                .Skip(skipCount)
+                .Take(maxResultCount)
+                .ToListAsync(GetCancellationToken(cancellationToken));
+        }
+    }
+
+    public async Task<long> GetCountAcrossTenantsAsync(string? filter, Guid? tenantId, CancellationToken cancellationToken = default)
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetFilteredQueryAsync(filter, null, null))
+                .WhereIf(tenantId.HasValue, c => c.TenantId == tenantId)
+                .LongCountAsync(GetCancellationToken(cancellationToken));
+        }
+    }
+
+    public async Task<Dictionary<Guid, long>> GetCountsByTenantAcrossTenantsAsync(
+        IReadOnlyCollection<Guid> tenantIds,
+        CancellationToken cancellationToken = default
+    )
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetQueryableAsync())
+                .Where(c => c.TenantId != null && tenantIds.Contains(c.TenantId.Value))
+                .GroupBy(c => c.TenantId!.Value)
+                .Select(g => new { TenantId = g.Key, Count = g.LongCount() })
+                .ToDictionaryAsync(x => x.TenantId, x => x.Count, GetCancellationToken(cancellationToken));
+        }
+    }
+
+    public async Task<Candidate?> FindAcrossTenantsAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetQueryableAsync()).FirstOrDefaultAsync(c => c.Id == id, GetCancellationToken(cancellationToken));
+        }
     }
 }

@@ -2,7 +2,9 @@ import json
 
 import pytest
 
+from app.answer_schema import answer_schema
 from app.ollama_client import LocalModelBadResponse
+from app.resume_schemas import ParsedResume
 from app.resume_service import ResumeService
 from tests.conftest import FakeOllama, ollama_answer
 
@@ -53,7 +55,7 @@ async def test_a_resume_is_parsed_and_grounded_in_its_text(make_client) -> None:
     assert resume.languages[0].name == "English"
     assert resume.certifications == []
     request = fake.requests[0]
-    assert request["format"]["properties"]["fullName"]
+    assert request["format"] == answer_schema(ParsedResume)
     assert request["options"]["temperature"] == 0
 
 

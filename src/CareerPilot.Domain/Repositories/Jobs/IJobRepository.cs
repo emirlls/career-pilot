@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CareerPilot.Entities.Jobs;
 using Volo.Abp.Domain.Repositories;
+using CareerPilot.Enums;
 
 namespace CareerPilot.Repositories.Jobs;
 
@@ -24,4 +25,29 @@ public interface IJobRepository : IRepository<Job, Guid>
 
     /// <summary>Every personal job of the user; the caller decides which data filters apply.</summary>
     Task<List<Job>> GetAllPersonalAsync(Guid ownerUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Jobs of every company and individual, newest first (platform administration).</summary>
+    /// <param name="filter">Case-insensitive text searched in the title and the company name.</param>
+    Task<List<Job>> GetListAcrossTenantsAsync(
+        string? filter,
+        JobStatus? status,
+        bool? isPersonal,
+        Guid? tenantId,
+        int skipCount,
+        int maxResultCount,
+        CancellationToken cancellationToken = default);
+
+    Task<long> GetCountAcrossTenantsAsync(
+        string? filter,
+        JobStatus? status,
+        bool? isPersonal,
+        Guid? tenantId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The number of jobs of each given company; companies without jobs are left out.</summary>
+    Task<Dictionary<Guid, long>> GetCountsByTenantAcrossTenantsAsync(
+        IReadOnlyCollection<Guid> tenantIds,
+        CancellationToken cancellationToken = default);
+
+    Task<Job?> FindAcrossTenantsAsync(Guid id, CancellationToken cancellationToken = default);
 }

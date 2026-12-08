@@ -187,4 +187,15 @@ public static class ExceptionCodes
         public const string InvalidInput = $"{CodePrefix}001";
         public const string JobHasNoCriteria = $"{CodePrefix}002";
     }
+
+    public static class Platform
+    {
+        private const string CodePrefix = $"{Prefix}Platform:";
+        public const string HostRequired = $"{CodePrefix}001";
+        public const string CompanyNotFound = $"{CodePrefix}002";
+        public const string CompanyNameTaken = $"{CodePrefix}003";
+        public const string UserNotFound = $"{CodePrefix}004";
+        public const string OwnAccount = $"{CodePrefix}005";
+        public const string InvalidInput = $"{CodePrefix}006";
+    }
 }

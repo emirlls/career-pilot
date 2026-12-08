@@ -6,11 +6,9 @@ using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.Jobs;
 using CareerPilot.Entities.Jobs;
-using CareerPilot.Managers.Matching;
+using CareerPilot.Managers.Jobs;
 using CareerPilot.Permissions.Jobs;
 using CareerPilot.Profiles.Jobs;
-using CareerPilot.Repositories.CareerNotes;
-using CareerPilot.Repositories.Interviews;
 using CareerPilot.Repositories.Jobs;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
@@ -28,23 +26,17 @@ public class JobAppService : CareerPilotAppService, IJobAppService
 {
     private readonly IJobRepository _jobRepository;
     private readonly JobMapper _jobMapper;
-    private readonly JobMatchManager _jobMatchManager;
-    private readonly ICareerNoteRepository _careerNoteRepository;
-    private readonly IInterviewPracticeRepository _interviewPracticeRepository;
+    private readonly JobManager _jobManager;
 
     public JobAppService(
         IJobRepository jobRepository,
         JobMapper jobMapper,
-        JobMatchManager jobMatchManager,
-        ICareerNoteRepository careerNoteRepository,
-        IInterviewPracticeRepository interviewPracticeRepository
+        JobManager jobManager
     )
     {
         _jobRepository = jobRepository;
         _jobMapper = jobMapper;
-        _jobMatchManager = jobMatchManager;
-        _careerNoteRepository = careerNoteRepository;
-        _interviewPracticeRepository = interviewPracticeRepository;
+        _jobManager = jobManager;
     }
 
     [Authorize(JobPermissions.Default)]
@@ -83,14 +75,7 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     public async Task DeletePersonalAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var job = await GetPersonalJobAsync(id, cancellationToken);
-
-        // The job is soft deleted, but its matches quote the user's resume and go for good, with its vectors.
-        await _jobMatchManager.DeleteForJobAsync(job.Id, cancellationToken);
-
-        // Notes and interview practices are the user's own work: they stay, without the link to the job.
-        await _careerNoteRepository.DetachJobAsync(job.Id, cancellationToken);
-        await _interviewPracticeRepository.DetachJobAsync(job.Id, cancellationToken);
-        await _jobRepository.DeleteAsync(job, autoSave: true, cancellationToken);
+        await _jobManager.DeleteAsync(job, cancellationToken);
     }
 
     [Authorize(JobPermissions.Default)]
