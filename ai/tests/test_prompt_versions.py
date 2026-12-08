@@ -9,7 +9,7 @@ pin below.
 from evaluation import prompts
 
 PINNED = {
-    "resume-parse-v3": "c67d97aeef2b0c97",
+    "resume-parse-v4": "c2fdf7e683142c5f",
     "job-requirements-v2": "62ccd5c72297ad9a",
     "career-assistant-v2": "ff0d4b434cbc55c0",
     "interview-questions-v2": "09e2a555aebba622",

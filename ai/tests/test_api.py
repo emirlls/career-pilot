@@ -79,7 +79,7 @@ def test_a_resume_is_returned_in_the_camel_case_contract(api) -> None:
     assert response.status_code == 200
     body = response.json()
     assert set(body) == {"model", "promptVersion", "extractedText", "parsedResume"}
-    assert body["promptVersion"] == "resume-parse-v3"
+    assert body["promptVersion"] == "resume-parse-v4"
     assert body["extractedText"].startswith("Ayşe Yılmaz")
     assert body["parsedResume"]["experiences"][0]["isCurrent"] is True
 
