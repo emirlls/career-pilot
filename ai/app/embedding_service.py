@@ -8,6 +8,9 @@ from app.embedding_schemas import EMBEDDING_DIMENSIONS, EmbeddingRequest
 from app.ollama_client import LocalModelBadResponse, OllamaClient
 
 INPUT_VERSION = "requirement-query-v1"
+# Question and search vectors are never stored, so their instructions do not invalidate INPUT_VERSION; this version
+# only tells evaluation reports which retrieval instructions they measured.
+RETRIEVAL_INPUT_VERSION = "question-search-v1"
 
 # Qwen3 Embedding is instruction-aware: queries carry the task, documents are embedded as they are.
 QUERY_INSTRUCTION = "Given a job requirement, retrieve resume passages that show the candidate meets it"
