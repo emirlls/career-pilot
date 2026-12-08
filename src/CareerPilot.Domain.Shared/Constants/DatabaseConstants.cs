@@ -28,6 +28,9 @@ public static class DatabaseConstants
         public const string IndividualProfileCertifications = "individual_profile_certifications";
         public const string TextEmbeddings = "text_embeddings";
         public const string JobMatches = "job_matches";
+        public const string CareerNotes = "career_notes";
+        public const string InterviewPractices = "interview_practices";
+        public const string InterviewQuestions = "interview_questions";
     }
 
     /// <summary>pgvector: the extension, the column type and the approximate nearest-neighbour index of embeddings.</summary>

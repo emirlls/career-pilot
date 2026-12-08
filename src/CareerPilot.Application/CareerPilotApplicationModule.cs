@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using CareerPilot.AiServices;
+using CareerPilot.Assistant;
 using CareerPilot.Constants;
 using CareerPilot.Matching;
 using CareerPilot.Workers;
@@ -62,6 +63,18 @@ public class CareerPilotApplicationModule : AbpModule
             client.Timeout = TimeSpan.FromSeconds(aiOptions.GetEmbeddingTimeoutSeconds());
         });
 
+        context.Services.AddHttpClient<ICareerAssistantProvider, LocalAiCareerAssistantProvider>(client =>
+        {
+            client.BaseAddress = baseAddress;
+            client.Timeout = TimeSpan.FromSeconds(aiOptions.GetChatTimeoutSeconds());
+        });
+        context.Services.AddHttpClient<IInterviewCoachProvider, LocalAiInterviewCoachProvider>(client =>
+        {
+            client.BaseAddress = baseAddress;
+            client.Timeout = TimeSpan.FromSeconds(aiOptions.GetChatTimeoutSeconds());
+        });
+
+        context.Services.Configure<CareerAssistantOptions>(configuration.GetSection(CareerAssistantConstants.ConfigurationSection));
         context.Services.Configure<JobMatchScoringOptions>(configuration.GetSection(JobMatchConstants.ConfigurationSection));
     }
 

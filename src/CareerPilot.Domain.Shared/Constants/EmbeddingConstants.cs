@@ -18,5 +18,8 @@ public static class EmbeddingConstants
     public const int MaxInputCharacters = 2_000;
 
     public const string QueryInputType = "query";
+
+    /// <summary>A user's career question for the assistant; embedded to search, never stored.</summary>
+    public const string QuestionInputType = "question";
     public const string DocumentInputType = "document";
 }

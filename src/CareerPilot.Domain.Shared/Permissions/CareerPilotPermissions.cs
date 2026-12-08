@@ -8,6 +8,9 @@ using CareerPilot.Permissions.CompanyMemberships;
 using CareerPilot.Permissions.Documents;
 using CareerPilot.Permissions.IndividualProfiles;
 using CareerPilot.Permissions.JobApplications;
+using CareerPilot.Permissions.CareerAssistant;
+using CareerPilot.Permissions.CareerNotes;
+using CareerPilot.Permissions.InterviewPractices;
 using CareerPilot.Permissions.JobMatches;
 using CareerPilot.Permissions.Jobs;
 using CareerPilot.Permissions.MyAccount;
@@ -34,6 +37,9 @@ public static class CareerPilotPermissions
         typeof(JobPermissions),
         typeof(JobApplicationPermissions),
         typeof(JobMatchPermissions),
+        typeof(CareerNotePermissions),
+        typeof(CareerAssistantPermissions),
+        typeof(InterviewPracticePermissions),
         typeof(MyAccountPermissions)
     ];
 
@@ -55,6 +61,11 @@ public static class CareerPilotPermissions
         JobApplicationPermissions.Manage,
         JobMatchPermissions.Default,
         JobMatchPermissions.Create,
+        CareerNotePermissions.Default,
+        CareerNotePermissions.Manage,
+        CareerAssistantPermissions.Ask,
+        InterviewPracticePermissions.Default,
+        InterviewPracticePermissions.Manage,
         MyAccountPermissions.Default,
         MyAccountPermissions.Manage
     ];

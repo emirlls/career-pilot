@@ -126,6 +126,90 @@ namespace CareerPilot.Migrations
                     b.ToTable("ai_tasks", "career_pilot");
                 });
 
+            modelBuilder.Entity("CareerPilot.Entities.CareerNotes.CareerNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_time");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deletion_time");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
+
+                    b.Property<Guid?>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modification_time");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_career_notes");
+
+                    b.HasIndex("JobId")
+                        .HasDatabaseName("ix_career_notes_job_id");
+
+                    b.HasIndex("UserId", "CreationTime")
+                        .HasDatabaseName("ix_career_notes_user_id_creation_time");
+
+                    b.ToTable("career_notes", "career_pilot");
+                });
+
             modelBuilder.Entity("CareerPilot.Entities.Companies.CompanyInvitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -858,6 +942,181 @@ namespace CareerPilot.Migrations
                         .HasDatabaseName("ix_individual_profile_skills_individual_profile_id");
 
                     b.ToTable("individual_profile_skills", "career_pilot");
+                });
+
+            modelBuilder.Entity("CareerPilot.Entities.Interviews.InterviewPractice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_time");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deletion_time");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("failure_code");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
+
+                    b.Property<Guid?>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("language");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modification_time");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<Guid>("QuestionsTaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("questions_task_id");
+
+                    b.Property<int>("RequestedQuestionCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("requested_question_count");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TargetRole")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("target_role");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_practices");
+
+                    b.HasIndex("JobId")
+                        .HasDatabaseName("ix_interview_practices_job_id");
+
+                    b.HasIndex("QuestionsTaskId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_interview_practices_questions_task_id");
+
+                    b.HasIndex("UserId", "CreationTime")
+                        .HasDatabaseName("ix_interview_practices_user_id_creation_time");
+
+                    b.ToTable("interview_practices", "career_pilot");
+                });
+
+            modelBuilder.Entity("CareerPilot.Entities.Interviews.InterviewQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Answer")
+                        .HasMaxLength(6000)
+                        .HasColumnType("character varying(6000)")
+                        .HasColumnName("answer");
+
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("FeedbackFailureCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("feedback_failure_code");
+
+                    b.Property<string>("FeedbackJson")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("feedback_json");
+
+                    b.Property<string>("FeedbackStatus")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("feedback_status");
+
+                    b.Property<Guid?>("FeedbackTaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("feedback_task_id");
+
+                    b.Property<Guid>("InterviewPracticeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("interview_practice_id");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_questions");
+
+                    b.HasIndex("FeedbackTaskId")
+                        .HasDatabaseName("ix_interview_questions_feedback_task_id");
+
+                    b.HasIndex("InterviewPracticeId", "Order")
+                        .IsUnique()
+                        .HasDatabaseName("ix_interview_questions_interview_practice_id_order");
+
+                    b.ToTable("interview_questions", "career_pilot");
                 });
 
             modelBuilder.Entity("CareerPilot.Entities.JobApplications.JobApplication", b =>
@@ -2986,6 +3245,15 @@ namespace CareerPilot.Migrations
                     b.ToTable("tenant_connection_strings", (string)null);
                 });
 
+            modelBuilder.Entity("CareerPilot.Entities.CareerNotes.CareerNote", b =>
+                {
+                    b.HasOne("CareerPilot.Entities.Jobs.Job", null)
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_career_notes_jobs_job_id");
+                });
+
             modelBuilder.Entity("CareerPilot.Entities.Documents.ResumeParse", b =>
                 {
                     b.HasOne("CareerPilot.Entities.Documents.ResumeDocument", null)
@@ -3044,6 +3312,25 @@ namespace CareerPilot.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_individual_profile_skills_individual_profiles_individual_pr~");
+                });
+
+            modelBuilder.Entity("CareerPilot.Entities.Interviews.InterviewPractice", b =>
+                {
+                    b.HasOne("CareerPilot.Entities.Jobs.Job", null)
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_interview_practices_jobs_job_id");
+                });
+
+            modelBuilder.Entity("CareerPilot.Entities.Interviews.InterviewQuestion", b =>
+                {
+                    b.HasOne("CareerPilot.Entities.Interviews.InterviewPractice", null)
+                        .WithMany("Questions")
+                        .HasForeignKey("InterviewPracticeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_interview_questions_interview_practices_interview_practice_~");
                 });
 
             modelBuilder.Entity("CareerPilot.Entities.JobApplications.JobApplication", b =>
@@ -3281,6 +3568,11 @@ namespace CareerPilot.Migrations
                     b.Navigation("Languages");
 
                     b.Navigation("Skills");
+                });
+
+            modelBuilder.Entity("CareerPilot.Entities.Interviews.InterviewPractice", b =>
+                {
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("CareerPilot.Entities.JobApplications.JobApplication", b =>

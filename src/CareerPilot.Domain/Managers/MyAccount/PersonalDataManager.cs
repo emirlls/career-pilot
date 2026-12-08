@@ -8,10 +8,12 @@ using CareerPilot.Managers.Documents;
 using CareerPilot.Managers.Matching;
 using CareerPilot.Models.MyAccount;
 using CareerPilot.Repositories.AiTasks;
+using CareerPilot.Repositories.CareerNotes;
 using CareerPilot.Repositories.Companies;
 using CareerPilot.Repositories.Consents;
 using CareerPilot.Repositories.Documents;
 using CareerPilot.Repositories.IndividualProfiles;
+using CareerPilot.Repositories.Interviews;
 using CareerPilot.Repositories.JobApplications;
 using CareerPilot.Repositories.Jobs;
 using Volo.Abp;
@@ -36,6 +38,8 @@ public class PersonalDataManager : DomainService
     private readonly IIndividualProfileRepository _iIndividualProfileRepository;
     private readonly IJobRepository _iJobRepository;
     private readonly IJobApplicationRepository _iJobApplicationRepository;
+    private readonly ICareerNoteRepository _iCareerNoteRepository;
+    private readonly IInterviewPracticeRepository _iInterviewPracticeRepository;
     private readonly IAiTaskRepository _iAiTaskRepository;
     private readonly IUserConsentRepository _iUserConsentRepository;
     private readonly IDataFilter _iDataFilter;
@@ -48,6 +52,8 @@ public class PersonalDataManager : DomainService
         IIndividualProfileRepository individualProfileRepository,
         IJobRepository jobRepository,
         IJobApplicationRepository jobApplicationRepository,
+        ICareerNoteRepository careerNoteRepository,
+        IInterviewPracticeRepository interviewPracticeRepository,
         IAiTaskRepository aiTaskRepository,
         IUserConsentRepository userConsentRepository,
         IDataFilter dataFilter,
@@ -60,6 +66,8 @@ public class PersonalDataManager : DomainService
         _iIndividualProfileRepository = individualProfileRepository;
         _iJobRepository = jobRepository;
         _iJobApplicationRepository = jobApplicationRepository;
+        _iCareerNoteRepository = careerNoteRepository;
+        _iInterviewPracticeRepository = interviewPracticeRepository;
         _iAiTaskRepository = aiTaskRepository;
         _iUserConsentRepository = userConsentRepository;
         _iDataFilter = dataFilter;
@@ -109,6 +117,12 @@ public class PersonalDataManager : DomainService
             var applications = await _iJobApplicationRepository.GetAllOwnedAsync(userId, cancellationToken);
             await _iJobApplicationRepository.HardDeleteAsync(applications, autoSave: true, cancellationToken);
 
+            var notes = await _iCareerNoteRepository.GetAllOwnedAsync(userId, cancellationToken);
+            await _iCareerNoteRepository.HardDeleteAsync(notes, autoSave: true, cancellationToken);
+
+            var practices = await _iInterviewPracticeRepository.GetAllOwnedAsync(userId, cancellationToken);
+            await _iInterviewPracticeRepository.HardDeleteAsync(practices, autoSave: true, cancellationToken);
+
             var jobs = await _iJobRepository.GetAllPersonalAsync(userId, cancellationToken);
             await _iJobRepository.HardDeleteAsync(jobs, autoSave: true, cancellationToken);
 
@@ -130,6 +144,8 @@ public class PersonalDataManager : DomainService
                 profile is not null,
                 jobs.Count,
                 applications.Count,
+                notes.Count,
+                practices.Count,
                 aiTasks.Count,
                 consents.Count
             );

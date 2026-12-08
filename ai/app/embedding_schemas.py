@@ -11,8 +11,8 @@ MAX_INPUT_CHARACTERS = 2_000
 
 
 class EmbeddingRequest(ResumeModel):
-    # query: a requirement to look for; document: a resume passage that may satisfy it.
-    input_type: Literal["query", "document"]
+    # query: a job requirement to look for; question: a user's career question; document: a passage to search.
+    input_type: Literal["query", "question", "document"]
     inputs: list[str] = Field(min_length=1, max_length=MAX_INPUTS)
 
     @field_validator("inputs")

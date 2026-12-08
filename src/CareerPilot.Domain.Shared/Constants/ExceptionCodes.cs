@@ -113,4 +113,22 @@ public static class ExceptionCodes
         public const string ResumeNotApproved = $"{CodePrefix}004";
         public const string JobHasNoRequirements = $"{CodePrefix}005";
     }
+
+    public static class CareerNote
+    {
+        private const string CodePrefix = $"{Prefix}CareerNote:";
+        public const string NotFound = $"{CodePrefix}001";
+        public const string InvalidInput = $"{CodePrefix}002";
+        public const string LimitReached = $"{CodePrefix}003";
+    }
+
+    public static class InterviewPractice
+    {
+        private const string CodePrefix = $"{Prefix}InterviewPractice:";
+        public const string NotFound = $"{CodePrefix}001";
+        public const string InvalidState = $"{CodePrefix}002";
+        public const string InvalidInput = $"{CodePrefix}003";
+        public const string QuestionNotFound = $"{CodePrefix}004";
+        public const string TargetRoleRequired = $"{CodePrefix}005";
+    }
 }

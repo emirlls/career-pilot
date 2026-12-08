@@ -140,6 +140,8 @@ public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
             summary.Profile,
             summary.PersonalJobs,
             summary.JobApplications,
+            summary.CareerNotes,
+            summary.InterviewPractices,
             summary.AiTasks,
             summary.Consents
         );

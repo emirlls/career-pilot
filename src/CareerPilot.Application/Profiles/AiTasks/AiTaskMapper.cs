@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CareerPilot.Dtos.AiTasks;
+using CareerPilot.Dtos.CareerAssistant;
 using CareerPilot.Dtos.Jobs;
 using CareerPilot.Entities.AiTasks;
 using CareerPilot.Enums;
@@ -19,6 +20,7 @@ public class AiTaskMapper : ITransientDependency
             aiTask.Status,
             aiTask.Result,
             ReadJobRequirements(aiTask),
+            ReadCompletedResult<CareerAssistantAnswerDto>(aiTask, AiTaskKind.CareerAssistant),
             aiTask.ModelName,
             aiTask.FailureCode,
             aiTask.AttemptCount,
@@ -30,14 +32,19 @@ public class AiTaskMapper : ITransientDependency
 
     private static JobRequirementsDto? ReadJobRequirements(AiTask aiTask)
     {
-        if (aiTask.Kind != AiTaskKind.JobRequirements || aiTask.Status != AiTaskStatus.Completed || aiTask.Result is null)
+        return ReadCompletedResult<JobRequirementsDto>(aiTask, AiTaskKind.JobRequirements);
+    }
+
+    private static T? ReadCompletedResult<T>(AiTask aiTask, AiTaskKind kind) where T : class
+    {
+        if (aiTask.Kind != kind || aiTask.Status != AiTaskStatus.Completed || aiTask.Result is null)
         {
             return null;
         }
 
         try
         {
-            return JsonSerializer.Deserialize<JobRequirementsDto>(aiTask.Result, JsonSerializerOptionsProvider.Web);
+            return JsonSerializer.Deserialize<T>(aiTask.Result, JsonSerializerOptionsProvider.Web);
         }
         catch (JsonException)
         {

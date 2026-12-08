@@ -7,6 +7,8 @@ public record PersonalDataDeletionSummary(
     bool Profile,
     int PersonalJobs,
     int JobApplications,
+    int CareerNotes,
+    int InterviewPractices,
     int AiTasks,
     int Consents
 );

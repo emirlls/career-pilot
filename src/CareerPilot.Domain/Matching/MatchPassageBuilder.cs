@@ -60,6 +60,34 @@ public static partial class MatchPassageBuilder
             .ToList();
     }
 
+    /// <summary>
+    /// Splits free text (a job posting, a note) into masked passages the same way experience descriptions are split;
+    /// every passage starts with <paramref name="label"/> so it can be read on its own.
+    /// </summary>
+    /// <param name="extraSegments">Short lines kept whole, e.g. a requirement list.</param>
+    public static IReadOnlyList<string> BuildText(string? label, string? text, IEnumerable<string>? extraSegments = null)
+    {
+        label = string.IsNullOrWhiteSpace(label) ? null : Truncate(label.Trim(), JobMatchConstants.MaxPassageCharacters / 4);
+        var segments = SplitIntoSegments(text).ToList();
+        segments.AddRange((extraSegments ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
+        if (segments.Count == 0 && label is not null)
+        {
+            segments.Add(label);
+        }
+
+        var passages = new List<MatchPassage>();
+        foreach (var body in Pack(segments, MaxBodyLength(label)))
+        {
+            Add(passages, label is null || body == label ? body : label + "\n" + body, MatchEvidenceSource.Experience, null);
+        }
+
+        return passages
+            .DistinctBy(p => p.ContentHash)
+            .Take(JobMatchConstants.MaxPassageCount)
+            .Select(p => p.Text)
+            .ToList();
+    }
+
     private static void Add(List<MatchPassage> passages, string? text, MatchEvidenceSource source, string? label)
     {
         var masked = PersonalDataMasker.Mask(text ?? string.Empty).Trim();

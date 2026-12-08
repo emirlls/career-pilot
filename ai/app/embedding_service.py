@@ -11,11 +11,17 @@ INPUT_VERSION = "requirement-query-v1"
 
 # Qwen3 Embedding is instruction-aware: queries carry the task, documents are embedded as they are.
 QUERY_INSTRUCTION = "Given a job requirement, retrieve resume passages that show the candidate meets it"
+# Questions are embedded only to search and never stored, so this instruction does not change INPUT_VERSION.
+QUESTION_INSTRUCTION = (
+    "Given a user's career question, retrieve passages from their own resume, saved job postings and notes that help answer it"
+)
+INSTRUCTIONS = {"query": QUERY_INSTRUCTION, "question": QUESTION_INSTRUCTION}
 
 
 def format_input(text: str, input_type: str) -> str:
     text = text.strip()
-    return f"Instruct: {QUERY_INSTRUCTION}\nQuery:{text}" if input_type == "query" else text
+    instruction = INSTRUCTIONS.get(input_type)
+    return f"Instruct: {instruction}\nQuery:{text}" if instruction else text
 
 
 def normalize_vector(vector: list[float]) -> list[float]:

@@ -1,8 +1,10 @@
 using CareerPilot.Entities.AiTasks;
+using CareerPilot.Entities.CareerNotes;
 using CareerPilot.Entities.Companies;
 using CareerPilot.Entities.Consents;
 using CareerPilot.Entities.Documents;
 using CareerPilot.Entities.IndividualProfiles;
+using CareerPilot.Entities.Interviews;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
 using CareerPilot.Entities.Matching;
@@ -30,4 +32,6 @@ public interface ICareerPilotDbContext : IEfCoreDbContext
     DbSet<UserConsent> UserConsents { get; }
     DbSet<TextEmbedding> TextEmbeddings { get; }
     DbSet<JobMatch> JobMatches { get; }
+    DbSet<CareerNote> CareerNotes { get; }
+    DbSet<InterviewPractice> InterviewPractices { get; }
 }
