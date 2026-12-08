@@ -17,30 +17,30 @@ namespace CareerPilot.Controllers.InterviewPractices;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class InterviewPracticeController : CareerPilotController, IInterviewPracticeAppService
 {
-    private readonly IInterviewPracticeAppService _iInterviewPracticeAppService;
+    private readonly IInterviewPracticeAppService _interviewPracticeAppService;
 
     public InterviewPracticeController(IInterviewPracticeAppService interviewPracticeAppService)
     {
-        _iInterviewPracticeAppService = interviewPracticeAppService;
+        _interviewPracticeAppService = interviewPracticeAppService;
     }
 
     /// <summary>Starts a practice; poll it until its status is <c>Ready</c> (or <c>Failed</c>).</summary>
     [HttpPost("interview-practices")]
     [Authorize(InterviewPracticePermissions.Manage)]
     public async Task<InterviewPracticeDto> CreateAsync(InterviewPracticeCreateDto input, CancellationToken cancellationToken = default)
-        => await _iInterviewPracticeAppService.CreateAsync(input, cancellationToken);
+        => await _interviewPracticeAppService.CreateAsync(input, cancellationToken);
 
     [HttpGet("interview-practices/{id:guid}")]
     [Authorize(InterviewPracticePermissions.Default)]
     public async Task<InterviewPracticeDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
-        => await _iInterviewPracticeAppService.GetAsync(id, cancellationToken);
+        => await _interviewPracticeAppService.GetAsync(id, cancellationToken);
 
     [HttpGet("interview-practices")]
     [Authorize(InterviewPracticePermissions.Default)]
     public async Task<PagedResultDto<InterviewPracticeDto>> GetListAsync(
         [FromQuery] InterviewPracticeListInput input,
         CancellationToken cancellationToken = default)
-        => await _iInterviewPracticeAppService.GetListAsync(input, cancellationToken);
+        => await _interviewPracticeAppService.GetListAsync(input, cancellationToken);
 
     /// <summary>Saves the answer and queues feedback; the question's feedback status moves to <c>Completed</c> or <c>Failed</c>.</summary>
     [HttpPost("interview-practices/{id:guid}/questions/{questionId:guid}/answer")]
@@ -50,10 +50,10 @@ public class InterviewPracticeController : CareerPilotController, IInterviewPrac
         Guid questionId,
         InterviewAnswerDto input,
         CancellationToken cancellationToken = default)
-        => await _iInterviewPracticeAppService.AnswerAsync(id, questionId, input, cancellationToken);
+        => await _interviewPracticeAppService.AnswerAsync(id, questionId, input, cancellationToken);
 
     [HttpDelete("interview-practices/{id:guid}")]
     [Authorize(InterviewPracticePermissions.Manage)]
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
-        => await _iInterviewPracticeAppService.DeleteAsync(id, cancellationToken);
+        => await _interviewPracticeAppService.DeleteAsync(id, cancellationToken);
 }

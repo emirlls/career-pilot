@@ -21,12 +21,12 @@ namespace CareerPilot.Data;
 /// </summary>
 public class IndividualRoleDataSeedContributor : IDataSeedContributor, ITransientDependency
 {
-    private readonly IIdentityRoleRepository _iIdentityRoleRepository;
+    private readonly IIdentityRoleRepository _identityRoleRepository;
     private readonly IdentityRoleManager _identityRoleManager;
-    private readonly ILookupNormalizer _iLookupNormalizer;
-    private readonly IPermissionDataSeeder _iPermissionDataSeeder;
-    private readonly IGuidGenerator _iGuidGenerator;
-    private readonly ICurrentTenant _iCurrentTenant;
+    private readonly ILookupNormalizer _lookupNormalizer;
+    private readonly IPermissionDataSeeder _permissionDataSeeder;
+    private readonly IGuidGenerator _guidGenerator;
+    private readonly ICurrentTenant _currentTenant;
 
     public IndividualRoleDataSeedContributor(
         IIdentityRoleRepository identityRoleRepository,
@@ -37,12 +37,12 @@ public class IndividualRoleDataSeedContributor : IDataSeedContributor, ITransien
         ICurrentTenant currentTenant
     )
     {
-        _iIdentityRoleRepository = identityRoleRepository;
+        _identityRoleRepository = identityRoleRepository;
         _identityRoleManager = identityRoleManager;
-        _iLookupNormalizer = lookupNormalizer;
-        _iPermissionDataSeeder = permissionDataSeeder;
-        _iGuidGenerator = guidGenerator;
-        _iCurrentTenant = currentTenant;
+        _lookupNormalizer = lookupNormalizer;
+        _permissionDataSeeder = permissionDataSeeder;
+        _guidGenerator = guidGenerator;
+        _currentTenant = currentTenant;
     }
 
     [UnitOfWork]
@@ -54,11 +54,11 @@ public class IndividualRoleDataSeedContributor : IDataSeedContributor, ITransien
             return;
         }
 
-        using (_iCurrentTenant.Change(null))
+        using (_currentTenant.Change(null))
         {
             await EnsureRoleExistsAsync();
 
-            await _iPermissionDataSeeder.SeedAsync(
+            await _permissionDataSeeder.SeedAsync(
                 RolePermissionValueProvider.ProviderName,
                 RoleConstants.IndividualRoleName,
                 CareerPilotPermissions.GetIndividualPermissions()
@@ -68,13 +68,13 @@ public class IndividualRoleDataSeedContributor : IDataSeedContributor, ITransien
 
     private async Task EnsureRoleExistsAsync()
     {
-        var normalizedName = _iLookupNormalizer.NormalizeName(RoleConstants.IndividualRoleName);
-        if (await _iIdentityRoleRepository.FindByNormalizedNameAsync(normalizedName) is not null)
+        var normalizedName = _lookupNormalizer.NormalizeName(RoleConstants.IndividualRoleName);
+        if (await _identityRoleRepository.FindByNormalizedNameAsync(normalizedName) is not null)
         {
             return;
         }
 
-        var role = new IdentityRole(_iGuidGenerator.Create(), RoleConstants.IndividualRoleName)
+        var role = new IdentityRole(_guidGenerator.Create(), RoleConstants.IndividualRoleName)
         {
             IsDefault = true,
             IsPublic = true

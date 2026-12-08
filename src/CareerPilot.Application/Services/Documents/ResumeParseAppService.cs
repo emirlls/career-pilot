@@ -23,13 +23,13 @@ namespace CareerPilot.Services.Documents;
 [Authorize]
 public class ResumeParseAppService : CareerPilotAppService, IResumeParseAppService
 {
-    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
-    private readonly IResumeParseRepository _iResumeParseRepository;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
+    private readonly IResumeParseRepository _resumeParseRepository;
     private readonly ResumeDocumentManager _resumeDocumentManager;
     private readonly IndividualProfileManager _individualProfileManager;
     private readonly ConsentManager _consentManager;
     private readonly ResumeParseMapper _resumeParseMapper;
-    private readonly IValidator<ParsedResumeDto> _iParsedResumeValidator;
+    private readonly IValidator<ParsedResumeDto> _parsedResumeValidator;
 
     public ResumeParseAppService(
         IResumeDocumentRepository resumeDocumentRepository,
@@ -41,13 +41,13 @@ public class ResumeParseAppService : CareerPilotAppService, IResumeParseAppServi
         IValidator<ParsedResumeDto> parsedResumeValidator
     )
     {
-        _iResumeDocumentRepository = resumeDocumentRepository;
-        _iResumeParseRepository = resumeParseRepository;
+        _resumeDocumentRepository = resumeDocumentRepository;
+        _resumeParseRepository = resumeParseRepository;
         _resumeDocumentManager = resumeDocumentManager;
         _individualProfileManager = individualProfileManager;
         _consentManager = consentManager;
         _resumeParseMapper = resumeParseMapper;
-        _iParsedResumeValidator = parsedResumeValidator;
+        _parsedResumeValidator = parsedResumeValidator;
     }
 
     [Authorize(ResumeDocumentPermissions.Parse)]
@@ -56,12 +56,12 @@ public class ResumeParseAppService : CareerPilotAppService, IResumeParseAppServi
         var userId = CurrentUser.GetId();
         await _consentManager.EnsureGrantedAsync(userId, ConsentType.AiProcessing, cancellationToken);
 
-        var document = await _iResumeDocumentRepository.FindOwnedAsync(resumeDocumentId, userId, cancellationToken)
+        var document = await _resumeDocumentRepository.FindOwnedAsync(resumeDocumentId, userId, cancellationToken)
                        ?? throw new BusinessException(ExceptionCodes.ResumeDocument.NotFound);
 
         var parse = new ResumeParse(GuidGenerator.Create(), document.Id, userId, document.StartNextParseVersion(), Clock.Now);
-        await _iResumeDocumentRepository.UpdateAsync(document, cancellationToken: cancellationToken);
-        await _iResumeParseRepository.InsertAsync(parse, autoSave: true, cancellationToken);
+        await _resumeDocumentRepository.UpdateAsync(document, cancellationToken: cancellationToken);
+        await _resumeParseRepository.InsertAsync(parse, autoSave: true, cancellationToken);
 
         return _resumeParseMapper.ToDto(parse, extractedText: null);
     }
@@ -75,7 +75,7 @@ public class ResumeParseAppService : CareerPilotAppService, IResumeParseAppServi
     [Authorize(ResumeDocumentPermissions.Default)]
     public async Task<List<ResumeParseSummaryDto>> GetListAsync(Guid resumeDocumentId, CancellationToken cancellationToken = default)
     {
-        var parses = await _iResumeParseRepository.GetOwnedListByDocumentAsync(resumeDocumentId, CurrentUser.GetId(), cancellationToken);
+        var parses = await _resumeParseRepository.GetOwnedListByDocumentAsync(resumeDocumentId, CurrentUser.GetId(), cancellationToken);
         return parses.Select(_resumeParseMapper.ToSummaryDto).ToList();
     }
 
@@ -88,7 +88,7 @@ public class ResumeParseAppService : CareerPilotAppService, IResumeParseAppServi
     {
         var parse = await GetOwnedAsync(id, cancellationToken);
         parse.UpdateDraft(_resumeParseMapper.SerializeResult(input.Result));
-        await _iResumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
+        await _resumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
 
         return await ToDtoAsync(parse, cancellationToken);
     }
@@ -101,7 +101,7 @@ public class ResumeParseAppService : CareerPilotAppService, IResumeParseAppServi
                      ?? throw new BusinessException(ExceptionCodes.ResumeParse.InvalidState);
 
         // The model's output is validated again here: an unedited draft has never been through the input validators.
-        var validation = await _iParsedResumeValidator.ValidateAsync(result, cancellationToken);
+        var validation = await _parsedResumeValidator.ValidateAsync(result, cancellationToken);
         if (!validation.IsValid)
         {
             throw new BusinessException(ExceptionCodes.ResumeParse.InvalidDraft);
@@ -110,14 +110,14 @@ public class ResumeParseAppService : CareerPilotAppService, IResumeParseAppServi
         var appliedFields = await _individualProfileManager.ApplyResumeDataAsync(
             CurrentUser.GetId(), _resumeParseMapper.ToProfileImport(result, input), cancellationToken);
         parse.Approve(Clock.Now, appliedFields);
-        await _iResumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
+        await _resumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
 
         return await ToDtoAsync(parse, cancellationToken);
     }
 
     private async Task<ResumeParse> GetOwnedAsync(Guid id, CancellationToken cancellationToken)
     {
-        return await _iResumeParseRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
+        return await _resumeParseRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.ResumeParse.NotFound);
     }
 

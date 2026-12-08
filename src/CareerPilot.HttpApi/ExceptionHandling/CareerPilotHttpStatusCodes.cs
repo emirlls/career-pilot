@@ -19,6 +19,9 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.CompanyInvitation.EmailMismatch] = HttpStatusCode.Forbidden,
         [ExceptionCodes.CompanyInvitation.VerifiedUserEmailRequired] = HttpStatusCode.Forbidden,
         [ExceptionCodes.Consent.Required] = HttpStatusCode.Forbidden,
+        [ExceptionCodes.CompanyMembership.MembershipRequired] = HttpStatusCode.Forbidden,
+        [ExceptionCodes.CandidateNote.AuthorRequired] = HttpStatusCode.Forbidden,
+        [ExceptionCodes.Evaluation.EvaluatorRequired] = HttpStatusCode.Forbidden,
 
         // Unknown records, links or files.
         [ExceptionCodes.IndividualProfile.NotFound] = HttpStatusCode.NotFound,
@@ -35,6 +38,11 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.CareerNote.NotFound] = HttpStatusCode.NotFound,
         [ExceptionCodes.InterviewPractice.NotFound] = HttpStatusCode.NotFound,
         [ExceptionCodes.InterviewPractice.QuestionNotFound] = HttpStatusCode.NotFound,
+        [ExceptionCodes.Candidate.NotFound] = HttpStatusCode.NotFound,
+        [ExceptionCodes.CandidateResume.NotFound] = HttpStatusCode.NotFound,
+        [ExceptionCodes.CandidateNote.NotFound] = HttpStatusCode.NotFound,
+        [ExceptionCodes.Pipeline.NotFound] = HttpStatusCode.NotFound,
+        [ExceptionCodes.Evaluation.NotFound] = HttpStatusCode.NotFound,
 
         // Links that existed but can no longer be used.
         [ExceptionCodes.CompanyInvitation.Expired] = HttpStatusCode.Gone,
@@ -54,6 +62,11 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.JobMatch.JobHasNoRequirements] = HttpStatusCode.Conflict,
         [ExceptionCodes.CareerNote.LimitReached] = HttpStatusCode.Conflict,
         [ExceptionCodes.InterviewPractice.InvalidState] = HttpStatusCode.Conflict,
+        [ExceptionCodes.Candidate.Archived] = HttpStatusCode.Conflict,
+        [ExceptionCodes.CandidateResume.InvalidState] = HttpStatusCode.Conflict,
+        [ExceptionCodes.Pipeline.AlreadyExists] = HttpStatusCode.Conflict,
+        [ExceptionCodes.Pipeline.InvalidStage] = HttpStatusCode.Conflict,
+        [ExceptionCodes.TalentSearch.JobHasNoCriteria] = HttpStatusCode.Conflict,
 
         // Uploaded files.
         [ExceptionCodes.ResumeDocument.TooLarge] = HttpStatusCode.RequestEntityTooLarge,

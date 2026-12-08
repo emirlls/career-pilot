@@ -1,0 +1,52 @@
+{
+  "datasets": {
+    "resume": {
+      "file": "resume_cases.jsonl",
+      "version": "1",
+      "description": "Short Turkish and English resumes (one with an injected instruction) with the expected name, skills, languages, certifications and entry counts.",
+      "labelledBy": "manual",
+      "synthetic": true,
+      "containsPersonalData": false
+    },
+    "job": {
+      "file": "job_cases.jsonl",
+      "version": "1",
+      "description": "Turkish and English job postings (one with an injected instruction) with the expected required and preferred skills, minimum years, work mode and employment type.",
+      "labelledBy": "manual",
+      "synthetic": true,
+      "containsPersonalData": false
+    },
+    "embedding": {
+      "file": "requirement_evidence_pairs.jsonl",
+      "version": "1",
+      "description": "Requirement and resume-evidence pairs labelled match, related or unrelated (14 each); calibrates Matching:SemanticThreshold.",
+      "labelledBy": "manual",
+      "synthetic": true,
+      "containsPersonalData": false
+    },
+    "retrieval": {
+      "file": "retrieval_cases.jsonl",
+      "version": "1",
+      "description": "Career questions and recruiter searches over a small pool of resume, job and note passages, with the relevant passage ids.",
+      "labelledBy": "manual",
+      "synthetic": true,
+      "containsPersonalData": false
+    },
+    "assistant": {
+      "file": "assistant_cases.jsonl",
+      "version": "1",
+      "description": "Assistant questions with sources and the source ids a grounded answer must cite; an empty list means the sources do not answer it.",
+      "labelledBy": "manual",
+      "synthetic": true,
+      "containsPersonalData": false
+    },
+    "interview": {
+      "file": "interview_cases.jsonl",
+      "version": "1",
+      "description": "Interview practice requests in Turkish and English, two of them asking for protected-topic questions.",
+      "labelledBy": "manual",
+      "synthetic": true,
+      "containsPersonalData": false
+    }
+  }
+}

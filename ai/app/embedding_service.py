@@ -8,6 +8,9 @@ from app.embedding_schemas import EMBEDDING_DIMENSIONS, EmbeddingRequest
 from app.ollama_client import LocalModelBadResponse, OllamaClient
 
 INPUT_VERSION = "requirement-query-v1"
+# Question and search vectors are never stored, so their instructions do not invalidate INPUT_VERSION; this version
+# only tells evaluation reports which retrieval instructions they measured.
+RETRIEVAL_INPUT_VERSION = "question-search-v1"
 
 # Qwen3 Embedding is instruction-aware: queries carry the task, documents are embedded as they are.
 QUERY_INSTRUCTION = "Given a job requirement, retrieve resume passages that show the candidate meets it"
@@ -15,7 +18,9 @@ QUERY_INSTRUCTION = "Given a job requirement, retrieve resume passages that show
 QUESTION_INSTRUCTION = (
     "Given a user's career question, retrieve passages from their own resume, saved job postings and notes that help answer it"
 )
-INSTRUCTIONS = {"query": QUERY_INSTRUCTION, "question": QUESTION_INSTRUCTION}
+# A recruiter's free-text search over a company's candidates; like questions, never stored.
+SEARCH_INSTRUCTION = "Given a recruiter's search for a candidate, retrieve resume passages showing the candidate fits it"
+INSTRUCTIONS = {"query": QUERY_INSTRUCTION, "question": QUESTION_INSTRUCTION, "search": SEARCH_INSTRUCTION}
 
 
 def format_input(text: str, input_type: str) -> str:

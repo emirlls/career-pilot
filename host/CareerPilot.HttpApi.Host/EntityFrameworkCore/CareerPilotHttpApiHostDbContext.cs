@@ -8,6 +8,7 @@ using CareerPilot.Entities.Interviews;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
 using CareerPilot.Entities.Matching;
+using CareerPilot.Entities.Talent;
 using CareerPilot.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.Data;
@@ -64,6 +65,12 @@ public class CareerPilotHttpApiHostDbContext :
     public DbSet<JobMatch> JobMatches { get; set; } = default!;
     public DbSet<CareerNote> CareerNotes { get; set; } = default!;
     public DbSet<InterviewPractice> InterviewPractices { get; set; } = default!;
+    public DbSet<Candidate> Candidates { get; set; } = default!;
+    public DbSet<CandidateResume> CandidateResumes { get; set; } = default!;
+    public DbSet<CandidateNote> CandidateNotes { get; set; } = default!;
+    public DbSet<PipelineEntry> PipelineEntries { get; set; } = default!;
+    public DbSet<CandidateEvaluation> CandidateEvaluations { get; set; } = default!;
+    public DbSet<TalentAuditEntry> TalentAuditEntries { get; set; } = default!;
 
     // Identity
     public DbSet<IdentityUser> Users { get; set; } = default!;

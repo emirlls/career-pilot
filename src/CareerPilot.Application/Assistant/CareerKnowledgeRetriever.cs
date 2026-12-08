@@ -24,7 +24,7 @@ public class CareerKnowledgeRetriever : ITransientDependency
 {
     private readonly CareerKnowledgeSourceLoader _careerKnowledgeSourceLoader;
     private readonly EmbeddingIndexer _embeddingIndexer;
-    private readonly IEmbeddingProvider _iEmbeddingProvider;
+    private readonly IEmbeddingProvider _embeddingProvider;
     private readonly CareerAssistantOptions _options;
 
     public ILogger<CareerKnowledgeRetriever> Logger { get; set; } = NullLogger<CareerKnowledgeRetriever>.Instance;
@@ -38,7 +38,7 @@ public class CareerKnowledgeRetriever : ITransientDependency
     {
         _careerKnowledgeSourceLoader = careerKnowledgeSourceLoader;
         _embeddingIndexer = embeddingIndexer;
-        _iEmbeddingProvider = embeddingProvider;
+        _embeddingProvider = embeddingProvider;
         _options = options.Value;
     }
 
@@ -105,7 +105,7 @@ public class CareerKnowledgeRetriever : ITransientDependency
             candidates.AddRange(source.Passages.Select(p => (source, p, indexed.Vectors![p.ContentHash])));
         }
 
-        var embedded = await _iEmbeddingProvider.EmbedAsync(
+        var embedded = await _embeddingProvider.EmbedAsync(
             new EmbeddingRequest(EmbeddingConstants.QuestionInputType, [question]), cancellationToken);
         if (!embedded.Succeeded)
         {

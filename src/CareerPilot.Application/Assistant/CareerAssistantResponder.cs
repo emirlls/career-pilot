@@ -21,12 +21,12 @@ namespace CareerPilot.Assistant;
 public class CareerAssistantResponder : ITransientDependency
 {
     private readonly CareerKnowledgeRetriever _careerKnowledgeRetriever;
-    private readonly ICareerAssistantProvider _iCareerAssistantProvider;
+    private readonly ICareerAssistantProvider _careerAssistantProvider;
 
     public CareerAssistantResponder(CareerKnowledgeRetriever careerKnowledgeRetriever, ICareerAssistantProvider careerAssistantProvider)
     {
         _careerKnowledgeRetriever = careerKnowledgeRetriever;
-        _iCareerAssistantProvider = careerAssistantProvider;
+        _careerAssistantProvider = careerAssistantProvider;
     }
 
     /// <returns>The <see cref="CareerAssistantAnswerDto"/> as JSON, stored as the task result.</returns>
@@ -47,7 +47,7 @@ public class CareerAssistantResponder : ITransientDependency
             input.History ?? [],
             labelled.Select(l => new CareerAssistantSource(l.Id, l.Passage.Passage.Title, l.Passage.Passage.Text)).ToList());
 
-        var result = await _iCareerAssistantProvider.AnswerAsync(request, cancellationToken);
+        var result = await _careerAssistantProvider.AnswerAsync(request, cancellationToken);
         if (!result.Succeeded)
         {
             return ChatCompletionResult.Failed(result.Failure!);

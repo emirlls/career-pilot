@@ -26,11 +26,11 @@ namespace CareerPilot.Services.Jobs;
 [Authorize]
 public class JobAppService : CareerPilotAppService, IJobAppService
 {
-    private readonly IJobRepository _iJobRepository;
+    private readonly IJobRepository _jobRepository;
     private readonly JobMapper _jobMapper;
     private readonly JobMatchManager _jobMatchManager;
-    private readonly ICareerNoteRepository _iCareerNoteRepository;
-    private readonly IInterviewPracticeRepository _iInterviewPracticeRepository;
+    private readonly ICareerNoteRepository _careerNoteRepository;
+    private readonly IInterviewPracticeRepository _interviewPracticeRepository;
 
     public JobAppService(
         IJobRepository jobRepository,
@@ -40,19 +40,19 @@ public class JobAppService : CareerPilotAppService, IJobAppService
         IInterviewPracticeRepository interviewPracticeRepository
     )
     {
-        _iJobRepository = jobRepository;
+        _jobRepository = jobRepository;
         _jobMapper = jobMapper;
         _jobMatchManager = jobMatchManager;
-        _iCareerNoteRepository = careerNoteRepository;
-        _iInterviewPracticeRepository = interviewPracticeRepository;
+        _careerNoteRepository = careerNoteRepository;
+        _interviewPracticeRepository = interviewPracticeRepository;
     }
 
     [Authorize(JobPermissions.Default)]
     public async Task<PagedResultDto<JobDto>> GetPersonalListAsync(JobListInput input, CancellationToken cancellationToken = default)
     {
         var userId = CurrentUser.GetId();
-        var totalCount = await _iJobRepository.GetPersonalCountAsync(userId, cancellationToken);
-        var jobs = await _iJobRepository.GetPersonalListAsync(userId, input.SkipCount, input.MaxResultCount, cancellationToken);
+        var totalCount = await _jobRepository.GetPersonalCountAsync(userId, cancellationToken);
+        var jobs = await _jobRepository.GetPersonalListAsync(userId, input.SkipCount, input.MaxResultCount, cancellationToken);
 
         return ToPagedResult(totalCount, jobs);
     }
@@ -67,7 +67,7 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     public async Task<JobDto> CreatePersonalAsync(JobSaveDto input, CancellationToken cancellationToken = default)
     {
         var job = CreateJob(tenantId: null, CurrentUser.GetId(), input);
-        await _iJobRepository.InsertAsync(job, autoSave: true, cancellationToken);
+        await _jobRepository.InsertAsync(job, autoSave: true, cancellationToken);
 
         return _jobMapper.ToDto(job);
     }
@@ -88,17 +88,17 @@ public class JobAppService : CareerPilotAppService, IJobAppService
         await _jobMatchManager.DeleteForJobAsync(job.Id, cancellationToken);
 
         // Notes and interview practices are the user's own work: they stay, without the link to the job.
-        await _iCareerNoteRepository.DetachJobAsync(job.Id, cancellationToken);
-        await _iInterviewPracticeRepository.DetachJobAsync(job.Id, cancellationToken);
-        await _iJobRepository.DeleteAsync(job, autoSave: true, cancellationToken);
+        await _careerNoteRepository.DetachJobAsync(job.Id, cancellationToken);
+        await _interviewPracticeRepository.DetachJobAsync(job.Id, cancellationToken);
+        await _jobRepository.DeleteAsync(job, autoSave: true, cancellationToken);
     }
 
     [Authorize(JobPermissions.Default)]
     public async Task<PagedResultDto<JobDto>> GetCompanyListAsync(JobListInput input, CancellationToken cancellationToken = default)
     {
         EnsureCompanyContext();
-        var totalCount = await _iJobRepository.GetCompanyCountAsync(cancellationToken);
-        var jobs = await _iJobRepository.GetCompanyListAsync(input.SkipCount, input.MaxResultCount, cancellationToken);
+        var totalCount = await _jobRepository.GetCompanyCountAsync(cancellationToken);
+        var jobs = await _jobRepository.GetCompanyListAsync(input.SkipCount, input.MaxResultCount, cancellationToken);
 
         return ToPagedResult(totalCount, jobs);
     }
@@ -113,7 +113,7 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     public async Task<JobDto> CreateCompanyAsync(JobSaveDto input, CancellationToken cancellationToken = default)
     {
         var job = CreateJob(EnsureCompanyContext(), ownerUserId: null, input);
-        await _iJobRepository.InsertAsync(job, autoSave: true, cancellationToken);
+        await _jobRepository.InsertAsync(job, autoSave: true, cancellationToken);
 
         return _jobMapper.ToDto(job);
     }
@@ -130,7 +130,7 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     {
         var job = await GetCompanyJobAsync(id, cancellationToken);
         job.Publish(Clock.Now);
-        await _iJobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
+        await _jobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
 
         return _jobMapper.ToDto(job);
     }
@@ -140,7 +140,7 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     {
         var job = await GetCompanyJobAsync(id, cancellationToken);
         job.Close();
-        await _iJobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
+        await _jobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
 
         return _jobMapper.ToDto(job);
     }
@@ -184,21 +184,21 @@ public class JobAppService : CareerPilotAppService, IJobAppService
             input.ClosingAt,
             input.SourceUrl
         );
-        await _iJobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
+        await _jobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
 
         return _jobMapper.ToDto(job);
     }
 
     private async Task<Job> GetPersonalJobAsync(Guid id, CancellationToken cancellationToken)
     {
-        return await _iJobRepository.FindPersonalAsync(id, CurrentUser.GetId(), cancellationToken)
+        return await _jobRepository.FindPersonalAsync(id, CurrentUser.GetId(), cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
     }
 
     private async Task<Job> GetCompanyJobAsync(Guid id, CancellationToken cancellationToken)
     {
         EnsureCompanyContext();
-        return await _iJobRepository.FindCompanyAsync(id, cancellationToken)
+        return await _jobRepository.FindCompanyAsync(id, cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
     }
 

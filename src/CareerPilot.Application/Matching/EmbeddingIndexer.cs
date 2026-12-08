@@ -22,10 +22,10 @@ namespace CareerPilot.Matching;
 /// </summary>
 public class EmbeddingIndexer : ITransientDependency
 {
-    private readonly ITextEmbeddingRepository _iTextEmbeddingRepository;
-    private readonly IEmbeddingProvider _iEmbeddingProvider;
-    private readonly IUnitOfWorkManager _iUnitOfWorkManager;
-    private readonly IGuidGenerator _iGuidGenerator;
+    private readonly ITextEmbeddingRepository _textEmbeddingRepository;
+    private readonly IEmbeddingProvider _embeddingProvider;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
+    private readonly IGuidGenerator _guidGenerator;
 
     public EmbeddingIndexer(
         ITextEmbeddingRepository textEmbeddingRepository,
@@ -34,15 +34,15 @@ public class EmbeddingIndexer : ITransientDependency
         IGuidGenerator guidGenerator
     )
     {
-        _iTextEmbeddingRepository = textEmbeddingRepository;
-        _iEmbeddingProvider = embeddingProvider;
-        _iUnitOfWorkManager = unitOfWorkManager;
-        _iGuidGenerator = guidGenerator;
+        _textEmbeddingRepository = textEmbeddingRepository;
+        _embeddingProvider = embeddingProvider;
+        _unitOfWorkManager = unitOfWorkManager;
+        _guidGenerator = guidGenerator;
     }
 
     public async Task<EmbeddingModelInfo> GetModelAsync(CancellationToken cancellationToken = default)
     {
-        return await _iEmbeddingProvider.GetModelAsync(cancellationToken);
+        return await _embeddingProvider.GetModelAsync(cancellationToken);
     }
 
     /// <param name="texts">Content hash → text; every text gets a vector or the call fails.</param>
@@ -61,9 +61,9 @@ public class EmbeddingIndexer : ITransientDependency
         }
 
         var hashes = texts.Keys.ToList();
-        using (var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
+        using (var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
         {
-            var stored = await _iTextEmbeddingRepository.GetScopedListAsync(
+            var stored = await _textEmbeddingRepository.GetScopedListAsync(
                 scope.OwnerUserId, scope.SourceType, scope.SourceId, model.ModelName!, model.InputVersion!, hashes, cancellationToken);
             foreach (var embedding in stored)
             {
@@ -76,7 +76,7 @@ public class EmbeddingIndexer : ITransientDependency
         var created = new List<TextEmbedding>();
         foreach (var batch in hashes.Where(h => !vectors.ContainsKey(h)).Chunk(EmbeddingConstants.MaxInputsPerRequest))
         {
-            var result = await _iEmbeddingProvider.EmbedAsync(new EmbeddingRequest(inputType, batch.Select(h => texts[h]).ToList()), cancellationToken);
+            var result = await _embeddingProvider.EmbedAsync(new EmbeddingRequest(inputType, batch.Select(h => texts[h]).ToList()), cancellationToken);
             if (!result.Succeeded)
             {
                 return IndexResult.Failed(result.Failure!);
@@ -91,16 +91,16 @@ public class EmbeddingIndexer : ITransientDependency
             for (var i = 0; i < batch.Length; i++)
             {
                 vectors[batch[i]] = result.Vectors![i];
-                created.Add(new TextEmbedding(_iGuidGenerator.Create(), scope.TenantId, scope.OwnerUserId, scope.SourceType,
+                created.Add(new TextEmbedding(_guidGenerator.Create(), scope.TenantId, scope.OwnerUserId, scope.SourceType,
                     scope.SourceId, batch[i], model.ModelName!, model.InputVersion!, result.Vectors[i]));
             }
         }
 
-        using (var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+        using (var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
         {
-            await _iTextEmbeddingRepository.DeleteStaleAsync(
+            await _textEmbeddingRepository.DeleteStaleAsync(
                 scope.OwnerUserId, scope.SourceType, scope.SourceId, model.ModelName!, model.InputVersion!, hashes, cancellationToken);
-            await _iTextEmbeddingRepository.InsertManyAsync(created, autoSave: true, cancellationToken);
+            await _textEmbeddingRepository.InsertManyAsync(created, autoSave: true, cancellationToken);
             await unitOfWork.CompleteAsync(cancellationToken);
         }
 

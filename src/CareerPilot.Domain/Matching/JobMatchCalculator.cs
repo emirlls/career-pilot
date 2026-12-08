@@ -29,10 +29,15 @@ public class JobMatchCalculator : ITransientDependency
     /// <param name="semanticHits">
     /// The closest passage per requirement text (skills only); <c>null</c> when the embedding model was not available.
     /// </param>
+    /// <param name="evaluatePreferences">
+    /// <c>false</c> when the candidate's own job preferences are not known (company candidates): location, work mode
+    /// and employment type are then not compared at all instead of being listed as unknown.
+    /// </param>
     public JobMatchReport Calculate(
         JobMatchInput input,
         IReadOnlyList<MatchPassage> passages,
-        IReadOnlyDictionary<string, SemanticHit>? semanticHits
+        IReadOnlyDictionary<string, SemanticHit>? semanticHits,
+        bool evaluatePreferences = true
     )
     {
         var settings = _options.ToSettings();
@@ -61,9 +66,12 @@ public class JobMatchCalculator : ITransientDependency
             requirements.Add((EvaluateExperience(input, minimumYears, settings.ExperienceWeight), settings.ExperienceWeight));
         }
 
-        foreach (var preference in EvaluatePreferences(input.Job, input.Candidate.Preferences, settings.PreferenceWeight))
+        if (evaluatePreferences)
         {
-            requirements.Add((preference, settings.PreferenceWeight));
+            foreach (var preference in EvaluatePreferences(input.Job, input.Candidate.Preferences, settings.PreferenceWeight))
+            {
+                requirements.Add((preference, settings.PreferenceWeight));
+            }
         }
 
         var totalWeight = requirements.Sum(r => r.ConfiguredWeight);

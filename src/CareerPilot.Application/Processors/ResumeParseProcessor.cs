@@ -25,14 +25,14 @@ namespace CareerPilot.Processors;
 /// </summary>
 public class ResumeParseProcessor : ITransientDependency
 {
-    private readonly IResumeParseRepository _iResumeParseRepository;
-    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
-    private readonly IResumeParsingProvider _iResumeParsingProvider;
+    private readonly IResumeParseRepository _resumeParseRepository;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
+    private readonly IResumeParsingProvider _resumeParsingProvider;
     private readonly ResumeDocumentManager _resumeDocumentManager;
     private readonly ResumeParseMapper _resumeParseMapper;
-    private readonly IDataFilter _iDataFilter;
-    private readonly IUnitOfWorkManager _iUnitOfWorkManager;
-    private readonly IClock _iClock;
+    private readonly IDataFilter _dataFilter;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
+    private readonly IClock _clock;
 
     public ILogger<ResumeParseProcessor> Logger { get; set; } = NullLogger<ResumeParseProcessor>.Instance;
 
@@ -47,20 +47,20 @@ public class ResumeParseProcessor : ITransientDependency
         IClock clock
     )
     {
-        _iResumeParseRepository = resumeParseRepository;
-        _iResumeDocumentRepository = resumeDocumentRepository;
-        _iResumeParsingProvider = resumeParsingProvider;
+        _resumeParseRepository = resumeParseRepository;
+        _resumeDocumentRepository = resumeDocumentRepository;
+        _resumeParsingProvider = resumeParsingProvider;
         _resumeDocumentManager = resumeDocumentManager;
         _resumeParseMapper = resumeParseMapper;
-        _iDataFilter = dataFilter;
-        _iUnitOfWorkManager = unitOfWorkManager;
-        _iClock = clock;
+        _dataFilter = dataFilter;
+        _unitOfWorkManager = unitOfWorkManager;
+        _clock = clock;
     }
 
     /// <returns><c>false</c> when no parse was due.</returns>
     public async Task<bool> ProcessNextAsync(CancellationToken cancellationToken = default)
     {
-        using (_iDataFilter.Disable<IMultiTenant>())
+        using (_dataFilter.Disable<IMultiTenant>())
         {
             var parse = await ClaimNextAsync(cancellationToken);
             if (parse is null)
@@ -69,22 +69,22 @@ public class ResumeParseProcessor : ITransientDependency
             }
 
             var result = await ParseAsync(parse, cancellationToken);
-            using var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+            using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
             if (result.Succeeded)
             {
                 var blobName = await _resumeDocumentManager.SaveExtractedTextAsync(parse, result.ExtractedText!, cancellationToken);
-                parse.Complete(blobName, result.ParsedResultJson!, result.ModelName!, result.PromptVersion!, _iClock.Now);
+                parse.Complete(blobName, result.ParsedResultJson!, result.ModelName!, result.PromptVersion!, _clock.Now);
             }
             else if (result.Failure!.IsTransient)
             {
-                parse.RetryOrFail(result.Failure.Code, _iClock.Now);
+                parse.RetryOrFail(result.Failure.Code, _clock.Now);
             }
             else
             {
-                parse.Fail(result.Failure.Code, _iClock.Now);
+                parse.Fail(result.Failure.Code, _clock.Now);
             }
 
-            await _iResumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
+            await _resumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
             await unitOfWork.CompleteAsync(cancellationToken);
             return true;
         }
@@ -92,14 +92,14 @@ public class ResumeParseProcessor : ITransientDependency
 
     private async Task<ResumeParse?> ClaimNextAsync(CancellationToken cancellationToken)
     {
-        using var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
-        var now = _iClock.Now;
+        using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+        var now = _clock.Now;
         var staleBefore = now.AddMinutes(-ResumeParseConstants.StaleProcessingMinutes);
-        var parse = await _iResumeParseRepository.FindNextDueAsync(now, staleBefore, cancellationToken);
+        var parse = await _resumeParseRepository.FindNextDueAsync(now, staleBefore, cancellationToken);
         if (parse is not null)
         {
             parse.Start(now, staleBefore);
-            await _iResumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
+            await _resumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
         }
 
         await unitOfWork.CompleteAsync(cancellationToken);
@@ -133,9 +133,9 @@ public class ResumeParseProcessor : ITransientDependency
     private async Task<ResumeParsingResult> SendToAiServiceAsync(ResumeParse parse, CancellationToken cancellationToken)
     {
         ResumeDocument? document;
-        using (var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
+        using (var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
         {
-            document = await _iResumeDocumentRepository.FindAsync(parse.ResumeDocumentId, cancellationToken: cancellationToken);
+            document = await _resumeDocumentRepository.FindAsync(parse.ResumeDocumentId, cancellationToken: cancellationToken);
             await unitOfWork.CompleteAsync(cancellationToken);
         }
 
@@ -147,7 +147,7 @@ public class ResumeParseProcessor : ITransientDependency
         var file = await _resumeDocumentManager.GetFileAsync(document, cancellationToken);
         await using (file.Content)
         {
-            return await _iResumeParsingProvider.ParseAsync(file.FileName, file.ContentType, file.Content, cancellationToken);
+            return await _resumeParsingProvider.ParseAsync(file.FileName, file.ContentType, file.Content, cancellationToken);
         }
     }
 

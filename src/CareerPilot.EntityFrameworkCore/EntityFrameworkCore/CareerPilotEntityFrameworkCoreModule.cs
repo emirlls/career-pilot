@@ -8,6 +8,7 @@ using CareerPilot.Entities.Interviews;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
 using CareerPilot.Entities.Matching;
+using CareerPilot.Entities.Talent;
 using CareerPilot.Repositories.AiTasks;
 using CareerPilot.Repositories.CareerNotes;
 using CareerPilot.Repositories.Companies;
@@ -18,6 +19,7 @@ using CareerPilot.Repositories.Interviews;
 using CareerPilot.Repositories.JobApplications;
 using CareerPilot.Repositories.Jobs;
 using CareerPilot.Repositories.Matching;
+using CareerPilot.Repositories.Talent;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.Modularity;
@@ -49,6 +51,12 @@ public class CareerPilotEntityFrameworkCoreModule : AbpModule
             options.AddRepository<JobMatch, EfCoreJobMatchRepository>();
             options.AddRepository<CareerNote, EfCoreCareerNoteRepository>();
             options.AddRepository<InterviewPractice, EfCoreInterviewPracticeRepository>();
+            options.AddRepository<Candidate, EfCoreCandidateRepository>();
+            options.AddRepository<CandidateResume, EfCoreCandidateResumeRepository>();
+            options.AddRepository<CandidateNote, EfCoreCandidateNoteRepository>();
+            options.AddRepository<PipelineEntry, EfCorePipelineEntryRepository>();
+            options.AddRepository<CandidateEvaluation, EfCoreCandidateEvaluationRepository>();
+            options.AddRepository<TalentAuditEntry, EfCoreTalentAuditEntryRepository>();
         });
     }
 }

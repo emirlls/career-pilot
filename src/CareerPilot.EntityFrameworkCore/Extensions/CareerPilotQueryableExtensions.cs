@@ -2,6 +2,7 @@ using System.Linq;
 using CareerPilot.Entities.IndividualProfiles;
 using CareerPilot.Entities.Interviews;
 using CareerPilot.Entities.JobApplications;
+using CareerPilot.Entities.Talent;
 using Microsoft.EntityFrameworkCore;
 
 namespace CareerPilot.Extensions;
@@ -17,6 +18,11 @@ public static class CareerPilotQueryableExtensions
     public static IQueryable<InterviewPractice> IncludeDetails(this IQueryable<InterviewPractice> query, bool include = true)
     {
         return !include ? query : query.Include(p => p.Questions);
+    }
+
+    public static IQueryable<PipelineEntry> IncludeDetails(this IQueryable<PipelineEntry> query, bool include = true)
+    {
+        return !include ? query : query.Include(e => e.StageChanges);
     }
 
     /// <summary>Split into one query per section so five collections do not multiply into a cartesian result.</summary>

@@ -31,6 +31,13 @@ public static class DatabaseConstants
         public const string CareerNotes = "career_notes";
         public const string InterviewPractices = "interview_practices";
         public const string InterviewQuestions = "interview_questions";
+        public const string Candidates = "candidates";
+        public const string CandidateResumes = "candidate_resumes";
+        public const string CandidateNotes = "candidate_notes";
+        public const string PipelineEntries = "candidate_pipeline_entries";
+        public const string PipelineStageChanges = "candidate_pipeline_stage_changes";
+        public const string CandidateEvaluations = "candidate_evaluations";
+        public const string TalentAuditEntries = "talent_audit_entries";
     }
 
     /// <summary>pgvector: the extension, the column type and the approximate nearest-neighbour index of embeddings.</summary>

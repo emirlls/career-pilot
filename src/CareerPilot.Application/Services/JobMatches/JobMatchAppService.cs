@@ -26,11 +26,11 @@ namespace CareerPilot.Services.JobMatches;
 [Authorize]
 public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
 {
-    private readonly IJobMatchRepository _iJobMatchRepository;
-    private readonly IJobRepository _iJobRepository;
-    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
-    private readonly IResumeParseRepository _iResumeParseRepository;
-    private readonly IIndividualProfileRepository _iIndividualProfileRepository;
+    private readonly IJobMatchRepository _jobMatchRepository;
+    private readonly IJobRepository _jobRepository;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
+    private readonly IResumeParseRepository _resumeParseRepository;
+    private readonly IIndividualProfileRepository _individualProfileRepository;
     private readonly ConsentManager _consentManager;
     private readonly ResumeParseMapper _resumeParseMapper;
     private readonly JobMatchMapper _jobMatchMapper;
@@ -46,11 +46,11 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
         JobMatchMapper jobMatchMapper
     )
     {
-        _iJobMatchRepository = jobMatchRepository;
-        _iJobRepository = jobRepository;
-        _iResumeDocumentRepository = resumeDocumentRepository;
-        _iResumeParseRepository = resumeParseRepository;
-        _iIndividualProfileRepository = individualProfileRepository;
+        _jobMatchRepository = jobMatchRepository;
+        _jobRepository = jobRepository;
+        _resumeDocumentRepository = resumeDocumentRepository;
+        _resumeParseRepository = resumeParseRepository;
+        _individualProfileRepository = individualProfileRepository;
         _consentManager = consentManager;
         _resumeParseMapper = resumeParseMapper;
         _jobMatchMapper = jobMatchMapper;
@@ -62,7 +62,7 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
         var userId = CurrentUser.GetId();
         await _consentManager.EnsureGrantedAsync(userId, ConsentType.AiProcessing, cancellationToken);
 
-        var job = await _iJobRepository.FindPersonalAsync(jobId, userId, cancellationToken)
+        var job = await _jobRepository.FindPersonalAsync(jobId, userId, cancellationToken)
                   ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
         var matchJob = _jobMatchMapper.ToMatchJob(job);
         if (matchJob.RequiredSkills.Count == 0
@@ -74,12 +74,12 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
         }
 
         var document = await FindResumeAsync(userId, input.ResumeDocumentId, cancellationToken);
-        var parse = (await _iResumeParseRepository.GetOwnedListByDocumentAsync(document.Id, userId, cancellationToken))
+        var parse = (await _resumeParseRepository.GetOwnedListByDocumentAsync(document.Id, userId, cancellationToken))
                     .FirstOrDefault(p => p.Status == ResumeParseStatus.Approved);
         var resume = _resumeParseMapper.DeserializeResult(parse?.ParsedResultJson)
                      ?? throw new BusinessException(ExceptionCodes.JobMatch.ResumeNotApproved);
 
-        var profile = await _iIndividualProfileRepository.FindByUserIdAsync(userId, includeDetails: false, cancellationToken);
+        var profile = await _individualProfileRepository.FindByUserIdAsync(userId, includeDetails: false, cancellationToken);
 
         // A snapshot without personal attributes: later edits of the resume, profile or job do not change this match.
         var snapshot = new JobMatchInput(_jobMatchMapper.ToCandidate(resume, profile), matchJob, Clock.Now);
@@ -94,7 +94,7 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
             Clock.Now
         );
 
-        await _iJobMatchRepository.InsertAsync(match, autoSave: true, cancellationToken);
+        await _jobMatchRepository.InsertAsync(match, autoSave: true, cancellationToken);
         return _jobMatchMapper.ToDto(match);
     }
 
@@ -108,8 +108,8 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
     public async Task<PagedResultDto<JobMatchDto>> GetListAsync(JobMatchListInput input, CancellationToken cancellationToken = default)
     {
         var userId = CurrentUser.GetId();
-        var totalCount = await _iJobMatchRepository.GetOwnedCountAsync(userId, input.JobId, input.ResumeDocumentId, cancellationToken);
-        var matches = await _iJobMatchRepository.GetOwnedListAsync(
+        var totalCount = await _jobMatchRepository.GetOwnedCountAsync(userId, input.JobId, input.ResumeDocumentId, cancellationToken);
+        var matches = await _jobMatchRepository.GetOwnedListAsync(
             userId, input.JobId, input.ResumeDocumentId, input.SkipCount, input.MaxResultCount, cancellationToken);
 
         return new PagedResultDto<JobMatchDto>(totalCount, matches.Select(_jobMatchMapper.ToDto).ToList());
@@ -118,21 +118,21 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
     [Authorize(JobMatchPermissions.Default)]
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        await _iJobMatchRepository.DeleteAsync(await GetOwnedAsync(id, cancellationToken), autoSave: true, cancellationToken);
+        await _jobMatchRepository.DeleteAsync(await GetOwnedAsync(id, cancellationToken), autoSave: true, cancellationToken);
     }
 
     private async Task<ResumeDocument> FindResumeAsync(Guid userId, Guid? resumeDocumentId, CancellationToken cancellationToken)
     {
         var document = resumeDocumentId.HasValue
-            ? await _iResumeDocumentRepository.FindOwnedAsync(resumeDocumentId.Value, userId, cancellationToken)
-            : await _iResumeDocumentRepository.FindDefaultAsync(userId, cancellationToken);
+            ? await _resumeDocumentRepository.FindOwnedAsync(resumeDocumentId.Value, userId, cancellationToken)
+            : await _resumeDocumentRepository.FindDefaultAsync(userId, cancellationToken);
 
         return document ?? throw new BusinessException(ExceptionCodes.ResumeDocument.NotFound);
     }
 
     private async Task<JobMatch> GetOwnedAsync(Guid id, CancellationToken cancellationToken)
     {
-        return await _iJobMatchRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
+        return await _jobMatchRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.JobMatch.NotFound);
     }
 }

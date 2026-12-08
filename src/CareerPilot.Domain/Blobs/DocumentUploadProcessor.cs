@@ -16,11 +16,11 @@ namespace CareerPilot.Blobs;
 /// </summary>
 public class DocumentUploadProcessor : ITransientDependency
 {
-    private readonly IDocumentFileInspector _iDocumentFileInspector;
+    private readonly IDocumentFileInspector _documentFileInspector;
 
     public DocumentUploadProcessor(IDocumentFileInspector documentFileInspector)
     {
-        _iDocumentFileInspector = documentFileInspector;
+        _documentFileInspector = documentFileInspector;
     }
 
     public async Task<ProcessedDocument> ProcessAsync(
@@ -38,7 +38,7 @@ public class DocumentUploadProcessor : ITransientDependency
             throw new BusinessException(ExceptionCodes.ResumeDocument.Empty);
         }
 
-        var actualType = _iDocumentFileInspector.Inspect(bytes);
+        var actualType = _documentFileInspector.Inspect(bytes);
         if (actualType != claimedType)
         {
             throw UnsupportedFormat();

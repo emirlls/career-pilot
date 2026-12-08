@@ -16,11 +16,11 @@ namespace CareerPilot.Controllers.CareerAssistant;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class CareerAssistantController : CareerPilotController, ICareerAssistantAppService
 {
-    private readonly ICareerAssistantAppService _iCareerAssistantAppService;
+    private readonly ICareerAssistantAppService _careerAssistantAppService;
 
     public CareerAssistantController(ICareerAssistantAppService careerAssistantAppService)
     {
-        _iCareerAssistantAppService = careerAssistantAppService;
+        _careerAssistantAppService = careerAssistantAppService;
     }
 
     /// <summary>
@@ -30,5 +30,5 @@ public class CareerAssistantController : CareerPilotController, ICareerAssistant
     [HttpPost("career-assistant/questions")]
     [Authorize(CareerAssistantPermissions.Ask)]
     public async Task<AiTaskDto> AskAsync(CareerAssistantQuestionDto input, CancellationToken cancellationToken = default)
-        => await _iCareerAssistantAppService.AskAsync(input, cancellationToken);
+        => await _careerAssistantAppService.AskAsync(input, cancellationToken);
 }

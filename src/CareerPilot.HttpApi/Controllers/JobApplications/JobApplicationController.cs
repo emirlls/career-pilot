@@ -17,11 +17,11 @@ namespace CareerPilot.Controllers.JobApplications;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class JobApplicationController : CareerPilotController, IJobApplicationAppService
 {
-    private readonly IJobApplicationAppService _iJobApplicationAppService;
+    private readonly IJobApplicationAppService _jobApplicationAppService;
 
     public JobApplicationController(IJobApplicationAppService jobApplicationAppService)
     {
-        _iJobApplicationAppService = jobApplicationAppService;
+        _jobApplicationAppService = jobApplicationAppService;
     }
 
     /// <summary>The current user's application records, newest first.</summary>
@@ -30,22 +30,22 @@ public class JobApplicationController : CareerPilotController, IJobApplicationAp
     public async Task<PagedResultDto<JobApplicationDto>> GetListAsync(
         [FromQuery] JobApplicationListInput input,
         CancellationToken cancellationToken = default)
-        => await _iJobApplicationAppService.GetListAsync(input, cancellationToken);
+        => await _jobApplicationAppService.GetListAsync(input, cancellationToken);
 
     [HttpGet("job-applications/{id:guid}")]
     [Authorize(JobApplicationPermissions.Default)]
     public async Task<JobApplicationDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
-        => await _iJobApplicationAppService.GetAsync(id, cancellationToken);
+        => await _jobApplicationAppService.GetAsync(id, cancellationToken);
 
     [HttpPost("job-applications")]
     [Authorize(JobApplicationPermissions.Manage)]
     public async Task<JobApplicationDto> CreateAsync(JobApplicationSaveDto input, CancellationToken cancellationToken = default)
-        => await _iJobApplicationAppService.CreateAsync(input, cancellationToken);
+        => await _jobApplicationAppService.CreateAsync(input, cancellationToken);
 
     [HttpPut("job-applications/{id:guid}")]
     [Authorize(JobApplicationPermissions.Manage)]
     public async Task<JobApplicationDto> UpdateAsync(Guid id, JobApplicationSaveDto input, CancellationToken cancellationToken = default)
-        => await _iJobApplicationAppService.UpdateAsync(id, input, cancellationToken);
+        => await _jobApplicationAppService.UpdateAsync(id, input, cancellationToken);
 
     /// <summary>Moves the application to another stage; every change is kept in its history.</summary>
     [HttpPost("job-applications/{id:guid}/stage")]
@@ -54,10 +54,10 @@ public class JobApplicationController : CareerPilotController, IJobApplicationAp
         Guid id,
         JobApplicationStageChangeDto input,
         CancellationToken cancellationToken = default)
-        => await _iJobApplicationAppService.ChangeStageAsync(id, input, cancellationToken);
+        => await _jobApplicationAppService.ChangeStageAsync(id, input, cancellationToken);
 
     [HttpDelete("job-applications/{id:guid}")]
     [Authorize(JobApplicationPermissions.Manage)]
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
-        => await _iJobApplicationAppService.DeleteAsync(id, cancellationToken);
+        => await _jobApplicationAppService.DeleteAsync(id, cancellationToken);
 }

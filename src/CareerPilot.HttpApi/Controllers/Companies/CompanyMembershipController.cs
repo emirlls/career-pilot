@@ -16,16 +16,16 @@ namespace CareerPilot.Controllers.Companies;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class CompanyMembershipController : CareerPilotController, ICompanyMembershipAppService
 {
-    private readonly ICompanyMembershipAppService _iCompanyMembershipAppService;
+    private readonly ICompanyMembershipAppService _companyMembershipAppService;
 
     public CompanyMembershipController(ICompanyMembershipAppService companyMembershipAppService)
     {
-        _iCompanyMembershipAppService = companyMembershipAppService;
+        _companyMembershipAppService = companyMembershipAppService;
     }
 
     /// <summary>The companies the current user is an active member of.</summary>
     [HttpGet("company-memberships/mine")]
     [Authorize(CompanyMembershipPermissions.Default)]
     public async Task<List<CompanyMembershipDto>> GetMineAsync(CancellationToken cancellationToken = default)
-        => await _iCompanyMembershipAppService.GetMineAsync(cancellationToken);
+        => await _companyMembershipAppService.GetMineAsync(cancellationToken);
 }

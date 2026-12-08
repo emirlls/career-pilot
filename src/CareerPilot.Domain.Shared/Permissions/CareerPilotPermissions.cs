@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CareerPilot.Enums;
 using CareerPilot.Permissions.AiTasks;
+using CareerPilot.Permissions.Candidates;
 using CareerPilot.Permissions.Companies;
 using CareerPilot.Permissions.CompanyMemberships;
 using CareerPilot.Permissions.Documents;
@@ -40,7 +41,8 @@ public static class CareerPilotPermissions
         typeof(CareerNotePermissions),
         typeof(CareerAssistantPermissions),
         typeof(InterviewPracticePermissions),
-        typeof(MyAccountPermissions)
+        typeof(MyAccountPermissions),
+        typeof(CandidatePermissions)
     ];
 
     /// <summary>What every registered user needs for the personal career features.</summary>
@@ -70,6 +72,18 @@ public static class CareerPilotPermissions
         MyAccountPermissions.Manage
     ];
 
+    private static readonly string[] AllCandidatePermissions =
+    [
+        CandidatePermissions.Default,
+        CandidatePermissions.Manage,
+        CandidatePermissions.Delete,
+        CandidatePermissions.Note,
+        CandidatePermissions.Search,
+        CandidatePermissions.ManagePipeline,
+        CandidatePermissions.Evaluate,
+        CandidatePermissions.ViewAudit
+    ];
+
     public static IReadOnlyList<string> GetAll()
     {
         return FeaturePermissionTypes
@@ -92,21 +106,24 @@ public static class CareerPilotPermissions
             [
                 CompanyMembershipPermissions.Default, CompanyMembershipPermissions.Invite, CompanyMembershipPermissions.Manage,
                 AiTaskPermissions.Default, AiTaskPermissions.Submit,
-                JobPermissions.Default, JobPermissions.ManageCompany, JobPermissions.PublishCompany
+                JobPermissions.Default, JobPermissions.ManageCompany, JobPermissions.PublishCompany,
+                .. AllCandidatePermissions
             ],
             CompanyRole.Recruiter =>
             [
                 CompanyMembershipPermissions.Default,
                 AiTaskPermissions.Default, AiTaskPermissions.Submit,
-                JobPermissions.Default, JobPermissions.ManageCompany, JobPermissions.PublishCompany
+                JobPermissions.Default, JobPermissions.ManageCompany, JobPermissions.PublishCompany,
+                .. AllCandidatePermissions
             ],
             CompanyRole.HiringManager =>
             [
                 CompanyMembershipPermissions.Default,
                 AiTaskPermissions.Default, AiTaskPermissions.Submit,
-                JobPermissions.Default, JobPermissions.ManageCompany
+                JobPermissions.Default, JobPermissions.ManageCompany,
+                CandidatePermissions.Default, CandidatePermissions.Note, CandidatePermissions.Search, CandidatePermissions.Evaluate
             ],
-            CompanyRole.CompanyViewer => [CompanyMembershipPermissions.Default, JobPermissions.Default],
+            CompanyRole.CompanyViewer => [CompanyMembershipPermissions.Default, JobPermissions.Default, CandidatePermissions.Default],
             _ => []
         };
     }

@@ -16,7 +16,7 @@ namespace CareerPilot.Services.IndividualProfiles;
 [Authorize]
 public class IndividualProfileAppService : CareerPilotAppService, IIndividualProfileAppService
 {
-    private readonly IIndividualProfileRepository _iIndividualProfileRepository;
+    private readonly IIndividualProfileRepository _individualProfileRepository;
     private readonly IndividualProfileMapper _individualProfileMapper;
 
     public IndividualProfileAppService(
@@ -24,7 +24,7 @@ public class IndividualProfileAppService : CareerPilotAppService, IIndividualPro
         IndividualProfileMapper individualProfileMapper
     )
     {
-        _iIndividualProfileRepository = individualProfileRepository;
+        _individualProfileRepository = individualProfileRepository;
         _individualProfileMapper = individualProfileMapper;
     }
 
@@ -38,7 +38,7 @@ public class IndividualProfileAppService : CareerPilotAppService, IIndividualPro
     public async Task<IndividualProfileDto> UpdateMineAsync(IndividualProfileUpdateDto input, CancellationToken cancellationToken = default)
     {
         var userId = CurrentUser.GetId();
-        var profile = await _iIndividualProfileRepository.FindByUserIdAsync(userId, includeDetails: true, cancellationToken);
+        var profile = await _individualProfileRepository.FindByUserIdAsync(userId, includeDetails: true, cancellationToken);
         var isNew = profile is null;
         profile ??= new IndividualProfile(GuidGenerator.Create(), userId, input.FirstName, input.LastName);
 
@@ -53,11 +53,11 @@ public class IndividualProfileAppService : CareerPilotAppService, IIndividualPro
 
         if (isNew)
         {
-            await _iIndividualProfileRepository.InsertAsync(profile, autoSave: true, cancellationToken);
+            await _individualProfileRepository.InsertAsync(profile, autoSave: true, cancellationToken);
         }
         else
         {
-            await _iIndividualProfileRepository.UpdateAsync(profile, autoSave: true, cancellationToken);
+            await _individualProfileRepository.UpdateAsync(profile, autoSave: true, cancellationToken);
         }
 
         return _individualProfileMapper.ToDto(profile);
@@ -78,14 +78,14 @@ public class IndividualProfileAppService : CareerPilotAppService, IIndividualPro
             JsonListSerializer.SerializeEnums(input.WorkModes),
             JsonListSerializer.SerializeEnums(input.EmploymentTypes)
         );
-        await _iIndividualProfileRepository.UpdateAsync(profile, autoSave: true, cancellationToken);
+        await _individualProfileRepository.UpdateAsync(profile, autoSave: true, cancellationToken);
 
         return _individualProfileMapper.ToDto(profile);
     }
 
     private async Task<IndividualProfile> GetMineWithDetailsAsync(CancellationToken cancellationToken)
     {
-        return await _iIndividualProfileRepository.FindByUserIdAsync(CurrentUser.GetId(), includeDetails: true, cancellationToken)
+        return await _individualProfileRepository.FindByUserIdAsync(CurrentUser.GetId(), includeDetails: true, cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.IndividualProfile.NotFound);
     }
 }

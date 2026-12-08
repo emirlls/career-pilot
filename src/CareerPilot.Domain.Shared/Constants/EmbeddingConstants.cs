@@ -22,4 +22,7 @@ public static class EmbeddingConstants
     /// <summary>A user's career question for the assistant; embedded to search, never stored.</summary>
     public const string QuestionInputType = "question";
     public const string DocumentInputType = "document";
+
+    /// <summary>A recruiter's free-text candidate search; embedded to search, never stored.</summary>
+    public const string SearchInputType = "search";
 }

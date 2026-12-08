@@ -17,38 +17,38 @@ namespace CareerPilot.Controllers.MyAccount;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class MyAccountController : CareerPilotController, IMyAccountAppService
 {
-    private readonly IMyAccountAppService _iMyAccountAppService;
+    private readonly IMyAccountAppService _myAccountAppService;
 
     public MyAccountController(IMyAccountAppService myAccountAppService)
     {
-        _iMyAccountAppService = myAccountAppService;
+        _myAccountAppService = myAccountAppService;
     }
 
     [HttpGet("my-account/onboarding")]
     [Authorize(MyAccountPermissions.Default)]
     public async Task<OnboardingDto> GetOnboardingAsync(CancellationToken cancellationToken = default)
-        => await _iMyAccountAppService.GetOnboardingAsync(cancellationToken);
+        => await _myAccountAppService.GetOnboardingAsync(cancellationToken);
 
     [HttpGet("my-account/consents")]
     [Authorize(MyAccountPermissions.Default)]
     public async Task<List<ConsentDto>> GetConsentsAsync(CancellationToken cancellationToken = default)
-        => await _iMyAccountAppService.GetConsentsAsync(cancellationToken);
+        => await _myAccountAppService.GetConsentsAsync(cancellationToken);
 
     [HttpPost("my-account/consents")]
     [Authorize(MyAccountPermissions.Manage)]
     public async Task<ConsentDto> AcceptConsentAsync(ConsentAcceptDto input, CancellationToken cancellationToken = default)
-        => await _iMyAccountAppService.AcceptConsentAsync(input, cancellationToken);
+        => await _myAccountAppService.AcceptConsentAsync(input, cancellationToken);
 
     [HttpDelete("my-account/consents/{type}")]
     [Authorize(MyAccountPermissions.Manage)]
     public async Task<ConsentDto> WithdrawConsentAsync(ConsentType type, CancellationToken cancellationToken = default)
-        => await _iMyAccountAppService.WithdrawConsentAsync(type, cancellationToken);
+        => await _myAccountAppService.WithdrawConsentAsync(type, cancellationToken);
 
     /// <summary>Leaves every company and blocks sign-in; the data is kept.</summary>
     [HttpPost("my-account/deactivate")]
     [Authorize(MyAccountPermissions.Manage)]
     public async Task DeactivateAsync(CancellationToken cancellationToken = default)
-        => await _iMyAccountAppService.DeactivateAsync(cancellationToken);
+        => await _myAccountAppService.DeactivateAsync(cancellationToken);
 
     /// <summary>Irreversibly deletes the personal data and deactivates the account; the body must carry the confirmation text.</summary>
     [HttpPost("my-account/personal-data/deletion")]
@@ -56,5 +56,5 @@ public class MyAccountController : CareerPilotController, IMyAccountAppService
     public async Task<PersonalDataDeletionDto> DeletePersonalDataAsync(
         PersonalDataDeletionRequestDto input,
         CancellationToken cancellationToken = default
-    ) => await _iMyAccountAppService.DeletePersonalDataAsync(input, cancellationToken);
+    ) => await _myAccountAppService.DeletePersonalDataAsync(input, cancellationToken);
 }

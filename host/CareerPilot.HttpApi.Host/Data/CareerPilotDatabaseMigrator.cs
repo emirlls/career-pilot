@@ -15,9 +15,9 @@ namespace CareerPilot.Data;
 
 public class CareerPilotDatabaseMigrator : ITransientDependency
 {
-    private readonly IServiceScopeFactory _iServiceScopeFactory;
-    private readonly IConfiguration _iConfiguration;
-    private readonly ILogger<CareerPilotDatabaseMigrator> _iLogger;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<CareerPilotDatabaseMigrator> _logger;
 
     public CareerPilotDatabaseMigrator(
         IServiceScopeFactory serviceScopeFactory,
@@ -25,34 +25,34 @@ public class CareerPilotDatabaseMigrator : ITransientDependency
         ILogger<CareerPilotDatabaseMigrator> logger
     )
     {
-        _iServiceScopeFactory = serviceScopeFactory;
-        _iConfiguration = configuration;
-        _iLogger = logger;
+        _serviceScopeFactory = serviceScopeFactory;
+        _configuration = configuration;
+        _logger = logger;
     }
 
     public async Task MigrateSchemaAsync()
     {
-        using var scope = _iServiceScopeFactory.CreateScope();
+        using var scope = _serviceScopeFactory.CreateScope();
 
-        _iLogger.LogInformation("Applying database migrations...");
+        _logger.LogInformation("Applying database migrations...");
         await scope.ServiceProvider.GetRequiredService<CareerPilotHttpApiHostDbContext>().Database.MigrateAsync();
     }
 
     public async Task SeedAsync()
     {
-        using var scope = _iServiceScopeFactory.CreateScope();
+        using var scope = _serviceScopeFactory.CreateScope();
 
-        _iLogger.LogInformation("Seeding initial data...");
+        _logger.LogInformation("Seeding initial data...");
         await scope.ServiceProvider.GetRequiredService<IDataSeeder>().SeedAsync(
             new DataSeedContext()
                 .WithProperty(IdentityDataSeedContributor.AdminEmailPropertyName,
-                    _iConfiguration["Seed:AdminEmail"] ?? IdentityDataSeedContributor.AdminEmailDefaultValue)
+                    _configuration["Seed:AdminEmail"] ?? IdentityDataSeedContributor.AdminEmailDefaultValue)
                 .WithProperty(IdentityDataSeedContributor.AdminPasswordPropertyName,
-                    _iConfiguration["Seed:AdminPassword"] ?? IdentityDataSeedContributor.AdminPasswordDefaultValue)
+                    _configuration["Seed:AdminPassword"] ?? IdentityDataSeedContributor.AdminPasswordDefaultValue)
         );
         await ConfirmAdminEmailAsync(scope.ServiceProvider);
 
-        _iLogger.LogInformation("Database is ready.");
+        _logger.LogInformation("Database is ready.");
     }
 
     /// <summary>

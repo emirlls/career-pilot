@@ -71,7 +71,7 @@ public class JobMatchMapper : ITransientDependency
             match.ScoringVersion,
             match.EmbeddingModel,
             match.SemanticMatchingUsed,
-            report is null ? null : ToDto(report),
+            report is null ? null : ToReportDto(report),
             match.FailureCode,
             match.AttemptCount,
             match.CreationTime,
@@ -79,7 +79,7 @@ public class JobMatchMapper : ITransientDependency
         );
     }
 
-    private static JobMatchReportDto ToDto(JobMatchReport report)
+    public JobMatchReportDto ToReportDto(JobMatchReport report)
     {
         var skills = report.Requirements
             .Where(r => r.Criterion is MatchCriterion.RequiredSkill or MatchCriterion.PreferredSkill)

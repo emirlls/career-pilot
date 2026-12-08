@@ -83,5 +83,6 @@ public class CareerPilotApplicationModule : AbpModule
         await context.AddBackgroundWorkerAsync<AiTaskProcessingWorker>();
         await context.AddBackgroundWorkerAsync<ResumeParseProcessingWorker>();
         await context.AddBackgroundWorkerAsync<JobMatchProcessingWorker>();
+        await context.AddBackgroundWorkerAsync<CandidateProcessingWorker>();
     }
 }

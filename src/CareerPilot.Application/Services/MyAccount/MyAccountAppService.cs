@@ -21,10 +21,10 @@ namespace CareerPilot.Services.MyAccount;
 [Authorize]
 public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
 {
-    private readonly IUserConsentRepository _iUserConsentRepository;
-    private readonly IIndividualProfileRepository _iIndividualProfileRepository;
-    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
-    private readonly IUserAccountService _iUserAccountService;
+    private readonly IUserConsentRepository _userConsentRepository;
+    private readonly IIndividualProfileRepository _individualProfileRepository;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
+    private readonly IUserAccountService _userAccountService;
     private readonly ConsentManager _consentManager;
     private readonly PersonalDataManager _personalDataManager;
     private readonly ConsentMapper _consentMapper;
@@ -39,10 +39,10 @@ public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
         ConsentMapper consentMapper
     )
     {
-        _iUserConsentRepository = userConsentRepository;
-        _iIndividualProfileRepository = individualProfileRepository;
-        _iResumeDocumentRepository = resumeDocumentRepository;
-        _iUserAccountService = userAccountService;
+        _userConsentRepository = userConsentRepository;
+        _individualProfileRepository = individualProfileRepository;
+        _resumeDocumentRepository = resumeDocumentRepository;
+        _userAccountService = userAccountService;
         _consentManager = consentManager;
         _personalDataManager = personalDataManager;
         _consentMapper = consentMapper;
@@ -55,9 +55,9 @@ public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
         var consents = await GetConsentsAsync(cancellationToken);
         var privacyNoticeAccepted = consents.Any(c => c.Type == ConsentType.PrivacyNotice && c.IsGranted);
         var aiProcessingAccepted = consents.Any(c => c.Type == ConsentType.AiProcessing && c.IsGranted);
-        var hasProfile = await _iIndividualProfileRepository.FindByUserIdAsync(userId, cancellationToken: cancellationToken) is not null;
+        var hasProfile = await _individualProfileRepository.FindByUserIdAsync(userId, cancellationToken: cancellationToken) is not null;
 
-        var resumeCount = await _iResumeDocumentRepository.GetOwnedCountAsync(userId, cancellationToken);
+        var resumeCount = await _resumeDocumentRepository.GetOwnedCountAsync(userId, cancellationToken);
 
         var pendingSteps = new List<string>();
         if (!privacyNoticeAccepted)
@@ -88,7 +88,7 @@ public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
     [Authorize(MyAccountPermissions.Default)]
     public async Task<List<ConsentDto>> GetConsentsAsync(CancellationToken cancellationToken = default)
     {
-        var consents = await _iUserConsentRepository.GetListByUserAsync(CurrentUser.GetId(), cancellationToken);
+        var consents = await _userConsentRepository.GetListByUserAsync(CurrentUser.GetId(), cancellationToken);
 
         return ConsentConstants.CurrentVersions
             .OrderBy(pair => pair.Key)
@@ -109,7 +109,7 @@ public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
         var userId = CurrentUser.GetId();
         await _consentManager.WithdrawAsync(userId, type, cancellationToken);
 
-        var consent = await _iUserConsentRepository.FindByUserAsync(userId, type, cancellationToken);
+        var consent = await _userConsentRepository.FindByUserAsync(userId, type, cancellationToken);
         return _consentMapper.ToDto(type, ConsentManager.GetCurrentVersion(type), consent);
     }
 
@@ -118,7 +118,7 @@ public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
     {
         var userId = CurrentUser.GetId();
         await _personalDataManager.LeaveCompaniesAsync(userId, cancellationToken);
-        await _iUserAccountService.DeactivateAsync(userId, removePersonalDetails: false, cancellationToken);
+        await _userAccountService.DeactivateAsync(userId, removePersonalDetails: false, cancellationToken);
     }
 
     [Authorize(MyAccountPermissions.Manage)]
@@ -132,7 +132,7 @@ public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
         // Leaving the companies first: if the user is a company's last owner nothing is deleted.
         await _personalDataManager.LeaveCompaniesAsync(userId, cancellationToken);
         var summary = await _personalDataManager.DeleteAsync(userId, cancellationToken);
-        await _iUserAccountService.DeactivateAsync(userId, removePersonalDetails: true, cancellationToken);
+        await _userAccountService.DeactivateAsync(userId, removePersonalDetails: true, cancellationToken);
 
         return new PersonalDataDeletionDto(
             summary.ResumeDocuments,

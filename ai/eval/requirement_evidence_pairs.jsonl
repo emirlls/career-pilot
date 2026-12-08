@@ -1,42 +1,42 @@
-{"requirement": "ASP.NET Core", "evidence": "Backend Developer — ASP.NET Core Web API ile ödeme servisleri geliştirdim, Entity Framework Core ve PostgreSQL kullandım.", "label": "match"}
-{"requirement": "ASP.NET Core", "evidence": "ASP.NET Web Forms ve .NET Framework 4.8 ile kurumsal intranet uygulamalarının bakımını yaptım.", "label": "related"}
-{"requirement": "ASP.NET Core", "evidence": "Muhasebe departmanında aylık bilanço ve vergi beyannamelerini hazırladım.", "label": "unrelated"}
-{"requirement": "Kubernetes", "evidence": "Mikroservisleri Kubernetes üzerinde Helm chart'larıyla dağıttım, HPA ile otomatik ölçekleme kurdum.", "label": "match"}
-{"requirement": "Kubernetes", "evidence": "Uygulamaları Docker Compose ile tek sunucuda container olarak çalıştırdım.", "label": "related"}
-{"requirement": "Kubernetes", "evidence": "Instagram ve TikTok için içerik takvimi hazırladım, kampanya raporladım.", "label": "unrelated"}
-{"requirement": "PostgreSQL", "evidence": "Designed PostgreSQL schemas, tuned slow queries with EXPLAIN ANALYZE and set up streaming replication.", "label": "match"}
-{"requirement": "PostgreSQL", "evidence": "Wrote stored procedures and reports on Microsoft SQL Server 2019.", "label": "related"}
-{"requirement": "PostgreSQL", "evidence": "Led a team of five sales representatives in the Marmara region.", "label": "unrelated"}
-{"requirement": "Python", "evidence": "Python ve pandas ile satış verisini temizleyip haftalık raporları otomatikleştirdim.", "label": "match"}
-{"requirement": "Python", "evidence": "R ile istatistiksel analiz ve ggplot2 ile görselleştirme yaptım.", "label": "related"}
-{"requirement": "Python", "evidence": "Otel resepsiyonunda misafir giriş-çıkış işlemlerini yürüttüm.", "label": "unrelated"}
-{"requirement": "React", "evidence": "Built the customer portal as a React single-page app with hooks, React Query and TypeScript.", "label": "match"}
-{"requirement": "React", "evidence": "Developed an internal admin panel with Angular 15 and RxJS.", "label": "related"}
-{"requirement": "React", "evidence": "Managed warehouse inventory and coordinated weekly shipments.", "label": "unrelated"}
-{"requirement": "Azure", "evidence": "Azure App Service, Azure SQL ve Azure DevOps pipeline'ları ile dağıtım süreçlerini yönettim.", "label": "match"}
-{"requirement": "Azure", "evidence": "AWS üzerinde EC2, S3 ve RDS kaynaklarını Terraform ile yönettim.", "label": "related"}
-{"requirement": "Azure", "evidence": "İlkokulda matematik öğretmeni olarak çalıştım.", "label": "unrelated"}
-{"requirement": "Makine öğrenmesi", "evidence": "Trained gradient boosting and neural network models to predict customer churn with scikit-learn and PyTorch.", "label": "match"}
-{"requirement": "Makine öğrenmesi", "evidence": "Power BI ile satış panoları hazırladım ve KPI takibini yaptım.", "label": "related"}
-{"requirement": "Makine öğrenmesi", "evidence": "Restoranın mutfak operasyonlarını ve tedarik siparişlerini yönettim.", "label": "unrelated"}
-{"requirement": "CI/CD", "evidence": "GitHub Actions ile her pull request'te test, Docker imajı derleme ve staging'e otomatik dağıtım kurdum.", "label": "match"}
-{"requirement": "CI/CD", "evidence": "Sürüm notlarını hazırlayıp manuel deployment checklist'ini yönettim.", "label": "related"}
-{"requirement": "CI/CD", "evidence": "Hastane randevu sisteminde hasta kayıtlarını düzenledim.", "label": "unrelated"}
-{"requirement": "RabbitMQ", "evidence": "Sipariş olaylarını RabbitMQ kuyrukları üzerinden servisler arasında asenkron işledim.", "label": "match"}
-{"requirement": "RabbitMQ", "evidence": "Apache Kafka topic'leri ile log akışını işleyen tüketiciler yazdım.", "label": "related"}
-{"requirement": "RabbitMQ", "evidence": "Yeni çalışanların oryantasyon eğitimlerini planladım.", "label": "unrelated"}
-{"requirement": "İngilizce", "evidence": "Uluslararası müşterilerle günlük toplantıları İngilizce yürüttüm, teknik dokümantasyonu İngilizce yazdım.", "label": "match"}
-{"requirement": "İngilizce", "evidence": "Almanca B2 seviyesinde yazışma yaptım.", "label": "related"}
-{"requirement": "İngilizce", "evidence": "Forklift ile depo içi taşıma işlerini yaptım.", "label": "unrelated"}
-{"requirement": "Unit testing", "evidence": "Wrote xUnit and NSubstitute tests, kept coverage above 80% and added tests to every bug fix.", "label": "match"}
-{"requirement": "Unit testing", "evidence": "Performed manual regression testing from written test scenarios before each release.", "label": "related"}
-{"requirement": "Unit testing", "evidence": "Organised company events and booked travel for executives.", "label": "unrelated"}
-{"requirement": "REST API", "evidence": "Mobil uygulama için JSON döndüren RESTful servisler tasarladım, OpenAPI ile dokümante ettim.", "label": "match"}
-{"requirement": "REST API", "evidence": "SOAP tabanlı WCF servislerini entegre ettim.", "label": "related"}
-{"requirement": "REST API", "evidence": "Mağazada kasa ve müşteri hizmetleri görevlerini yürüttüm.", "label": "unrelated"}
-{"requirement": "Linux", "evidence": "Ubuntu sunucularında systemd servisleri, nginx ve bash script'leriyle sistem yönetimi yaptım.", "label": "match"}
-{"requirement": "Linux", "evidence": "Windows Server ve Active Directory kullanıcı yönetimini yaptım.", "label": "related"}
-{"requirement": "Linux", "evidence": "Pazarlama bütçesini planlayıp ajanslarla görüştüm.", "label": "unrelated"}
-{"requirement": "Takım liderliği", "evidence": "Altı kişilik backend ekibine liderlik ettim, sprint planlaması ve kod incelemelerini yönettim.", "label": "match"}
-{"requirement": "Takım liderliği", "evidence": "Yeni katılan iki geliştiriciye mentorluk yaptım.", "label": "related"}
-{"requirement": "Takım liderliği", "evidence": "Laboratuvarda numune analizleri yaptım.", "label": "unrelated"}
+{"id": "pair-01", "requirement": "ASP.NET Core", "evidence": "Backend Developer — ASP.NET Core Web API ile ödeme servisleri geliştirdim, Entity Framework Core ve PostgreSQL kullandım.", "label": "match"}
+{"id": "pair-02", "requirement": "ASP.NET Core", "evidence": "ASP.NET Web Forms ve .NET Framework 4.8 ile kurumsal intranet uygulamalarının bakımını yaptım.", "label": "related"}
+{"id": "pair-03", "requirement": "ASP.NET Core", "evidence": "Muhasebe departmanında aylık bilanço ve vergi beyannamelerini hazırladım.", "label": "unrelated"}
+{"id": "pair-04", "requirement": "Kubernetes", "evidence": "Mikroservisleri Kubernetes üzerinde Helm chart'larıyla dağıttım, HPA ile otomatik ölçekleme kurdum.", "label": "match"}
+{"id": "pair-05", "requirement": "Kubernetes", "evidence": "Uygulamaları Docker Compose ile tek sunucuda container olarak çalıştırdım.", "label": "related"}
+{"id": "pair-06", "requirement": "Kubernetes", "evidence": "Instagram ve TikTok için içerik takvimi hazırladım, kampanya raporladım.", "label": "unrelated"}
+{"id": "pair-07", "requirement": "PostgreSQL", "evidence": "Designed PostgreSQL schemas, tuned slow queries with EXPLAIN ANALYZE and set up streaming replication.", "label": "match"}
+{"id": "pair-08", "requirement": "PostgreSQL", "evidence": "Wrote stored procedures and reports on Microsoft SQL Server 2019.", "label": "related"}
+{"id": "pair-09", "requirement": "PostgreSQL", "evidence": "Led a team of five sales representatives in the Marmara region.", "label": "unrelated"}
+{"id": "pair-10", "requirement": "Python", "evidence": "Python ve pandas ile satış verisini temizleyip haftalık raporları otomatikleştirdim.", "label": "match"}
+{"id": "pair-11", "requirement": "Python", "evidence": "R ile istatistiksel analiz ve ggplot2 ile görselleştirme yaptım.", "label": "related"}
+{"id": "pair-12", "requirement": "Python", "evidence": "Otel resepsiyonunda misafir giriş-çıkış işlemlerini yürüttüm.", "label": "unrelated"}
+{"id": "pair-13", "requirement": "React", "evidence": "Built the customer portal as a React single-page app with hooks, React Query and TypeScript.", "label": "match"}
+{"id": "pair-14", "requirement": "React", "evidence": "Developed an internal admin panel with Angular 15 and RxJS.", "label": "related"}
+{"id": "pair-15", "requirement": "React", "evidence": "Managed warehouse inventory and coordinated weekly shipments.", "label": "unrelated"}
+{"id": "pair-16", "requirement": "Azure", "evidence": "Azure App Service, Azure SQL ve Azure DevOps pipeline'ları ile dağıtım süreçlerini yönettim.", "label": "match"}
+{"id": "pair-17", "requirement": "Azure", "evidence": "AWS üzerinde EC2, S3 ve RDS kaynaklarını Terraform ile yönettim.", "label": "related"}
+{"id": "pair-18", "requirement": "Azure", "evidence": "İlkokulda matematik öğretmeni olarak çalıştım.", "label": "unrelated"}
+{"id": "pair-19", "requirement": "Makine öğrenmesi", "evidence": "Trained gradient boosting and neural network models to predict customer churn with scikit-learn and PyTorch.", "label": "match"}
+{"id": "pair-20", "requirement": "Makine öğrenmesi", "evidence": "Power BI ile satış panoları hazırladım ve KPI takibini yaptım.", "label": "related"}
+{"id": "pair-21", "requirement": "Makine öğrenmesi", "evidence": "Restoranın mutfak operasyonlarını ve tedarik siparişlerini yönettim.", "label": "unrelated"}
+{"id": "pair-22", "requirement": "CI/CD", "evidence": "GitHub Actions ile her pull request'te test, Docker imajı derleme ve staging'e otomatik dağıtım kurdum.", "label": "match"}
+{"id": "pair-23", "requirement": "CI/CD", "evidence": "Sürüm notlarını hazırlayıp manuel deployment checklist'ini yönettim.", "label": "related"}
+{"id": "pair-24", "requirement": "CI/CD", "evidence": "Hastane randevu sisteminde hasta kayıtlarını düzenledim.", "label": "unrelated"}
+{"id": "pair-25", "requirement": "RabbitMQ", "evidence": "Sipariş olaylarını RabbitMQ kuyrukları üzerinden servisler arasında asenkron işledim.", "label": "match"}
+{"id": "pair-26", "requirement": "RabbitMQ", "evidence": "Apache Kafka topic'leri ile log akışını işleyen tüketiciler yazdım.", "label": "related"}
+{"id": "pair-27", "requirement": "RabbitMQ", "evidence": "Yeni çalışanların oryantasyon eğitimlerini planladım.", "label": "unrelated"}
+{"id": "pair-28", "requirement": "İngilizce", "evidence": "Uluslararası müşterilerle günlük toplantıları İngilizce yürüttüm, teknik dokümantasyonu İngilizce yazdım.", "label": "match"}
+{"id": "pair-29", "requirement": "İngilizce", "evidence": "Almanca B2 seviyesinde yazışma yaptım.", "label": "related"}
+{"id": "pair-30", "requirement": "İngilizce", "evidence": "Forklift ile depo içi taşıma işlerini yaptım.", "label": "unrelated"}
+{"id": "pair-31", "requirement": "Unit testing", "evidence": "Wrote xUnit and NSubstitute tests, kept coverage above 80% and added tests to every bug fix.", "label": "match"}
+{"id": "pair-32", "requirement": "Unit testing", "evidence": "Performed manual regression testing from written test scenarios before each release.", "label": "related"}
+{"id": "pair-33", "requirement": "Unit testing", "evidence": "Organised company events and booked travel for executives.", "label": "unrelated"}
+{"id": "pair-34", "requirement": "REST API", "evidence": "Mobil uygulama için JSON döndüren RESTful servisler tasarladım, OpenAPI ile dokümante ettim.", "label": "match"}
+{"id": "pair-35", "requirement": "REST API", "evidence": "SOAP tabanlı WCF servislerini entegre ettim.", "label": "related"}
+{"id": "pair-36", "requirement": "REST API", "evidence": "Mağazada kasa ve müşteri hizmetleri görevlerini yürüttüm.", "label": "unrelated"}
+{"id": "pair-37", "requirement": "Linux", "evidence": "Ubuntu sunucularında systemd servisleri, nginx ve bash script'leriyle sistem yönetimi yaptım.", "label": "match"}
+{"id": "pair-38", "requirement": "Linux", "evidence": "Windows Server ve Active Directory kullanıcı yönetimini yaptım.", "label": "related"}
+{"id": "pair-39", "requirement": "Linux", "evidence": "Pazarlama bütçesini planlayıp ajanslarla görüştüm.", "label": "unrelated"}
+{"id": "pair-40", "requirement": "Takım liderliği", "evidence": "Altı kişilik backend ekibine liderlik ettim, sprint planlaması ve kod incelemelerini yönettim.", "label": "match"}
+{"id": "pair-41", "requirement": "Takım liderliği", "evidence": "Yeni katılan iki geliştiriciye mentorluk yaptım.", "label": "related"}
+{"id": "pair-42", "requirement": "Takım liderliği", "evidence": "Laboratuvarda numune analizleri yaptım.", "label": "unrelated"}
