@@ -42,4 +42,16 @@ public class IdentityUserAccountService : IUserAccountService, ITransientDepende
             (await _identityUserManager.UpdateSecurityStampAsync(user)).CheckErrors();
         }
     }
+
+    public async Task ActivateAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        using (_dataFilter.Disable<IMultiTenant>())
+        {
+            var user = await _identityUserManager.FindByIdAsync(userId.ToString())
+                       ?? throw new BusinessException(ExceptionCodes.MyAccount.UserNotFound);
+
+            user.SetIsActive(true);
+            (await _identityUserManager.UpdateAsync(user)).CheckErrors();
+        }
+    }
 }

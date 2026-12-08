@@ -49,4 +49,33 @@ public class EfCoreCompanyMembershipRepository
                 .CountAsync(m => m.TenantId == tenantId && m.IsActive && m.Role == CompanyRole.Owner, GetCancellationToken(cancellationToken));
         }
     }
+
+    public async Task<List<CompanyMembership>> GetListByTenantAcrossTenantsAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetQueryableAsync())
+                .Where(m => m.TenantId == tenantId)
+                .OrderBy(m => m.JoinedAt)
+                .ToListAsync(GetCancellationToken(cancellationToken));
+        }
+    }
+
+    public async Task<Dictionary<Guid, int>> GetActiveCountsByTenantAcrossTenantsAsync(
+        IReadOnlyCollection<Guid> tenantIds,
+        CancellationToken cancellationToken = default
+    )
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetQueryableAsync())
+                .Where(m => m.IsActive && m.TenantId != null && tenantIds.Contains(m.TenantId.Value))
+                .GroupBy(m => m.TenantId!.Value)
+                .Select(g => new { TenantId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.TenantId, x => x.Count, GetCancellationToken(cancellationToken));
+        }
+    }
 }

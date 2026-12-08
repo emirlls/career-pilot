@@ -30,4 +30,22 @@ public interface ICandidateRepository : IRepository<Candidate, Guid>
         IReadOnlyCollection<Guid>? candidateIds,
         int maxCount,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Candidates of every company, newest first (platform administration).</summary>
+    /// <param name="filter">Case-insensitive text searched in the name, e-mail, headline and location.</param>
+    Task<List<Candidate>> GetListAcrossTenantsAsync(
+        string? filter,
+        Guid? tenantId,
+        int skipCount,
+        int maxResultCount,
+        CancellationToken cancellationToken = default);
+
+    Task<long> GetCountAcrossTenantsAsync(string? filter, Guid? tenantId, CancellationToken cancellationToken = default);
+
+    /// <summary>The number of candidates of each given company; companies without candidates are left out.</summary>
+    Task<Dictionary<Guid, long>> GetCountsByTenantAcrossTenantsAsync(
+        IReadOnlyCollection<Guid> tenantIds,
+        CancellationToken cancellationToken = default);
+
+    Task<Candidate?> FindAcrossTenantsAsync(Guid id, CancellationToken cancellationToken = default);
 }

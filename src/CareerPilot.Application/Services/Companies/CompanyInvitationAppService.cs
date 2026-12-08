@@ -99,6 +99,12 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
         var invitation = await _companyInvitationManager.GetByTokenAsync(input.Token, cancellationToken);
         var tenantId = invitation.TenantId!.Value;
 
+        // A deleted company keeps its invitations in the database; they must not bring members back.
+        if (await _tenantRepository.FindAsync(tenantId, includeDetails: false, cancellationToken) is null)
+        {
+            throw new BusinessException(ExceptionCodes.CompanyInvitation.TenantNotFound);
+        }
+
         using (CurrentTenant.Change(tenantId))
         {
             var membership = await _companyMembershipManager.JoinAsync(invitation, userId, verifiedEmail, cancellationToken);
