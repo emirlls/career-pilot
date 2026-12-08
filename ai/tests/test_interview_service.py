@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from app.interview_schemas import InterviewFeedbackRequest, InterviewQuestion, InterviewQuestionsRequest
+from app.answer_schema import answer_schema
+from app.interview_schemas import InterviewFeedback, InterviewFeedbackRequest, InterviewQuestion, InterviewQuestionsRequest
 from app.interview_service import InterviewService, distinct_questions
 from app.ollama_client import LocalModelBadResponse
 from tests.conftest import FakeOllama, ollama_answer
@@ -53,4 +54,4 @@ async def test_feedback_is_read_from_the_schema(make_client) -> None:
 
     assert feedback.suggested_structure == "STAR"
     assert "Turkish" in fake.requests[0]["messages"][0]["content"]
-    assert fake.requests[0]["format"]["properties"]["strengths"]
+    assert fake.requests[0]["format"] == answer_schema(InterviewFeedback)

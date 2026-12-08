@@ -6,11 +6,12 @@ import json
 
 from pydantic import ValidationError
 
+from app.answer_schema import answer_schema
 from app.ollama_client import LocalModelBadResponse, OllamaClient
 from app.resume_grounding import ground_resume
 from app.resume_schemas import ParsedResume
 
-PROMPT_VERSION = "resume-parse-v2"
+PROMPT_VERSION = "resume-parse-v3"
 MAX_RESULT_CHARACTERS = 100_000
 
 SYSTEM_PROMPT = """You extract factual career information from a resume and answer with JSON only.
@@ -30,7 +31,7 @@ class ResumeService:
     def __init__(self, client: OllamaClient, max_prompt_characters: int) -> None:
         self._client = client
         self._max_prompt_characters = max_prompt_characters
-        self._schema = ParsedResume.model_json_schema(by_alias=True)
+        self._schema = answer_schema(ParsedResume)
 
     @property
     def model(self) -> str:

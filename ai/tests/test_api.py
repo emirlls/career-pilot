@@ -79,7 +79,7 @@ def test_a_resume_is_returned_in_the_camel_case_contract(api) -> None:
     assert response.status_code == 200
     body = response.json()
     assert set(body) == {"model", "promptVersion", "extractedText", "parsedResume"}
-    assert body["promptVersion"] == "resume-parse-v2"
+    assert body["promptVersion"] == "resume-parse-v3"
     assert body["extractedText"].startswith("Ayşe Yılmaz")
     assert body["parsedResume"]["experiences"][0]["isCurrent"] is True
 
@@ -123,7 +123,7 @@ def test_job_requirements_are_returned_in_the_camel_case_contract(api) -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["promptVersion"] == "job-requirements-v1"
+    assert body["promptVersion"] == "job-requirements-v2"
     assert body["requirements"]["requiredSkills"] == ["C#"]
     assert body["requirements"]["minimumExperienceYears"] == 3
     assert body["requirements"]["workMode"] == "remote"
@@ -213,7 +213,7 @@ def test_an_assistant_answer_is_returned_with_grounded_citations(api) -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["promptVersion"] == "career-assistant-v1"
+    assert body["promptVersion"] == "career-assistant-v2"
     assert body["citations"] == ["S1"]
     assert body["grounded"] is True
     assert [message["role"] for message in fake.requests[0]["messages"]] == ["system", "user", "assistant", "user"]
@@ -245,7 +245,7 @@ def test_interview_questions_and_feedback_use_the_camel_case_contract(api) -> No
     )
 
     assert question_response.status_code == 200
-    assert question_response.json()["promptVersion"] == "interview-questions-v1"
+    assert question_response.json()["promptVersion"] == "interview-questions-v2"
     assert question_response.json()["questions"][0]["category"] == "behavioral"
     assert feedback_response.status_code == 200
     assert feedback_response.json()["feedback"]["improvements"] == ["Sonucu ölçün"]

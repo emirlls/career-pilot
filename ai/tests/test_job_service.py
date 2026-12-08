@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from app.answer_schema import answer_schema
 from app.job_schemas import JobRequirements, JobRequirementsRequest
 from app.job_service import JobRequirementsService, ground_requirements
 from app.ollama_client import LocalModelBadResponse
@@ -29,9 +30,12 @@ def model_output(**overrides) -> str:
 
 
 async def test_requirements_are_grounded_in_the_posting(make_client) -> None:
-    service = JobRequirementsService(make_client(FakeOllama(ollama_answer(model_output()))), 12_000)
+    fake = FakeOllama(ollama_answer(model_output()))
+    service = JobRequirementsService(make_client(fake), 12_000)
 
     requirements = await service.extract(POSTING)
+
+    assert fake.requests[0]["format"] == answer_schema(JobRequirements)
 
     assert requirements.required_skills == ["C#", "postgresql"]
     assert requirements.preferred_skills == ["Docker"]

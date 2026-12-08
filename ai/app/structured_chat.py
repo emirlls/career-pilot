@@ -6,6 +6,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
+from app.answer_schema import answer_schema
 from app.ollama_client import LocalModelBadResponse, OllamaClient
 
 T = TypeVar("T", bound=BaseModel)
@@ -23,7 +24,7 @@ async def chat_structured(
     failure_detail: str,
 ) -> T:
     """Asks for JSON matching ``model_type``; an invalid answer is sent back once with the validation error."""
-    schema = model_type.model_json_schema(by_alias=True)
+    schema = answer_schema(model_type)
     answer = await client.chat(messages, temperature=temperature, json_schema=schema)
     try:
         return _read(answer, model_type)

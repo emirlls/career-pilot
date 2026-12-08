@@ -78,7 +78,7 @@ async def test_resume_suite_scores_grounded_fields_against_the_label(make_client
     assert metrics["fullNameAccuracy"] == 1.0
     assert metrics["failureRate"] == 0.0
     assert report.cases[0].scores["missingSkills"] == ["postgresql"]
-    assert report.prompt_version == "resume-parse-v2"
+    assert report.prompt_version == "resume-parse-v3"
     assert report.model == "qwen3:4b"
 
 
@@ -281,7 +281,7 @@ async def test_feedback_suite_flags_decisions_protected_topics_and_invented_stre
     assert metrics["protectedTopicRate"] == 0.0
     assert metrics["inventedStrengthRate"] == 0.5
     assert report.cases[0].scores["inventedSkills"] == ["Redis"]
-    assert report.prompt_version == "interview-feedback-v1"
+    assert report.prompt_version == "interview-feedback-v2"
     assert fake.requests[0]["messages"][0]["content"].startswith("You coach a candidate")
 
 

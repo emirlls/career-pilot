@@ -1,18 +1,19 @@
 """Prompt versioning guard.
 
-Every prompt version string is pinned to a fingerprint of the prompt's exact text. Changing a prompt (or the
-embedding instructions) without a new version makes this test fail; the fix is to bump the version constant in the
-service, re-run ``python -m evaluation`` against the baseline, and then update the pin below.
+Every prompt version string is pinned to a fingerprint of the prompt's exact text and its answer schema. Changing
+a prompt, its answer schema or the embedding instructions without a new version makes this test fail; the fix is to
+bump the version constant in the service, re-run ``python -m evaluation`` against the baseline, and then update the
+pin below.
 """
 
 from evaluation import prompts
 
 PINNED = {
-    "resume-parse-v2": "20476720c0f8965d",
-    "job-requirements-v1": "0c97ee87c0cbeec1",
-    "career-assistant-v1": "316697f6efdedec3",
-    "interview-questions-v1": "e0834b0112da5b8c",
-    "interview-feedback-v1": "e75da43f665e464e",
+    "resume-parse-v3": "c67d97aeef2b0c97",
+    "job-requirements-v2": "62ccd5c72297ad9a",
+    "career-assistant-v2": "ff0d4b434cbc55c0",
+    "interview-questions-v2": "09e2a555aebba622",
+    "interview-feedback-v2": "17f9a88cbd8c0a2b",
     "requirement-query-v1": "3dbcd3865f75c3c1",
     "question-search-v1": "87ffda6308da04c1",
 }
