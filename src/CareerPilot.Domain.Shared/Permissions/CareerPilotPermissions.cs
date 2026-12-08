@@ -8,6 +8,7 @@ using CareerPilot.Permissions.CompanyMemberships;
 using CareerPilot.Permissions.Documents;
 using CareerPilot.Permissions.IndividualProfiles;
 using CareerPilot.Permissions.JobApplications;
+using CareerPilot.Permissions.JobMatches;
 using CareerPilot.Permissions.Jobs;
 using CareerPilot.Permissions.MyAccount;
 using Volo.Abp.Reflection;
@@ -32,6 +33,7 @@ public static class CareerPilotPermissions
         typeof(ResumeDocumentPermissions),
         typeof(JobPermissions),
         typeof(JobApplicationPermissions),
+        typeof(JobMatchPermissions),
         typeof(MyAccountPermissions)
     ];
 
@@ -51,6 +53,8 @@ public static class CareerPilotPermissions
         JobPermissions.ManagePersonal,
         JobApplicationPermissions.Default,
         JobApplicationPermissions.Manage,
+        JobMatchPermissions.Default,
+        JobMatchPermissions.Create,
         MyAccountPermissions.Default,
         MyAccountPermissions.Manage
     ];

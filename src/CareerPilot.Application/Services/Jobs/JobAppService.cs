@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.Jobs;
 using CareerPilot.Entities.Jobs;
+using CareerPilot.Managers.Matching;
 using CareerPilot.Permissions.Jobs;
 using CareerPilot.Profiles.Jobs;
 using CareerPilot.Repositories.Jobs;
@@ -25,11 +26,13 @@ public class JobAppService : CareerPilotAppService, IJobAppService
 {
     private readonly IJobRepository _iJobRepository;
     private readonly JobMapper _jobMapper;
+    private readonly JobMatchManager _jobMatchManager;
 
-    public JobAppService(IJobRepository jobRepository, JobMapper jobMapper)
+    public JobAppService(IJobRepository jobRepository, JobMapper jobMapper, JobMatchManager jobMatchManager)
     {
         _iJobRepository = jobRepository;
         _jobMapper = jobMapper;
+        _jobMatchManager = jobMatchManager;
     }
 
     [Authorize(JobPermissions.Default)]
@@ -68,6 +71,9 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     public async Task DeletePersonalAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var job = await GetPersonalJobAsync(id, cancellationToken);
+
+        // The job is soft deleted, but its matches quote the user's resume and go for good, with its vectors.
+        await _jobMatchManager.DeleteForJobAsync(job.Id, cancellationToken);
         await _iJobRepository.DeleteAsync(job, autoSave: true, cancellationToken);
     }
 

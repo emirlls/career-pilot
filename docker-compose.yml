@@ -2,7 +2,8 @@
 # put a TLS reverse proxy in front of it. The AI service and Ollama are reachable from the internal network only.
 services:
   postgres:
-    image: postgres:17-alpine
+    # PostgreSQL 17 with the pgvector extension (resume and requirement embeddings); pinned to a pgvector release.
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:0.8.7-pg17-bookworm}
     environment:
       POSTGRES_DB: career_pilot
       POSTGRES_USER: career_pilot
@@ -32,6 +33,7 @@ services:
       # Must stay above LOCAL_LLM_TIMEOUT_SECONDS so the AI service reports its own timeout (504, retried).
       Ai__ChatTimeoutSeconds: ${AI_CHAT_TIMEOUT_SECONDS:-900}
       Ai__ResumeParseTimeoutSeconds: ${AI_RESUME_PARSE_TIMEOUT_SECONDS:-960}
+      Ai__EmbeddingTimeoutSeconds: ${AI_EMBEDDING_TIMEOUT_SECONDS:-900}
       BlobStoring__FileSystemPath: /app/data/blobs
       DataProtection__KeysPath: /app/data/keys
     depends_on:
@@ -64,6 +66,7 @@ services:
       LOCAL_LLM_NUM_PREDICT: ${LOCAL_LLM_NUM_PREDICT:-3072}
       LOCAL_LLM_KEEP_ALIVE: ${LOCAL_LLM_KEEP_ALIVE:-30m}
       LOCAL_LLM_MAX_CONCURRENCY: 1
+      LOCAL_EMBEDDING_MODEL: ${LOCAL_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
     expose:
       - "8000"
     depends_on:
@@ -80,9 +83,10 @@ services:
   ollama:
     image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.21}
     environment:
-      # One model, one request at a time: parallel generations on CPU only share the same cores and double the KV cache.
+      # One request at a time: parallel generations on CPU only share the same cores and double the KV cache.
+      # Two loaded models: the chat model and the small embedding model (~0.6 GB) stay in memory together.
       OLLAMA_NUM_PARALLEL: 1
-      OLLAMA_MAX_LOADED_MODELS: 1
+      OLLAMA_MAX_LOADED_MODELS: 2
       OLLAMA_MAX_QUEUE: 16
       OLLAMA_KEEP_ALIVE: ${LOCAL_LLM_KEEP_ALIVE:-30m}
     volumes:
@@ -98,12 +102,14 @@ services:
     mem_limit: ${OLLAMA_MEMORY_LIMIT:-5g}
     restart: unless-stopped
 
-  # Pulls the configured model once (a no-op when it is already in the volume) before the AI service starts.
+  # Pulls the configured models once (a no-op when they are already in the volume) before the AI service starts.
   ollama-init:
     image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.21}
     environment:
       OLLAMA_HOST: http://ollama:11434
-    entrypoint: ["ollama", "pull", "${LOCAL_LLM_MODEL:-qwen3:4b-instruct-2507-q4_K_M}"]
+      LOCAL_LLM_MODEL: ${LOCAL_LLM_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
+      LOCAL_EMBEDDING_MODEL: ${LOCAL_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
+    entrypoint: ["/bin/sh", "-c", "ollama pull \"$$LOCAL_LLM_MODEL\" && ollama pull \"$$LOCAL_EMBEDDING_MODEL\""]
     depends_on:
       ollama:
         condition: service_healthy

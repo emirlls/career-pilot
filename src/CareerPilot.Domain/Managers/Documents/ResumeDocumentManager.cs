@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using CareerPilot.Blobs;
 using CareerPilot.Constants;
 using CareerPilot.Entities.Documents;
+using CareerPilot.Managers.Matching;
 using CareerPilot.Models.Documents;
 using CareerPilot.Repositories.Documents;
 using Volo.Abp.BlobStoring;
@@ -25,6 +26,7 @@ public class ResumeDocumentManager : DomainService
     private readonly IResumeDocumentRepository _iResumeDocumentRepository;
     private readonly IResumeParseRepository _iResumeParseRepository;
     private readonly DocumentUploadProcessor _documentUploadProcessor;
+    private readonly JobMatchManager _jobMatchManager;
     private readonly IUnitOfWorkManager _iUnitOfWorkManager;
 
     public ResumeDocumentManager(
@@ -32,6 +34,7 @@ public class ResumeDocumentManager : DomainService
         IResumeDocumentRepository resumeDocumentRepository,
         IResumeParseRepository resumeParseRepository,
         DocumentUploadProcessor documentUploadProcessor,
+        JobMatchManager jobMatchManager,
         IUnitOfWorkManager unitOfWorkManager
     )
     {
@@ -39,6 +42,7 @@ public class ResumeDocumentManager : DomainService
         _iResumeDocumentRepository = resumeDocumentRepository;
         _iResumeParseRepository = resumeParseRepository;
         _documentUploadProcessor = documentUploadProcessor;
+        _jobMatchManager = jobMatchManager;
         _iUnitOfWorkManager = unitOfWorkManager;
     }
 
@@ -104,9 +108,13 @@ public class ResumeDocumentManager : DomainService
         return new ResumeDocumentFile(content, document.FileName, document.ContentType);
     }
 
-    /// <summary>Deletes the document with all of its parses; the blobs follow once the transaction commits.</summary>
+    /// <summary>
+    /// Deletes the document with all of its parses, matches and embeddings; the blobs follow once the transaction commits.
+    /// </summary>
     public async Task DeleteAsync(ResumeDocument document, CancellationToken cancellationToken = default)
     {
+        await _jobMatchManager.DeleteForResumeDocumentAsync(document.Id, cancellationToken);
+
         var parses = await _iResumeParseRepository.GetListByDocumentAsync(document.Id, cancellationToken);
         var blobNames = new List<string> { document.BlobName };
         foreach (var parse in parses)

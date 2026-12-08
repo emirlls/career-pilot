@@ -14,6 +14,8 @@ from urllib.parse import urlparse
 
 # Non-thinking Qwen3 4B (Apache-2.0), Q4_K_M: ~2.5 GB, good Turkish and reliable JSON on CPU.
 DEFAULT_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
+# Qwen3 Embedding 0.6B (Apache-2.0): multilingual (Turkish included), 1024 dimensions, ~0.6 GB, fast enough on CPU.
+DEFAULT_EMBEDDING_MODEL = "qwen3-embedding:0.6b"
 LOCAL_HOST_NAMES = {"localhost", "ollama", "host.docker.internal"}
 LOCAL_HOST_SUFFIXES = (".internal", ".local", ".localhost")
 
@@ -36,6 +38,9 @@ class Settings:
     max_concurrency: int = 1
     # Resume text sent to the model; the full extracted text is still returned to the API.
     max_prompt_characters: int = 12_000
+    # Embeddings are short passages (one resume section or one requirement); a small context keeps memory low.
+    embedding_model: str = DEFAULT_EMBEDDING_MODEL
+    embedding_num_ctx: int = 2048
 
 
 class SettingsError(ValueError):
@@ -98,6 +103,8 @@ def load_settings() -> Settings:
         max_prompt_characters=int(
             _number("RESUME_MAX_PROMPT_CHARACTERS", defaults.max_prompt_characters, 2_000, 24_000)
         ),
+        embedding_model=os.getenv("LOCAL_EMBEDDING_MODEL", "").strip() or defaults.embedding_model,
+        embedding_num_ctx=int(_number("LOCAL_EMBEDDING_NUM_CTX", defaults.embedding_num_ctx, 512, 8_192)),
     )
 
 

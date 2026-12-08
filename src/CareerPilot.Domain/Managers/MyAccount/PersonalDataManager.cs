@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Enums;
 using CareerPilot.Managers.Documents;
+using CareerPilot.Managers.Matching;
 using CareerPilot.Models.MyAccount;
 using CareerPilot.Repositories.AiTasks;
 using CareerPilot.Repositories.Companies;
@@ -23,7 +24,8 @@ namespace CareerPilot.Managers.MyAccount;
 
 /// <summary>
 /// Ends a user's participation: leaving the companies and removing every personal record the platform keeps about
-/// the user (resumes and their files, parses, profile, personal jobs, applications, AI tasks, consents). Records
+/// the user (resumes and their files, parses, matches and embeddings, profile, personal jobs, applications, AI tasks,
+/// consents). Records
 /// are removed physically, including the ones that were soft deleted before, in every tenant.
 /// Company data the user created for a company (company jobs, invitations) stays with the company.
 /// </summary>
@@ -38,6 +40,7 @@ public class PersonalDataManager : DomainService
     private readonly IUserConsentRepository _iUserConsentRepository;
     private readonly IDataFilter _iDataFilter;
     private readonly ResumeDocumentManager _resumeDocumentManager;
+    private readonly JobMatchManager _jobMatchManager;
 
     public PersonalDataManager(
         ICompanyMembershipRepository companyMembershipRepository,
@@ -48,7 +51,8 @@ public class PersonalDataManager : DomainService
         IAiTaskRepository aiTaskRepository,
         IUserConsentRepository userConsentRepository,
         IDataFilter dataFilter,
-        ResumeDocumentManager resumeDocumentManager
+        ResumeDocumentManager resumeDocumentManager,
+        JobMatchManager jobMatchManager
     )
     {
         _iCompanyMembershipRepository = companyMembershipRepository;
@@ -60,6 +64,7 @@ public class PersonalDataManager : DomainService
         _iUserConsentRepository = userConsentRepository;
         _iDataFilter = dataFilter;
         _resumeDocumentManager = resumeDocumentManager;
+        _jobMatchManager = jobMatchManager;
     }
 
     /// <summary>
@@ -93,6 +98,8 @@ public class PersonalDataManager : DomainService
         using (_iDataFilter.Disable<IMultiTenant>())
         using (_iDataFilter.Disable<ISoftDelete>())
         {
+            var jobMatches = await _jobMatchManager.DeleteForUserAsync(userId, cancellationToken);
+
             var documents = await _iResumeDocumentRepository.GetAllOwnedAsync(userId, cancellationToken);
             foreach (var document in documents)
             {
@@ -119,6 +126,7 @@ public class PersonalDataManager : DomainService
 
             return new PersonalDataDeletionSummary(
                 documents.Count,
+                jobMatches,
                 profile is not null,
                 jobs.Count,
                 applications.Count,

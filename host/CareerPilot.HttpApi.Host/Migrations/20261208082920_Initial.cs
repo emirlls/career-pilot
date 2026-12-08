@@ -1,5 +1,6 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Pgvector;
 
 #nullable disable
 
@@ -13,6 +14,9 @@ namespace CareerPilot.Migrations
         {
             migrationBuilder.EnsureSchema(
                 name: "career_pilot");
+
+            migrationBuilder.AlterDatabase()
+                .Annotation("Npgsql:PostgresExtension:vector", ",,");
 
             migrationBuilder.CreateTable(
                 name: "ai_tasks",
@@ -513,6 +517,30 @@ namespace CareerPilot.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "text_embeddings",
+                schema: "career_pilot",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    owner_user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    source_type = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    source_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    content_hash = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false),
+                    model_name = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    input_version = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    vector = table.Column<Vector>(type: "vector(1024)", nullable: false),
+                    extra_properties = table.Column<string>(type: "text", nullable: false),
+                    concurrency_stamp = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
+                    creation_time = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    creator_id = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_text_embeddings", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "user_consents",
                 schema: "career_pilot",
                 columns: table => new
@@ -773,6 +801,53 @@ namespace CareerPilot.Migrations
                         column: x => x.application_id,
                         principalTable: "openiddict_applications",
                         principalColumn: "id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "job_matches",
+                schema: "career_pilot",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    job_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    resume_document_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    resume_parse_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    input_json = table.Column<string>(type: "text", nullable: false),
+                    status = table.Column<string>(type: "character varying(24)", maxLength: 24, nullable: false),
+                    overall_score = table.Column<int>(type: "integer", nullable: true),
+                    result_json = table.Column<string>(type: "text", nullable: true),
+                    scoring_version = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    embedding_model = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    semantic_matching_used = table.Column<bool>(type: "boolean", nullable: false),
+                    failure_code = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    attempt_count = table.Column<int>(type: "integer", nullable: false),
+                    next_attempt_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    started_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    completed_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    extra_properties = table.Column<string>(type: "text", nullable: false),
+                    concurrency_stamp = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
+                    creation_time = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    creator_id = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_job_matches", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_job_matches_jobs_job_id",
+                        column: x => x.job_id,
+                        principalSchema: "career_pilot",
+                        principalTable: "jobs",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_job_matches_resume_documents_resume_document_id",
+                        column: x => x.resume_document_id,
+                        principalSchema: "career_pilot",
+                        principalTable: "resume_documents",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1193,6 +1268,30 @@ namespace CareerPilot.Migrations
                 columns: new[] { "user_id", "creation_time" });
 
             migrationBuilder.CreateIndex(
+                name: "ix_job_matches_job_id",
+                schema: "career_pilot",
+                table: "job_matches",
+                column: "job_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_job_matches_resume_document_id",
+                schema: "career_pilot",
+                table: "job_matches",
+                column: "resume_document_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_job_matches_status_next_attempt_at",
+                schema: "career_pilot",
+                table: "job_matches",
+                columns: new[] { "status", "next_attempt_at" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_job_matches_user_id_creation_time",
+                schema: "career_pilot",
+                table: "job_matches",
+                columns: new[] { "user_id", "creation_time" });
+
+            migrationBuilder.CreateIndex(
                 name: "ix_jobs_owner_user_id_creation_time",
                 schema: "career_pilot",
                 table: "jobs",
@@ -1392,6 +1491,27 @@ namespace CareerPilot.Migrations
                 column: "normalized_name");
 
             migrationBuilder.CreateIndex(
+                name: "ix_text_embeddings_owner_user_id_source_type_source_id_model_n~",
+                schema: "career_pilot",
+                table: "text_embeddings",
+                columns: new[] { "owner_user_id", "source_type", "source_id", "model_name", "input_version", "content_hash" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_text_embeddings_source_type_source_id",
+                schema: "career_pilot",
+                table: "text_embeddings",
+                columns: new[] { "source_type", "source_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_text_embeddings_vector",
+                schema: "career_pilot",
+                table: "text_embeddings",
+                column: "vector")
+                .Annotation("Npgsql:IndexMethod", "hnsw")
+                .Annotation("Npgsql:IndexOperators", new[] { "vector_cosine_ops" });
+
+            migrationBuilder.CreateIndex(
                 name: "ix_user_claims_user_id",
                 table: "user_claims",
                 column: "user_id");
@@ -1487,6 +1607,10 @@ namespace CareerPilot.Migrations
                 schema: "career_pilot");
 
             migrationBuilder.DropTable(
+                name: "job_matches",
+                schema: "career_pilot");
+
+            migrationBuilder.DropTable(
                 name: "link_users");
 
             migrationBuilder.DropTable(
@@ -1531,6 +1655,10 @@ namespace CareerPilot.Migrations
 
             migrationBuilder.DropTable(
                 name: "tenant_connection_strings");
+
+            migrationBuilder.DropTable(
+                name: "text_embeddings",
+                schema: "career_pilot");
 
             migrationBuilder.DropTable(
                 name: "user_claims");

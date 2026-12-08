@@ -5,6 +5,7 @@ using CareerPilot.Entities.Documents;
 using CareerPilot.Entities.IndividualProfiles;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
+using CareerPilot.Entities.Matching;
 using CareerPilot.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.Data;
@@ -57,6 +58,8 @@ public class CareerPilotHttpApiHostDbContext :
     public DbSet<Job> Jobs { get; set; } = default!;
     public DbSet<JobApplication> JobApplications { get; set; } = default!;
     public DbSet<UserConsent> UserConsents { get; set; } = default!;
+    public DbSet<TextEmbedding> TextEmbeddings { get; set; } = default!;
+    public DbSet<JobMatch> JobMatches { get; set; } = default!;
 
     // Identity
     public DbSet<IdentityUser> Users { get; set; } = default!;
@@ -108,6 +111,7 @@ public class CareerPilotHttpApiHostDbContext :
         builder.ConfigureOpenIddict();
         builder.ConfigureTenantManagement();
         builder.ConfigureCareerPilot();
+        builder.ConfigureCareerPilotVectorStore();
 
         // ABP module tables follow the same PostgreSQL convention as the module: users, permission_grants ...
         builder.ApplySnakeCaseNamingToAllTables();

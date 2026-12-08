@@ -136,6 +136,7 @@ public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
 
         return new PersonalDataDeletionDto(
             summary.ResumeDocuments,
+            summary.JobMatches,
             summary.Profile,
             summary.PersonalJobs,
             summary.JobApplications,

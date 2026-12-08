@@ -15,7 +15,7 @@ def test_remote_or_malformed_addresses_are_refused(url: str) -> None:
 
 
 def test_defaults_fit_a_cpu_only_server(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ["LOCAL_LLM_MODEL", "LOCAL_LLM_THINK", "LOCAL_LLM_MAX_CONCURRENCY", "LOCAL_LLM_BASE_URL"]:
+    for name in ["LOCAL_LLM_MODEL", "LOCAL_LLM_THINK", "LOCAL_LLM_MAX_CONCURRENCY", "LOCAL_LLM_BASE_URL", "LOCAL_EMBEDDING_MODEL"]:
         monkeypatch.delenv(name, raising=False)
 
     settings = load_settings()
@@ -23,11 +23,18 @@ def test_defaults_fit_a_cpu_only_server(monkeypatch: pytest.MonkeyPatch) -> None
     assert settings.model == "qwen3:4b-instruct-2507-q4_K_M"
     assert settings.think is None
     assert settings.max_concurrency == 1
+    assert settings.embedding_model == "qwen3-embedding:0.6b"
+    assert settings.embedding_num_ctx == 2048
 
 
 @pytest.mark.parametrize(
     ("name", "value"),
-    [("LOCAL_LLM_TIMEOUT_SECONDS", "0"), ("LOCAL_LLM_THINK", "maybe"), ("LOCAL_LLM_NUM_CTX", "abc")],
+    [
+        ("LOCAL_LLM_TIMEOUT_SECONDS", "0"),
+        ("LOCAL_LLM_THINK", "maybe"),
+        ("LOCAL_LLM_NUM_CTX", "abc"),
+        ("LOCAL_EMBEDDING_NUM_CTX", "100"),
+    ],
 )
 def test_invalid_settings_fail_at_startup(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:
     monkeypatch.setenv(name, value)

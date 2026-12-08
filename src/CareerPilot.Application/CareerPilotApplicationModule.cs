@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using CareerPilot.AiServices;
+using CareerPilot.Constants;
+using CareerPilot.Matching;
 using CareerPilot.Workers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,11 +56,19 @@ public class CareerPilotApplicationModule : AbpModule
             client.BaseAddress = baseAddress;
             client.Timeout = TimeSpan.FromSeconds(aiOptions.GetChatTimeoutSeconds());
         });
+        context.Services.AddHttpClient<IEmbeddingProvider, LocalAiEmbeddingProvider>(client =>
+        {
+            client.BaseAddress = baseAddress;
+            client.Timeout = TimeSpan.FromSeconds(aiOptions.GetEmbeddingTimeoutSeconds());
+        });
+
+        context.Services.Configure<JobMatchScoringOptions>(configuration.GetSection(JobMatchConstants.ConfigurationSection));
     }
 
     public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
     {
         await context.AddBackgroundWorkerAsync<AiTaskProcessingWorker>();
         await context.AddBackgroundWorkerAsync<ResumeParseProcessingWorker>();
+        await context.AddBackgroundWorkerAsync<JobMatchProcessingWorker>();
     }
 }

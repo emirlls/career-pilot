@@ -31,6 +31,7 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.JobApplication.NotFound] = HttpStatusCode.NotFound,
         [ExceptionCodes.JobApplication.JobNotFound] = HttpStatusCode.NotFound,
         [ExceptionCodes.MyAccount.UserNotFound] = HttpStatusCode.NotFound,
+        [ExceptionCodes.JobMatch.NotFound] = HttpStatusCode.NotFound,
 
         // Links that existed but can no longer be used.
         [ExceptionCodes.CompanyInvitation.Expired] = HttpStatusCode.Gone,
@@ -45,6 +46,9 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.JobApplication.InvalidStage] = HttpStatusCode.Conflict,
         [ExceptionCodes.Consent.OutdatedVersion] = HttpStatusCode.Conflict,
         [ExceptionCodes.MyAccount.LastCompanyOwner] = HttpStatusCode.Conflict,
+        [ExceptionCodes.JobMatch.InvalidState] = HttpStatusCode.Conflict,
+        [ExceptionCodes.JobMatch.ResumeNotApproved] = HttpStatusCode.Conflict,
+        [ExceptionCodes.JobMatch.JobHasNoRequirements] = HttpStatusCode.Conflict,
 
         // Uploaded files.
         [ExceptionCodes.ResumeDocument.TooLarge] = HttpStatusCode.RequestEntityTooLarge,

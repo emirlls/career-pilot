@@ -14,7 +14,11 @@ public class LocalAiServiceOptions
 
     public int ResumeParseTimeoutSeconds { get; set; } = LocalAiServiceConstants.DefaultResumeParseTimeoutSeconds;
 
+    public int EmbeddingTimeoutSeconds { get; set; } = LocalAiServiceConstants.DefaultEmbeddingTimeoutSeconds;
+
     public int GetChatTimeoutSeconds() => ClampTimeout(ChatTimeoutSeconds);
+
+    public int GetEmbeddingTimeoutSeconds() => ClampTimeout(EmbeddingTimeoutSeconds);
 
     public int GetResumeParseTimeoutSeconds() => ClampTimeout(ResumeParseTimeoutSeconds);
 

@@ -15,4 +15,5 @@ public static class PermissionTypes
     public const string ManagePersonal = nameof(ManagePersonal);
     public const string ManageCompany = nameof(ManageCompany);
     public const string PublishCompany = nameof(PublishCompany);
+    public const string Create = nameof(Create);
 }

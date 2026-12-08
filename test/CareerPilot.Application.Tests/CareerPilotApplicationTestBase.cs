@@ -10,9 +10,11 @@ using CareerPilot.Services.AiTasks;
 using CareerPilot.Services.Documents;
 using CareerPilot.Services.IndividualProfiles;
 using CareerPilot.Services.JobApplications;
+using CareerPilot.Services.JobMatches;
 using CareerPilot.Services.Jobs;
 using CareerPilot.Services.MyAccount;
 using Volo.Abp.Content;
+using Volo.Abp.Timing;
 
 namespace CareerPilot;
 
@@ -26,13 +28,17 @@ public abstract class CareerPilotApplicationTestBase : CareerPilotTestBase<Caree
     protected IJobApplicationAppService JobApplicationAppService => GetRequiredService<IJobApplicationAppService>();
     protected IMyAccountAppService MyAccountAppService => GetRequiredService<IMyAccountAppService>();
     protected IJobRequirementExtractionAppService JobRequirementExtractionAppService => GetRequiredService<IJobRequirementExtractionAppService>();
+    protected IJobMatchAppService JobMatchAppService => GetRequiredService<IJobMatchAppService>();
 
     protected AiTaskProcessor AiTaskProcessor => GetRequiredService<AiTaskProcessor>();
     protected ResumeParseProcessor ResumeParseProcessor => GetRequiredService<ResumeParseProcessor>();
+    protected JobMatchProcessor JobMatchProcessor => GetRequiredService<JobMatchProcessor>();
 
     protected FakeChatCompletionProvider ChatCompletionProvider => GetRequiredService<FakeChatCompletionProvider>();
     protected FakeResumeParsingProvider ResumeParsingProvider => GetRequiredService<FakeResumeParsingProvider>();
     protected FakeJobRequirementExtractionProvider JobRequirementExtractionProvider => GetRequiredService<FakeJobRequirementExtractionProvider>();
+    protected FakeEmbeddingProvider EmbeddingProvider => GetRequiredService<FakeEmbeddingProvider>();
+    protected TestClock Clock => (TestClock)GetRequiredService<IClock>();
 
     /// <summary>Accepts the current version of every consent, as a user who finished onboarding has.</summary>
     protected async Task AcceptAllConsentsAsync()

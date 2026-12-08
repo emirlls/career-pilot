@@ -5,6 +5,7 @@ using CareerPilot.Entities.Documents;
 using CareerPilot.Entities.IndividualProfiles;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
+using CareerPilot.Entities.Matching;
 using CareerPilot.Repositories.AiTasks;
 using CareerPilot.Repositories.Companies;
 using CareerPilot.Repositories.Consents;
@@ -12,6 +13,7 @@ using CareerPilot.Repositories.Documents;
 using CareerPilot.Repositories.IndividualProfiles;
 using CareerPilot.Repositories.JobApplications;
 using CareerPilot.Repositories.Jobs;
+using CareerPilot.Repositories.Matching;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.Modularity;
@@ -39,6 +41,8 @@ public class CareerPilotEntityFrameworkCoreModule : AbpModule
             options.AddRepository<Job, EfCoreJobRepository>();
             options.AddRepository<JobApplication, EfCoreJobApplicationRepository>();
             options.AddRepository<UserConsent, EfCoreUserConsentRepository>();
+            options.AddRepository<TextEmbedding, EfCoreTextEmbeddingRepository>();
+            options.AddRepository<JobMatch, EfCoreJobMatchRepository>();
         });
     }
 }

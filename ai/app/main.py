@@ -1,4 +1,5 @@
-"""CareerPilot local AI service: chat, resume parsing and job requirement extraction on a free, self-hosted model (Ollama).
+"""CareerPilot local AI service: chat, resume parsing, job requirement extraction and embeddings on free,
+self-hosted models (Ollama).
 
 Status codes are part of the contract with the .NET API: 503/504/502 are retried there, 413/415/422 are not.
 """
@@ -15,6 +16,9 @@ from starlette.concurrency import run_in_threadpool
 
 from app.chat_schemas import ChatRequest, ChatResponse
 from app.config import Settings, get_settings
+from app.embedding_schemas import EMBEDDING_DIMENSIONS, EmbeddingModelInfo, EmbeddingRequest, EmbeddingResponse
+from app.embedding_service import INPUT_VERSION as EMBEDDING_INPUT_VERSION
+from app.embedding_service import EmbeddingService
 from app.job_schemas import JobRequirementsRequest, JobRequirementsResponse
 from app.job_service import PROMPT_VERSION as JOB_PROMPT_VERSION
 from app.job_service import JobRequirementsService
@@ -36,13 +40,14 @@ async def lifespan(app: FastAPI):
     app.state.client = client
     app.state.resume_service = ResumeService(client, settings.max_prompt_characters)
     app.state.job_service = JobRequirementsService(client, settings.max_prompt_characters)
+    app.state.embedding_service = EmbeddingService(client)
     try:
         yield
     finally:
         await client.close()
 
 
-app = FastAPI(title="CareerPilot Local AI", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="CareerPilot Local AI", version="0.3.0", lifespan=lifespan)
 
 
 def settings_dependency(request: Request) -> Settings:
@@ -59,6 +64,10 @@ def resume_service_dependency(request: Request) -> ResumeService:
 
 def job_service_dependency(request: Request) -> JobRequirementsService:
     return request.app.state.job_service
+
+
+def embedding_service_dependency(request: Request) -> EmbeddingService:
+    return request.app.state.embedding_service
 
 
 @app.exception_handler(LocalModelError)
@@ -80,11 +89,17 @@ async def live() -> dict[str, str]:
 
 
 @app.get("/health/ready")
-async def ready(response: Response, client: Annotated[OllamaClient, Depends(client_dependency)]) -> dict[str, str]:
-    available = await client.is_model_available()
-    if not available:
+async def ready(response: Response, client: Annotated[OllamaClient, Depends(client_dependency)]) -> dict[str, object]:
+    missing = await client.missing_models()
+    if missing:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    return {"status": "ready" if available else "not_ready", "runtime": "local-ollama", "model": client.model}
+    return {
+        "status": "not_ready" if missing else "ready",
+        "runtime": "local-ollama",
+        "model": client.model,
+        "embeddingModel": client.embedding_model,
+        "missingModels": missing,
+    }
 
 
 @app.post("/v1/chat", response_model=ChatResponse)
@@ -141,3 +156,24 @@ async def extract_job_requirements(
 ) -> JobRequirementsResponse:
     requirements = await within_deadline(settings, service.extract(request))
     return JobRequirementsResponse(model=service.model, prompt_version=JOB_PROMPT_VERSION, requirements=requirements)
+
+
+@app.get("/v1/embeddings/info", response_model=EmbeddingModelInfo, response_model_by_alias=True)
+async def embedding_info(service: Annotated[EmbeddingService, Depends(embedding_service_dependency)]) -> EmbeddingModelInfo:
+    """What vectors made now are made with, without running the model: the API checks its stored vectors against it."""
+    return EmbeddingModelInfo(model=service.model, input_version=EMBEDDING_INPUT_VERSION, dimensions=EMBEDDING_DIMENSIONS)
+
+
+@app.post("/v1/embeddings", response_model=EmbeddingResponse, response_model_by_alias=True)
+async def embed(
+    request: EmbeddingRequest,
+    settings: Annotated[Settings, Depends(settings_dependency)],
+    service: Annotated[EmbeddingService, Depends(embedding_service_dependency)],
+) -> EmbeddingResponse:
+    embeddings = await within_deadline(settings, service.embed(request))
+    return EmbeddingResponse(
+        model=service.model,
+        input_version=EMBEDDING_INPUT_VERSION,
+        dimensions=EMBEDDING_DIMENSIONS,
+        embeddings=embeddings,
+    )

@@ -103,4 +103,14 @@ public static class ExceptionCodes
         public const string UserNotFound = $"{CodePrefix}001";
         public const string LastCompanyOwner = $"{CodePrefix}002";
     }
+
+    public static class JobMatch
+    {
+        private const string CodePrefix = $"{Prefix}JobMatch:";
+        public const string NotFound = $"{CodePrefix}001";
+        public const string InvalidState = $"{CodePrefix}002";
+        public const string InvalidInput = $"{CodePrefix}003";
+        public const string ResumeNotApproved = $"{CodePrefix}004";
+        public const string JobHasNoRequirements = $"{CodePrefix}005";
+    }
 }

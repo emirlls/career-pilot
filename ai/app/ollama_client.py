@@ -66,18 +66,23 @@ class OllamaClient:
     async def close(self) -> None:
         await self._http.aclose()
 
-    async def is_model_available(self) -> bool:
+    @property
+    def embedding_model(self) -> str:
+        return self._settings.embedding_model
+
+    async def missing_models(self) -> list[str]:
+        """The configured models the runtime does not have; every model when the runtime cannot be reached."""
+        wanted = [self._settings.model, self._settings.embedding_model]
         try:
             response = await self._http.get("/api/tags", timeout=5)
             response.raise_for_status()
             payload = response.json()
         except (httpx.HTTPError, ValueError):
-            return False
+            return wanted
 
         models = payload.get("models", []) if isinstance(payload, dict) else []
         names = {model.get("name") for model in models if isinstance(model, dict)}
-        wanted = self._settings.model
-        return wanted in names or (":" not in wanted and f"{wanted}:latest" in names)
+        return [name for name in wanted if name not in names and not (":" not in name and f"{name}:latest" in names)]
 
     async def chat(
         self,
@@ -103,9 +108,38 @@ class OllamaClient:
         if json_schema is not None:
             payload["format"] = json_schema
 
+        data = await self._post("/api/chat", payload)
+        message = data.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str):
+            raise LocalModelBadResponse("Local model returned an invalid response")
+
+        answer = strip_thinking(content)
+        if not answer:
+            raise LocalModelBadResponse("Local model returned an empty answer")
+        return answer
+
+    async def embed(self, inputs: list[str]) -> list[list[float]]:
+        """Embeds every input with the embedding model, in input order. Must be called inside the request deadline."""
+        payload: dict[str, Any] = {
+            "model": self._settings.embedding_model,
+            "input": inputs,
+            "truncate": True,
+            "keep_alive": self._settings.keep_alive,
+            "options": {"num_ctx": self._settings.embedding_num_ctx},
+        }
+
+        data = await self._post("/api/embed", payload)
+        embeddings = data.get("embeddings")
+        if not isinstance(embeddings, list) or not all(isinstance(vector, list) for vector in embeddings):
+            raise LocalModelBadResponse("Local model returned invalid embeddings")
+        return embeddings
+
+    async def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        # One runtime call at a time, generations and embeddings alike: on a CPU they only slow each other down.
         async with self._semaphore:
             try:
-                response = await self._http.post("/api/chat", json=payload)
+                response = await self._http.post(path, json=payload)
             except httpx.TimeoutException as exception:
                 raise LocalModelTimeout("Local model request timed out") from exception
             except httpx.HTTPError as exception:
@@ -123,13 +157,6 @@ class OllamaClient:
             data = response.json()
         except ValueError as exception:
             raise LocalModelBadResponse("Local model returned invalid JSON") from exception
-
-        message = data.get("message") if isinstance(data, dict) else None
-        content = message.get("content") if isinstance(message, dict) else None
-        if not isinstance(content, str):
+        if not isinstance(data, dict):
             raise LocalModelBadResponse("Local model returned an invalid response")
-
-        answer = strip_thinking(content)
-        if not answer:
-            raise LocalModelBadResponse("Local model returned an empty answer")
-        return answer
+        return data

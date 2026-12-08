@@ -58,6 +58,8 @@ public class CareerPilotApplicationTestModule : AbpModule
             provider.GetRequiredService<FakeResumeParsingProvider>()));
         context.Services.Replace(ServiceDescriptor.Singleton<IJobRequirementExtractionProvider>(provider =>
             provider.GetRequiredService<FakeJobRequirementExtractionProvider>()));
+        context.Services.Replace(ServiceDescriptor.Singleton<IEmbeddingProvider>(provider =>
+            provider.GetRequiredService<FakeEmbeddingProvider>()));
         context.Services.Replace(ServiceDescriptor.Transient<IUserAccountService>(provider =>
             provider.GetRequiredService<FakeUserAccountService>()));
 

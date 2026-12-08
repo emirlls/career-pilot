@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -160,8 +161,11 @@ public class CareerPilotHttpApiHostModule : AbpModule
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 
-        context.Services.Configure<AbpDbContextOptions>(options => options.UseNpgsql(
-            npgsql => npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable)));
+        context.Services.Configure<AbpDbContextOptions>(options => options.UseNpgsql(npgsql =>
+        {
+            npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable);
+            npgsql.UseVector();
+        }));
     }
 
     private static void ConfigureAuthentication(ServiceConfigurationContext context, IConfiguration configuration)

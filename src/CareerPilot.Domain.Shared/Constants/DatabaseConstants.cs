@@ -26,6 +26,16 @@ public static class DatabaseConstants
         public const string IndividualProfileSkills = "individual_profile_skills";
         public const string IndividualProfileLanguages = "individual_profile_languages";
         public const string IndividualProfileCertifications = "individual_profile_certifications";
+        public const string TextEmbeddings = "text_embeddings";
+        public const string JobMatches = "job_matches";
+    }
+
+    /// <summary>pgvector: the extension, the column type and the approximate nearest-neighbour index of embeddings.</summary>
+    public static class Vectors
+    {
+        public const string Extension = "vector";
+        public const string IndexMethod = "hnsw";
+        public const string CosineOperators = "vector_cosine_ops";
     }
 
     /// <summary>Partial index filters; written with the snake_case column names the model is mapped to.</summary>
@@ -37,5 +47,6 @@ public static class DatabaseConstants
     public static class Indexes
     {
         public const string UniqueDefaultResumeDocument = "ux_resume_documents_user_id_default";
+        public const string TextEmbeddingVector = "ix_text_embeddings_vector";
     }
 }

@@ -5,6 +5,7 @@ using CareerPilot.AiServices;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.AiTasks;
 using CareerPilot.Dtos.Documents;
+using CareerPilot.Dtos.JobMatches;
 using CareerPilot.Dtos.Jobs;
 using CareerPilot.Enums;
 using FluentValidation;
@@ -97,5 +98,18 @@ public class ValidatorTests : CareerPilotApplicationTestBase
         (await IsValidAsync(new AiTaskListInput { MaxResultCount = PagingConstants.MaxPageSize })).ShouldBeTrue();
         (await IsValidAsync(new AiTaskListInput { MaxResultCount = PagingConstants.MaxPageSize + 1 })).ShouldBeFalse();
         (await IsValidAsync(new AiTaskListInput { SkipCount = -1 })).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Job_match_inputs_reject_empty_ids_and_oversized_pages()
+    {
+        (await IsValidAsync(new JobMatchCreateDto(null))).ShouldBeTrue();
+        (await IsValidAsync(new JobMatchCreateDto(Guid.NewGuid()))).ShouldBeTrue();
+        (await IsValidAsync(new JobMatchCreateDto(Guid.Empty))).ShouldBeFalse();
+
+        (await IsValidAsync(new JobMatchListInput { JobId = Guid.NewGuid() })).ShouldBeTrue();
+        (await IsValidAsync(new JobMatchListInput { JobId = Guid.Empty })).ShouldBeFalse();
+        (await IsValidAsync(new JobMatchListInput { ResumeDocumentId = Guid.Empty })).ShouldBeFalse();
+        (await IsValidAsync(new JobMatchListInput { MaxResultCount = PagingConstants.MaxPageSize + 1 })).ShouldBeFalse();
     }
 }

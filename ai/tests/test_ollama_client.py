@@ -1,8 +1,14 @@
 import httpx
 import pytest
 
-from app.ollama_client import LocalModelBadResponse, LocalModelTimeout, LocalModelUnavailable, strip_thinking
-from tests.conftest import FakeOllama, ollama_answer
+from app.ollama_client import (
+    LocalModelBadResponse,
+    LocalModelTimeout,
+    LocalModelUnavailable,
+    OllamaClient,
+    strip_thinking,
+)
+from tests.conftest import FakeOllama, ollama_answer, ollama_embeddings
 
 
 async def test_a_chat_sends_the_cpu_friendly_options(make_client) -> None:
@@ -76,5 +82,31 @@ async def test_network_failures_are_unavailable_or_timeout(make_client) -> None:
         await make_client(FakeOllama(stall)).chat([{"role": "user", "content": "x"}], temperature=0)
 
 
-async def test_readiness_requires_the_configured_model(make_client) -> None:
-    assert await make_client(FakeOllama()).is_model_available() is True
+async def test_readiness_requires_the_configured_models(make_client) -> None:
+    assert await make_client(FakeOllama()).missing_models() == []
+
+
+async def test_readiness_names_a_model_that_was_not_pulled(settings) -> None:
+    def tags(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"models": [{"name": "qwen3:4b"}]})
+
+    client = OllamaClient(settings, transport=httpx.MockTransport(tags))
+
+    assert await client.missing_models() == ["qwen3-embedding:0.6b"]
+
+
+async def test_embeddings_use_the_embedding_model_with_a_small_context(make_client) -> None:
+    fake = FakeOllama(ollama_embeddings([0.1, 0.2]))
+
+    vectors = await make_client(fake).embed(["ASP.NET Core"])
+
+    assert vectors == [[0.1, 0.2]]
+    assert fake.requests[0]["model"] == "qwen3-embedding:0.6b"
+    assert fake.requests[0]["input"] == ["ASP.NET Core"]
+    assert fake.requests[0]["truncate"] is True
+    assert fake.requests[0]["options"] == {"num_ctx": 2048}
+
+
+async def test_an_embedding_answer_without_vectors_is_a_bad_response(make_client) -> None:
+    with pytest.raises(LocalModelBadResponse):
+        await make_client(FakeOllama(httpx.Response(200, json={"embeddings": "x"}))).embed(["a"])

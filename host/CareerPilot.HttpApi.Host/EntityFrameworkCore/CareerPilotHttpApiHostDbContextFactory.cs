@@ -20,7 +20,11 @@ public class CareerPilotHttpApiHostDbContextFactory : IDesignTimeDbContextFactor
         }
 
         var builder = new DbContextOptionsBuilder<CareerPilotHttpApiHostDbContext>()
-            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable));
+            .UseNpgsql(connectionString, npgsql =>
+            {
+                npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable);
+                npgsql.UseVector();
+            });
 
         return new CareerPilotHttpApiHostDbContext(builder.Options);
     }

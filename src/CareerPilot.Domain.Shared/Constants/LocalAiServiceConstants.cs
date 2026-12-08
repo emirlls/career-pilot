@@ -8,6 +8,8 @@ public static class LocalAiServiceConstants
     public const string ChatPath = "v1/chat";
     public const string ResumeParsePath = "v1/resumes/parse";
     public const string JobRequirementsPath = "v1/jobs/requirements";
+    public const string EmbeddingsPath = "v1/embeddings";
+    public const string EmbeddingInfoPath = "v1/embeddings/info";
     public const string ReadinessPath = "health/ready";
     public const string MultipartFileField = "file";
 
@@ -17,6 +19,9 @@ public static class LocalAiServiceConstants
     /// </summary>
     public const int DefaultChatTimeoutSeconds = 900;
     public const int DefaultResumeParseTimeoutSeconds = 960;
+
+    /// <summary>Embeddings wait behind a running generation (one runtime call at a time), so they get the chat budget.</summary>
+    public const int DefaultEmbeddingTimeoutSeconds = 900;
     public const int ReadinessTimeoutSeconds = 5;
     public const int MinTimeoutSeconds = 10;
     public const int MaxTimeoutSeconds = 3_600;

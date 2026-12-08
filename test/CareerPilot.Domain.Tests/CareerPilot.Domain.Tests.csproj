@@ -18,4 +18,8 @@
     <ProjectReference Include="..\CareerPilot.TestBase\CareerPilot.TestBase.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Matching\Data\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

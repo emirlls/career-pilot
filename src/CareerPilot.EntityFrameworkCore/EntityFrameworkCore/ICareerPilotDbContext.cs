@@ -5,6 +5,7 @@ using CareerPilot.Entities.Documents;
 using CareerPilot.Entities.IndividualProfiles;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
+using CareerPilot.Entities.Matching;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
@@ -27,4 +28,6 @@ public interface ICareerPilotDbContext : IEfCoreDbContext
     DbSet<Job> Jobs { get; }
     DbSet<JobApplication> JobApplications { get; }
     DbSet<UserConsent> UserConsents { get; }
+    DbSet<TextEmbedding> TextEmbeddings { get; }
+    DbSet<JobMatch> JobMatches { get; }
 }
