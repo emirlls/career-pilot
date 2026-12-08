@@ -40,7 +40,7 @@ public class AccountClosureTests : CareerPilotApplicationTestBase
 
         var summary = await MyAccountAppService.DeletePersonalDataAsync(new PersonalDataDeletionRequestDto(MyAccountConstants.DeletionConfirmation));
 
-        summary.ShouldBe(new PersonalDataDeletionDto(1, 0, true, 1, 1, 1, 2));
+        summary.ShouldBe(new PersonalDataDeletionDto(1, 0, true, 1, 1, 0, 0, 1, 2));
         UserAccountService.Deactivated[TestUsers.Ayse.Id].ShouldBeTrue();
         BlobProvider.Count.ShouldBe(0);
         (await Should.ThrowAsync<BusinessException>(IndividualProfileAppService.GetMineAsync()))

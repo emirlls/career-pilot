@@ -4,10 +4,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using CareerPilot.AiServices;
 using CareerPilot.AiServices.Models;
+using CareerPilot.Assistant;
 using CareerPilot.Constants;
 using CareerPilot.Entities.AiTasks;
 using CareerPilot.Enums;
 using CareerPilot.Extensions;
+using CareerPilot.Interviews;
 using CareerPilot.Repositories.AiTasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -28,6 +30,9 @@ public class AiTaskProcessor : ITransientDependency
     private readonly IAiTaskRepository _iAiTaskRepository;
     private readonly IChatCompletionProvider _iChatCompletionProvider;
     private readonly IJobRequirementExtractionProvider _iJobRequirementExtractionProvider;
+    private readonly IInterviewCoachProvider _iInterviewCoachProvider;
+    private readonly CareerAssistantResponder _careerAssistantResponder;
+    private readonly InterviewPracticeResultApplier _interviewPracticeResultApplier;
     private readonly IDataFilter _iDataFilter;
     private readonly IUnitOfWorkManager _iUnitOfWorkManager;
     private readonly IClock _iClock;
@@ -38,6 +43,9 @@ public class AiTaskProcessor : ITransientDependency
         IAiTaskRepository aiTaskRepository,
         IChatCompletionProvider chatCompletionProvider,
         IJobRequirementExtractionProvider jobRequirementExtractionProvider,
+        IInterviewCoachProvider interviewCoachProvider,
+        CareerAssistantResponder careerAssistantResponder,
+        InterviewPracticeResultApplier interviewPracticeResultApplier,
         IDataFilter dataFilter,
         IUnitOfWorkManager unitOfWorkManager,
         IClock clock
@@ -46,6 +54,9 @@ public class AiTaskProcessor : ITransientDependency
         _iAiTaskRepository = aiTaskRepository;
         _iChatCompletionProvider = chatCompletionProvider;
         _iJobRequirementExtractionProvider = jobRequirementExtractionProvider;
+        _iInterviewCoachProvider = interviewCoachProvider;
+        _careerAssistantResponder = careerAssistantResponder;
+        _interviewPracticeResultApplier = interviewPracticeResultApplier;
         _iDataFilter = dataFilter;
         _iUnitOfWorkManager = unitOfWorkManager;
         _iClock = clock;
@@ -61,6 +72,12 @@ public class AiTaskProcessor : ITransientDependency
         }
 
         var result = await CompleteAsync(aiTask, cancellationToken);
+        if (result.Succeeded && result.Content!.Length > AiTaskConstants.ResultMaxLength)
+        {
+            // Escaped JSON can outgrow the stored result: keep the task consistent instead of failing to save it.
+            result = ChatCompletionResult.Failed(LocalAiResponseClassifier.InvalidResponse);
+        }
+
         if (result.Succeeded)
         {
             aiTask.Complete(result.Content!, result.ModelName!, _iClock.Now);
@@ -106,6 +123,9 @@ public class AiTaskProcessor : ITransientDependency
             {
                 AiTaskKind.Chat => await CompleteChatAsync(aiTask, cancellationToken),
                 AiTaskKind.JobRequirements => await ExtractJobRequirementsAsync(aiTask, cancellationToken),
+                AiTaskKind.CareerAssistant => await AnswerCareerQuestionAsync(aiTask, cancellationToken),
+                AiTaskKind.InterviewQuestions => await GenerateInterviewQuestionsAsync(aiTask, cancellationToken),
+                AiTaskKind.InterviewFeedback => await GiveInterviewFeedbackAsync(aiTask, cancellationToken),
                 _ => InvalidInput()
             };
         }
@@ -141,6 +161,45 @@ public class AiTaskProcessor : ITransientDependency
             : ChatCompletionResult.Failed(result.Failure!);
     }
 
+    private async Task<ChatCompletionResult> AnswerCareerQuestionAsync(AiTask aiTask, CancellationToken cancellationToken)
+    {
+        var input = Deserialize<CareerAssistantTaskInput>(aiTask.InputJson);
+        if (string.IsNullOrWhiteSpace(input?.Question))
+        {
+            return InvalidInput();
+        }
+
+        return await _careerAssistantResponder.AnswerAsync(aiTask, input, cancellationToken);
+    }
+
+    private async Task<ChatCompletionResult> GenerateInterviewQuestionsAsync(AiTask aiTask, CancellationToken cancellationToken)
+    {
+        var request = Deserialize<InterviewQuestionsRequest>(aiTask.InputJson);
+        if (string.IsNullOrWhiteSpace(request?.TargetRole) || string.IsNullOrWhiteSpace(request.Language))
+        {
+            return InvalidInput();
+        }
+
+        var result = await _iInterviewCoachProvider.GenerateQuestionsAsync(request, cancellationToken);
+        return result.Succeeded
+            ? ChatCompletionResult.Success(result.ModelName!, JsonSerializer.Serialize(result.Questions, JsonSerializerOptionsProvider.Web))
+            : ChatCompletionResult.Failed(result.Failure!);
+    }
+
+    private async Task<ChatCompletionResult> GiveInterviewFeedbackAsync(AiTask aiTask, CancellationToken cancellationToken)
+    {
+        var request = Deserialize<InterviewFeedbackRequest>(aiTask.InputJson);
+        if (string.IsNullOrWhiteSpace(request?.Question) || string.IsNullOrWhiteSpace(request.Answer) || string.IsNullOrWhiteSpace(request.TargetRole))
+        {
+            return InvalidInput();
+        }
+
+        var result = await _iInterviewCoachProvider.GiveFeedbackAsync(request, cancellationToken);
+        return result.Succeeded
+            ? ChatCompletionResult.Success(result.ModelName!, JsonSerializer.Serialize(result.Feedback, JsonSerializerOptionsProvider.Web))
+            : ChatCompletionResult.Failed(result.Failure!);
+    }
+
     private static T? Deserialize<T>(string json) where T : class
     {
         try
@@ -164,6 +223,7 @@ public class AiTaskProcessor : ITransientDependency
         {
             using var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
             await _iAiTaskRepository.UpdateAsync(aiTask, autoSave: true, cancellationToken);
+            await _interviewPracticeResultApplier.ApplyAsync(aiTask, cancellationToken);
             await unitOfWork.CompleteAsync(cancellationToken);
         }
     }

@@ -6,6 +6,12 @@ public enum EmbeddingSourceType
     /// <summary>A passage of a resume (experience, education, certification ...); source id is the resume document.</summary>
     Resume = 0,
 
-    /// <summary>A requirement of a job; source id is the job.</summary>
-    Job = 1
+    /// <summary>A requirement of a job, embedded as a query; source id is the job.</summary>
+    Job = 1,
+
+    /// <summary>A passage of a saved job posting, embedded as a document for the career assistant; source id is the job.</summary>
+    JobPosting = 2,
+
+    /// <summary>A passage of the user's career note; source id is the note.</summary>
+    CareerNote = 3
 }

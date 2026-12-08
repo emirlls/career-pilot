@@ -9,6 +9,8 @@ using CareerPilot.Entities.Jobs;
 using CareerPilot.Managers.Matching;
 using CareerPilot.Permissions.Jobs;
 using CareerPilot.Profiles.Jobs;
+using CareerPilot.Repositories.CareerNotes;
+using CareerPilot.Repositories.Interviews;
 using CareerPilot.Repositories.Jobs;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
@@ -27,12 +29,22 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     private readonly IJobRepository _iJobRepository;
     private readonly JobMapper _jobMapper;
     private readonly JobMatchManager _jobMatchManager;
+    private readonly ICareerNoteRepository _iCareerNoteRepository;
+    private readonly IInterviewPracticeRepository _iInterviewPracticeRepository;
 
-    public JobAppService(IJobRepository jobRepository, JobMapper jobMapper, JobMatchManager jobMatchManager)
+    public JobAppService(
+        IJobRepository jobRepository,
+        JobMapper jobMapper,
+        JobMatchManager jobMatchManager,
+        ICareerNoteRepository careerNoteRepository,
+        IInterviewPracticeRepository interviewPracticeRepository
+    )
     {
         _iJobRepository = jobRepository;
         _jobMapper = jobMapper;
         _jobMatchManager = jobMatchManager;
+        _iCareerNoteRepository = careerNoteRepository;
+        _iInterviewPracticeRepository = interviewPracticeRepository;
     }
 
     [Authorize(JobPermissions.Default)]
@@ -74,6 +86,10 @@ public class JobAppService : CareerPilotAppService, IJobAppService
 
         // The job is soft deleted, but its matches quote the user's resume and go for good, with its vectors.
         await _jobMatchManager.DeleteForJobAsync(job.Id, cancellationToken);
+
+        // Notes and interview practices are the user's own work: they stay, without the link to the job.
+        await _iCareerNoteRepository.DetachJobAsync(job.Id, cancellationToken);
+        await _iInterviewPracticeRepository.DetachJobAsync(job.Id, cancellationToken);
         await _iJobRepository.DeleteAsync(job, autoSave: true, cancellationToken);
     }
 

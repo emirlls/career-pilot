@@ -1,16 +1,20 @@
 using CareerPilot.Entities.AiTasks;
+using CareerPilot.Entities.CareerNotes;
 using CareerPilot.Entities.Companies;
 using CareerPilot.Entities.Consents;
 using CareerPilot.Entities.Documents;
 using CareerPilot.Entities.IndividualProfiles;
+using CareerPilot.Entities.Interviews;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
 using CareerPilot.Entities.Matching;
 using CareerPilot.Repositories.AiTasks;
+using CareerPilot.Repositories.CareerNotes;
 using CareerPilot.Repositories.Companies;
 using CareerPilot.Repositories.Consents;
 using CareerPilot.Repositories.Documents;
 using CareerPilot.Repositories.IndividualProfiles;
+using CareerPilot.Repositories.Interviews;
 using CareerPilot.Repositories.JobApplications;
 using CareerPilot.Repositories.Jobs;
 using CareerPilot.Repositories.Matching;
@@ -43,6 +47,8 @@ public class CareerPilotEntityFrameworkCoreModule : AbpModule
             options.AddRepository<UserConsent, EfCoreUserConsentRepository>();
             options.AddRepository<TextEmbedding, EfCoreTextEmbeddingRepository>();
             options.AddRepository<JobMatch, EfCoreJobMatchRepository>();
+            options.AddRepository<CareerNote, EfCoreCareerNoteRepository>();
+            options.AddRepository<InterviewPractice, EfCoreInterviewPracticeRepository>();
         });
     }
 }

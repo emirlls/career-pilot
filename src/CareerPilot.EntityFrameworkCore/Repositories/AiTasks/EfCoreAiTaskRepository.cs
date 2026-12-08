@@ -45,6 +45,13 @@ public class EfCoreAiTaskRepository : EfCoreRepository<ICareerPilotDbContext, Ai
         return await (await GetQueryableAsync()).LongCountAsync(t => t.UserId == userId, GetCancellationToken(cancellationToken));
     }
 
+    public async Task<int> GetOwnedUnfinishedCountAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync()).CountAsync(
+            t => t.UserId == userId && (t.Status == AiTaskStatus.Pending || t.Status == AiTaskStatus.Processing),
+            GetCancellationToken(cancellationToken));
+    }
+
     public async Task<AiTask?> FindNextDueAsync(DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default)
     {
         return await (await GetQueryableAsync())

@@ -15,6 +15,9 @@ public interface IAiTaskRepository : IRepository<AiTask, Guid>
 
     Task<long> GetOwnedCountAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Tasks of the user still waiting for or running on the model.</summary>
+    Task<int> GetOwnedUnfinishedCountAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Returns the oldest task that is due (pending and past its next attempt time) or stuck in processing.</summary>
     Task<AiTask?> FindNextDueAsync(DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default);
 

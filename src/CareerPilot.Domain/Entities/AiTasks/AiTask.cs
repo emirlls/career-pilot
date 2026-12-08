@@ -30,6 +30,8 @@ public class AiTask : CreationAuditedAggregateRoot<Guid>, IMultiTenant
     public DateTime? StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
 
+    public bool IsLastAttempt => AttemptCount >= AiTaskConstants.MaxAttemptCount;
+
     protected AiTask()
     {
     }
@@ -84,7 +86,7 @@ public class AiTask : CreationAuditedAggregateRoot<Guid>, IMultiTenant
     public void RetryOrFail(string failureCode, DateTime now)
     {
         EnsureProcessing();
-        if (AttemptCount >= AiTaskConstants.MaxAttemptCount)
+        if (IsLastAttempt)
         {
             Fail(failureCode, now);
             return;

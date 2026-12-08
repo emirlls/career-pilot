@@ -1,4 +1,5 @@
 using System;
+using CareerPilot.Dtos.CareerAssistant;
 using CareerPilot.Dtos.Jobs;
 using CareerPilot.Enums;
 
@@ -14,6 +15,7 @@ public record AiTaskDto(
     AiTaskStatus Status,
     string? Result,
     JobRequirementsDto? JobRequirements,
+    CareerAssistantAnswerDto? AssistantAnswer,
     string? ModelName,
     string? FailureCode,
     int AttemptCount,

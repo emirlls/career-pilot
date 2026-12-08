@@ -32,6 +32,7 @@ public class JobMatchManager : DomainService
     {
         await _iJobMatchRepository.DeleteByJobAsync(jobId, cancellationToken);
         await _iTextEmbeddingRepository.DeleteBySourceAsync(EmbeddingSourceType.Job, jobId, cancellationToken);
+        await _iTextEmbeddingRepository.DeleteBySourceAsync(EmbeddingSourceType.JobPosting, jobId, cancellationToken);
     }
 
     /// <returns>The number of matches removed.</returns>

@@ -6,12 +6,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.assistant_service import AssistantService
 from app.embedding_service import EmbeddingService
+from app.interview_service import InterviewService
 from app.job_service import JobRequirementsService
 from app.main import (
     app,
+    assistant_service_dependency,
     client_dependency,
     embedding_service_dependency,
+    interview_service_dependency,
     job_service_dependency,
     resume_service_dependency,
     settings_dependency,
@@ -42,6 +46,8 @@ def api(settings: Settings, make_client):
         app.dependency_overrides[resume_service_dependency] = lambda: ResumeService(client, 12_000)
         app.dependency_overrides[job_service_dependency] = lambda: JobRequirementsService(client, 12_000)
         app.dependency_overrides[embedding_service_dependency] = lambda: EmbeddingService(client)
+        app.dependency_overrides[assistant_service_dependency] = lambda: AssistantService(client, 12_000)
+        app.dependency_overrides[interview_service_dependency] = lambda: InterviewService(client, 12_000)
         return TestClient(app)
 
     yield factory
@@ -169,4 +175,76 @@ def test_embedding_info_names_the_model_without_calling_it(api) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"model": "qwen3-embedding:0.6b", "inputVersion": "requirement-query-v1", "dimensions": 1024}
+    assert fake.requests == []
+
+
+def test_a_question_embedding_carries_the_question_instruction(api) -> None:
+    fake = FakeOllama(ollama_embeddings(unit_vector(1)))
+
+    response = api(fake).post("/v1/embeddings", json={"inputType": "question", "inputs": ["Hangi işlere başvurdum?"]})
+
+    assert response.status_code == 200
+    assert "career question" in fake.requests[0]["input"][0]
+    assert fake.requests[0]["input"][0].endswith("Query:Hangi işlere başvurdum?")
+
+
+def test_an_assistant_answer_is_returned_with_grounded_citations(api) -> None:
+    answer = json.dumps({"answer": "C# deneyiminiz var [S1].", "citations": ["S1", "S9"]})
+    fake = FakeOllama(ollama_answer(answer))
+
+    response = api(fake).post(
+        "/v1/assistant/answer",
+        json={
+            "question": "Hangi dilleri biliyorum?",
+            "history": [{"role": "user", "content": "Merhaba"}, {"role": "assistant", "content": "Merhaba!"}],
+            "sources": [{"id": "S1", "title": "CV — Acme", "text": "C# ile API geliştirdim."}],
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["promptVersion"] == "career-assistant-v1"
+    assert body["citations"] == ["S1"]
+    assert body["grounded"] is True
+    assert [message["role"] for message in fake.requests[0]["messages"]] == ["system", "user", "assistant", "user"]
+
+
+def test_an_assistant_request_with_invalid_sources_is_rejected_without_calling_the_model(api) -> None:
+    fake = FakeOllama()
+    source = {"id": "S1", "title": "CV", "text": "x"}
+
+    duplicate = api(fake).post("/v1/assistant/answer", json={"question": "Soru", "sources": [source, source]})
+    bad_id = api(fake).post("/v1/assistant/answer", json={"question": "Soru", "sources": [{**source, "id": "X1"}]})
+
+    assert duplicate.status_code == 422
+    assert bad_id.status_code == 422
+    assert fake.requests == []
+
+
+def test_interview_questions_and_feedback_use_the_camel_case_contract(api) -> None:
+    questions = json.dumps({"questions": [{"text": "Kendinizi tanıtın.", "category": "behavioral"}]})
+    feedback = json.dumps({"summary": "Net bir yanıt.", "strengths": ["Somut örnek"], "improvements": ["Sonucu ölçün"]})
+    client = api(FakeOllama(ollama_answer(questions), ollama_answer(feedback)))
+
+    question_response = client.post(
+        "/v1/interviews/questions", json={"targetRole": "Backend Developer", "questionCount": 3, "language": "tr"}
+    )
+    feedback_response = client.post(
+        "/v1/interviews/feedback",
+        json={"targetRole": "Backend Developer", "question": "Kendinizi tanıtın.", "answer": "Beş yıldır C# yazıyorum."},
+    )
+
+    assert question_response.status_code == 200
+    assert question_response.json()["promptVersion"] == "interview-questions-v1"
+    assert question_response.json()["questions"][0]["category"] == "behavioral"
+    assert feedback_response.status_code == 200
+    assert feedback_response.json()["feedback"]["improvements"] == ["Sonucu ölçün"]
+
+
+def test_an_out_of_range_question_count_is_rejected(api) -> None:
+    fake = FakeOllama()
+
+    response = api(fake).post("/v1/interviews/questions", json={"targetRole": "Dev", "questionCount": 50})
+
+    assert response.status_code == 422
     assert fake.requests == []

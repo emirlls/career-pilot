@@ -7,8 +7,12 @@ using CareerPilot.Dtos.Documents;
 using CareerPilot.Dtos.MyAccount;
 using CareerPilot.Processors;
 using CareerPilot.Services.AiTasks;
+using CareerPilot.Services.CareerAssistant;
+using CareerPilot.Services.CareerNotes;
+using CareerPilot.Services.Dashboard;
 using CareerPilot.Services.Documents;
 using CareerPilot.Services.IndividualProfiles;
+using CareerPilot.Services.InterviewPractices;
 using CareerPilot.Services.JobApplications;
 using CareerPilot.Services.JobMatches;
 using CareerPilot.Services.Jobs;
@@ -29,6 +33,10 @@ public abstract class CareerPilotApplicationTestBase : CareerPilotTestBase<Caree
     protected IMyAccountAppService MyAccountAppService => GetRequiredService<IMyAccountAppService>();
     protected IJobRequirementExtractionAppService JobRequirementExtractionAppService => GetRequiredService<IJobRequirementExtractionAppService>();
     protected IJobMatchAppService JobMatchAppService => GetRequiredService<IJobMatchAppService>();
+    protected ICareerNoteAppService CareerNoteAppService => GetRequiredService<ICareerNoteAppService>();
+    protected ICareerAssistantAppService CareerAssistantAppService => GetRequiredService<ICareerAssistantAppService>();
+    protected IInterviewPracticeAppService InterviewPracticeAppService => GetRequiredService<IInterviewPracticeAppService>();
+    protected IIndividualDashboardAppService IndividualDashboardAppService => GetRequiredService<IIndividualDashboardAppService>();
 
     protected AiTaskProcessor AiTaskProcessor => GetRequiredService<AiTaskProcessor>();
     protected ResumeParseProcessor ResumeParseProcessor => GetRequiredService<ResumeParseProcessor>();
@@ -38,6 +46,8 @@ public abstract class CareerPilotApplicationTestBase : CareerPilotTestBase<Caree
     protected FakeResumeParsingProvider ResumeParsingProvider => GetRequiredService<FakeResumeParsingProvider>();
     protected FakeJobRequirementExtractionProvider JobRequirementExtractionProvider => GetRequiredService<FakeJobRequirementExtractionProvider>();
     protected FakeEmbeddingProvider EmbeddingProvider => GetRequiredService<FakeEmbeddingProvider>();
+    protected FakeCareerAssistantProvider CareerAssistantProvider => GetRequiredService<FakeCareerAssistantProvider>();
+    protected FakeInterviewCoachProvider InterviewCoachProvider => GetRequiredService<FakeInterviewCoachProvider>();
     protected TestClock Clock => (TestClock)GetRequiredService<IClock>();
 
     /// <summary>Accepts the current version of every consent, as a user who finished onboarding has.</summary>
@@ -47,6 +57,16 @@ public abstract class CareerPilotApplicationTestBase : CareerPilotTestBase<Caree
         {
             await MyAccountAppService.AcceptConsentAsync(new ConsentAcceptDto(type, version));
         }
+    }
+
+    /// <summary>Uploads the fake resume, parses and approves it.</summary>
+    protected async Task<ResumeDocumentDto> UploadApprovedResumeAsync()
+    {
+        var document = await UploadResumeAsync();
+        var parse = await ResumeParseAppService.CreateAsync(document.Id);
+        await ResumeParseProcessor.ProcessNextAsync();
+        await ResumeParseAppService.ApproveAsync(parse.Id, new ResumeParseApproveDto());
+        return document;
     }
 
     protected async Task<ResumeDocumentDto> UploadResumeAsync(string fileName = "cv.pdf", byte[]? content = null)

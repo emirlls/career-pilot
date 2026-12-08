@@ -10,6 +10,9 @@ public static class LocalAiServiceConstants
     public const string JobRequirementsPath = "v1/jobs/requirements";
     public const string EmbeddingsPath = "v1/embeddings";
     public const string EmbeddingInfoPath = "v1/embeddings/info";
+    public const string AssistantAnswerPath = "v1/assistant/answer";
+    public const string InterviewQuestionsPath = "v1/interviews/questions";
+    public const string InterviewFeedbackPath = "v1/interviews/feedback";
     public const string ReadinessPath = "health/ready";
     public const string MultipartFileField = "file";
 

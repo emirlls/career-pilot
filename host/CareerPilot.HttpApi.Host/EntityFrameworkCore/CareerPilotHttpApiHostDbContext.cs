@@ -1,8 +1,10 @@
 using CareerPilot.Entities.AiTasks;
+using CareerPilot.Entities.CareerNotes;
 using CareerPilot.Entities.Companies;
 using CareerPilot.Entities.Consents;
 using CareerPilot.Entities.Documents;
 using CareerPilot.Entities.IndividualProfiles;
+using CareerPilot.Entities.Interviews;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
 using CareerPilot.Entities.Matching;
@@ -60,6 +62,8 @@ public class CareerPilotHttpApiHostDbContext :
     public DbSet<UserConsent> UserConsents { get; set; } = default!;
     public DbSet<TextEmbedding> TextEmbeddings { get; set; } = default!;
     public DbSet<JobMatch> JobMatches { get; set; } = default!;
+    public DbSet<CareerNote> CareerNotes { get; set; } = default!;
+    public DbSet<InterviewPractice> InterviewPractices { get; set; } = default!;
 
     // Identity
     public DbSet<IdentityUser> Users { get; set; } = default!;
