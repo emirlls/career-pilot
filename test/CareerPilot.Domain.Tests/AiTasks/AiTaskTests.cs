@@ -13,7 +13,7 @@ public class AiTaskTests
     private static readonly DateTime Now = new(2026, 12, 7, 10, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime StaleBefore = Now.AddMinutes(-AiTaskConstants.StaleProcessingMinutes);
 
-    private static AiTask NewTask() => new(Guid.NewGuid(), Guid.NewGuid(), null, "{\"messages\":[]}", Now);
+    private static AiTask NewTask() => new(Guid.NewGuid(), Guid.NewGuid(), null, AiTaskKind.Chat, "{\"messages\":[]}", Now);
 
     [Fact]
     public void A_started_task_completes_with_the_answer()

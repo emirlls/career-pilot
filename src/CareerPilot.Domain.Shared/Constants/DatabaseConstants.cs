@@ -20,5 +20,22 @@ public static class DatabaseConstants
         public const string Jobs = "jobs";
         public const string JobApplications = "job_applications";
         public const string JobApplicationStageHistories = "job_application_stage_histories";
+        public const string UserConsents = "user_consents";
+        public const string IndividualProfileExperiences = "individual_profile_experiences";
+        public const string IndividualProfileEducations = "individual_profile_educations";
+        public const string IndividualProfileSkills = "individual_profile_skills";
+        public const string IndividualProfileLanguages = "individual_profile_languages";
+        public const string IndividualProfileCertifications = "individual_profile_certifications";
+    }
+
+    /// <summary>Partial index filters; written with the snake_case column names the model is mapped to.</summary>
+    public static class Filters
+    {
+        public const string DefaultResumeDocument = "is_default = TRUE";
+    }
+
+    public static class Indexes
+    {
+        public const string UniqueDefaultResumeDocument = "ux_resume_documents_user_id_default";
     }
 }

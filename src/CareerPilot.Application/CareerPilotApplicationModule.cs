@@ -49,6 +49,11 @@ public class CareerPilotApplicationModule : AbpModule
             client.BaseAddress = baseAddress;
             client.Timeout = TimeSpan.FromSeconds(aiOptions.GetResumeParseTimeoutSeconds());
         });
+        context.Services.AddHttpClient<IJobRequirementExtractionProvider, LocalAiJobRequirementExtractionProvider>(client =>
+        {
+            client.BaseAddress = baseAddress;
+            client.Timeout = TimeSpan.FromSeconds(aiOptions.GetChatTimeoutSeconds());
+        });
     }
 
     public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)

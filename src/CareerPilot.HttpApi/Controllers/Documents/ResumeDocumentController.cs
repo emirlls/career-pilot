@@ -54,6 +54,12 @@ public class ResumeDocumentController : CareerPilotController, IResumeDocumentAp
     public async Task<IRemoteStreamContent> GetFileAsync(Guid id, CancellationToken cancellationToken = default)
         => await _iResumeDocumentAppService.GetFileAsync(id, cancellationToken);
 
+    /// <summary>Makes the resume the default one; the first upload is the default until another is chosen.</summary>
+    [HttpPost("resume-documents/{id:guid}/default")]
+    [Authorize(ResumeDocumentPermissions.Upload)]
+    public async Task<ResumeDocumentDto> SetDefaultAsync(Guid id, CancellationToken cancellationToken = default)
+        => await _iResumeDocumentAppService.SetDefaultAsync(id, cancellationToken);
+
     /// <summary>Deletes the resume together with its parses and stored files.</summary>
     [HttpDelete("resume-documents/{id:guid}")]
     [Authorize(ResumeDocumentPermissions.Delete)]

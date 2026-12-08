@@ -6,7 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.main import app, client_dependency, resume_service_dependency, settings_dependency
+from app.job_service import JobRequirementsService
+from app.main import app, client_dependency, job_service_dependency, resume_service_dependency, settings_dependency
 from app.resume_service import ResumeService
 from tests.conftest import FakeOllama, ollama_answer
 from tests.test_resume_service import model_output
@@ -31,6 +32,7 @@ def api(settings: Settings, make_client):
         app.dependency_overrides[settings_dependency] = lambda: settings
         app.dependency_overrides[client_dependency] = lambda: client
         app.dependency_overrides[resume_service_dependency] = lambda: ResumeService(client, 12_000)
+        app.dependency_overrides[job_service_dependency] = lambda: JobRequirementsService(client, 12_000)
         return TestClient(app)
 
     yield factory
@@ -93,3 +95,29 @@ def test_runtime_errors_keep_their_retryable_status(api) -> None:
 
     assert response.status_code == 503
     assert json.loads(response.content)["detail"]
+
+
+def test_job_requirements_are_returned_in_the_camel_case_contract(api) -> None:
+    answer = json.dumps({"requiredSkills": ["C#"], "workMode": "remote", "minimumExperienceYears": 3})
+    client = api(FakeOllama(ollama_answer(answer)))
+
+    response = client.post(
+        "/v1/jobs/requirements",
+        json={"title": ".NET Developer", "description": "En az 3 yıl C# deneyimi. Tamamen uzaktan."},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["promptVersion"] == "job-requirements-v1"
+    assert body["requirements"]["requiredSkills"] == ["C#"]
+    assert body["requirements"]["minimumExperienceYears"] == 3
+    assert body["requirements"]["workMode"] == "remote"
+
+
+def test_a_blank_job_description_is_rejected_without_calling_the_model(api) -> None:
+    fake = FakeOllama()
+    response = api(fake).post("/v1/jobs/requirements", json={"title": "Dev", "description": "   "})
+
+    assert response.status_code == 422
+    assert fake.requests == []
+

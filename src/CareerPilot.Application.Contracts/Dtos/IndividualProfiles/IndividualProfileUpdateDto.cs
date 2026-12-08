@@ -6,6 +6,5 @@ public record IndividualProfileUpdateDto(
     string? Headline,
     string? Location,
     string? Summary,
-    string? CareerGoal,
-    string? WorkPreference
+    string? CareerGoal
 );

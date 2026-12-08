@@ -22,6 +22,9 @@ public class ResumeDocument : CreationAuditedAggregateRoot<Guid>, IMultiTenant
     public DateTime UploadedAt { get; private set; }
     public int CurrentParseVersion { get; private set; }
 
+    /// <summary>The resume used when the user does not pick one (matching, applications); at most one per user.</summary>
+    public bool IsDefault { get; private set; }
+
     protected ResumeDocument()
     {
     }
@@ -55,6 +58,16 @@ public class ResumeDocument : CreationAuditedAggregateRoot<Guid>, IMultiTenant
 
         SizeInBytes = sizeInBytes;
         UploadedAt = uploadedAt;
+    }
+
+    internal void MarkAsDefault()
+    {
+        IsDefault = true;
+    }
+
+    internal void ClearDefault()
+    {
+        IsDefault = false;
     }
 
     public int StartNextParseVersion()

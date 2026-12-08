@@ -15,6 +15,11 @@ public class AiTask : CreationAuditedAggregateRoot<Guid>, IMultiTenant
 {
     public Guid? TenantId { get; private set; }
     public Guid UserId { get; private set; }
+    public AiTaskKind Kind { get; private set; }
+
+    /// <summary>The job a <see cref="AiTaskKind.JobRequirements"/> task reads; kept only as a reference.</summary>
+    public Guid? JobId { get; private set; }
+
     public AiTaskStatus Status { get; private set; }
     public string InputJson { get; private set; } = default!;
     public string? Result { get; private set; }
@@ -29,10 +34,18 @@ public class AiTask : CreationAuditedAggregateRoot<Guid>, IMultiTenant
     {
     }
 
-    public AiTask(Guid id, Guid userId, Guid? tenantId, string inputJson, DateTime now) : base(id)
+    public AiTask(Guid id, Guid userId, Guid? tenantId, AiTaskKind kind, string inputJson, DateTime now, Guid? jobId = null)
+        : base(id)
     {
+        if (!Enum.IsDefined(kind) || (kind == AiTaskKind.JobRequirements) != jobId.HasValue)
+        {
+            throw new BusinessException(ExceptionCodes.AiTask.InvalidInput);
+        }
+
         UserId = Check.NotDefaultOrNull<Guid>(userId, nameof(userId));
         TenantId = tenantId;
+        Kind = kind;
+        JobId = jobId;
         InputJson = Check.NotNullOrWhiteSpace(inputJson, nameof(inputJson), AiTaskConstants.InputJsonMaxLength);
         Status = AiTaskStatus.Pending;
         NextAttemptAt = now;

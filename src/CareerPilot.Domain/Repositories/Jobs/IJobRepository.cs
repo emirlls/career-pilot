@@ -21,4 +21,7 @@ public interface IJobRepository : IRepository<Job, Guid>
     Task<List<Job>> GetCompanyListAsync(int skipCount, int maxResultCount, CancellationToken cancellationToken = default);
 
     Task<long> GetCompanyCountAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Every personal job of the user; the caller decides which data filters apply.</summary>
+    Task<List<Job>> GetAllPersonalAsync(Guid ownerUserId, CancellationToken cancellationToken = default);
 }

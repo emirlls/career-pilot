@@ -8,5 +8,5 @@ namespace CareerPilot.Repositories.IndividualProfiles;
 
 public interface IIndividualProfileRepository : IRepository<IndividualProfile, Guid>
 {
-    Task<IndividualProfile?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IndividualProfile?> FindByUserIdAsync(Guid userId, bool includeDetails = false, CancellationToken cancellationToken = default);
 }

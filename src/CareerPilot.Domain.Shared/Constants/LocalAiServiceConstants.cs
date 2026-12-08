@@ -7,6 +7,7 @@ public static class LocalAiServiceConstants
 
     public const string ChatPath = "v1/chat";
     public const string ResumeParsePath = "v1/resumes/parse";
+    public const string JobRequirementsPath = "v1/jobs/requirements";
     public const string ReadinessPath = "health/ready";
     public const string MultipartFileField = "file";
 

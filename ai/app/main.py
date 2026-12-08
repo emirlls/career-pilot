@@ -1,4 +1,4 @@
-"""CareerPilot local AI service: chat and resume parsing on a free, self-hosted model (Ollama).
+"""CareerPilot local AI service: chat, resume parsing and job requirement extraction on a free, self-hosted model (Ollama).
 
 Status codes are part of the contract with the .NET API: 503/504/502 are retried there, 413/415/422 are not.
 """
@@ -15,6 +15,9 @@ from starlette.concurrency import run_in_threadpool
 
 from app.chat_schemas import ChatRequest, ChatResponse
 from app.config import Settings, get_settings
+from app.job_schemas import JobRequirementsRequest, JobRequirementsResponse
+from app.job_service import PROMPT_VERSION as JOB_PROMPT_VERSION
+from app.job_service import JobRequirementsService
 from app.ollama_client import LocalModelError, LocalModelTimeout, OllamaClient
 from app.resume_parser import MAX_RESUME_BYTES, SUPPORTED_EXTENSIONS, ResumeExtractionError, extract_resume_text
 from app.resume_schemas import ParsedResumeResponse
@@ -32,6 +35,7 @@ async def lifespan(app: FastAPI):
     app.state.settings = settings
     app.state.client = client
     app.state.resume_service = ResumeService(client, settings.max_prompt_characters)
+    app.state.job_service = JobRequirementsService(client, settings.max_prompt_characters)
     try:
         yield
     finally:
@@ -51,6 +55,10 @@ def client_dependency(request: Request) -> OllamaClient:
 
 def resume_service_dependency(request: Request) -> ResumeService:
     return request.app.state.resume_service
+
+
+def job_service_dependency(request: Request) -> JobRequirementsService:
+    return request.app.state.job_service
 
 
 @app.exception_handler(LocalModelError)
@@ -123,3 +131,13 @@ async def parse_resume(
         extracted_text=extracted_text,
         parsed_resume=parsed_resume,
     )
+
+
+@app.post("/v1/jobs/requirements", response_model=JobRequirementsResponse, response_model_by_alias=True)
+async def extract_job_requirements(
+    request: JobRequirementsRequest,
+    settings: Annotated[Settings, Depends(settings_dependency)],
+    service: Annotated[JobRequirementsService, Depends(job_service_dependency)],
+) -> JobRequirementsResponse:
+    requirements = await within_deadline(settings, service.extract(request))
+    return JobRequirementsResponse(model=service.model, prompt_version=JOB_PROMPT_VERSION, requirements=requirements)

@@ -14,9 +14,10 @@ namespace CareerPilot.Processors;
 
 public class AiTaskProcessorTests : CareerPilotApplicationTestBase
 {
-    private Task<AiTaskDto> CreateChatAsync(string content = "Merhaba")
+    private async Task<AiTaskDto> CreateChatAsync(string content = "Merhaba")
     {
-        return AiTaskAppService.CreateChatAsync(new AiChatTaskCreateDto([new AiChatMessageDto(AiChatRole.User, content)], null));
+        await AcceptAllConsentsAsync();
+        return await AiTaskAppService.CreateChatAsync(new AiChatTaskCreateDto([new AiChatMessageDto(AiChatRole.User, content)], null));
     }
 
     [Fact]

@@ -72,6 +72,17 @@
     "CareerPilot:JobApplication:001": "The application was not found.",
     "CareerPilot:JobApplication:002": "The application details are invalid.",
     "CareerPilot:JobApplication:003": "The application stage is invalid.",
-    "CareerPilot:JobApplication:004": "The linked job was not found."
+    "CareerPilot:JobApplication:004": "The linked job was not found.",
+
+    "Permission:CareerPilot.MyAccount": "My account",
+    "Permission:CareerPilot.MyAccount.Default": "View account and consent status",
+    "Permission:CareerPilot.MyAccount.Manage": "Manage consents and account data",
+    "CareerPilot:Consent:001": "You need to accept the related notice/consent for this action.",
+    "CareerPilot:Consent:002": "The accepted text version is outdated. Please review the current text and accept again.",
+    "CareerPilot:MyAccount:001": "User account was not found.",
+
+    "CareerPilot:IndividualProfile:002": "Profile sections are invalid or exceed the allowed count.",
+
+    "CareerPilot:MyAccount:002": "You are the last active owner of a company. Hand ownership to another member before closing the account."
   }
 }

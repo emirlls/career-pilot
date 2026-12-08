@@ -7,6 +7,7 @@ public static class AiTaskConstants
     public const int ModelNameMaxLength = 128;
     public const int FailureCodeMaxLength = 128;
     public const int StatusMaxLength = 24;
+    public const int KindMaxLength = 32;
 
     public const int MinMessageCount = 1;
     public const int MaxMessageCount = 32;

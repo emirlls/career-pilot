@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.Documents;
 using CareerPilot.Entities.Documents;
+using CareerPilot.Enums;
+using CareerPilot.Managers.Consents;
 using CareerPilot.Managers.Documents;
 using CareerPilot.Permissions.Documents;
 using CareerPilot.Profiles.Documents;
@@ -22,24 +24,30 @@ public class ResumeDocumentAppService : CareerPilotAppService, IResumeDocumentAp
 {
     private readonly IResumeDocumentRepository _iResumeDocumentRepository;
     private readonly ResumeDocumentManager _resumeDocumentManager;
+    private readonly ConsentManager _consentManager;
     private readonly ResumeDocumentMapper _resumeDocumentMapper;
 
     public ResumeDocumentAppService(
         IResumeDocumentRepository resumeDocumentRepository,
         ResumeDocumentManager resumeDocumentManager,
+        ConsentManager consentManager,
         ResumeDocumentMapper resumeDocumentMapper
     )
     {
         _iResumeDocumentRepository = resumeDocumentRepository;
         _resumeDocumentManager = resumeDocumentManager;
+        _consentManager = consentManager;
         _resumeDocumentMapper = resumeDocumentMapper;
     }
 
     [Authorize(ResumeDocumentPermissions.Upload)]
     public async Task<ResumeDocumentDto> UploadAsync(ResumeDocumentUploadDto input, CancellationToken cancellationToken = default)
     {
+        var userId = CurrentUser.GetId();
+        await _consentManager.EnsureGrantedAsync(userId, ConsentType.PrivacyNotice, cancellationToken);
+
         await using var content = input.File.GetStream();
-        var document = await _resumeDocumentManager.UploadAsync(CurrentUser.GetId(), input.File.FileName, content, cancellationToken);
+        var document = await _resumeDocumentManager.UploadAsync(userId, input.File.FileName, content, cancellationToken);
 
         return _resumeDocumentMapper.ToDto(document);
     }
@@ -70,6 +78,13 @@ public class ResumeDocumentAppService : CareerPilotAppService, IResumeDocumentAp
         var file = await _resumeDocumentManager.GetFileAsync(document, cancellationToken);
 
         return new RemoteStreamContent(file.Content, file.FileName, file.ContentType);
+    }
+
+    [Authorize(ResumeDocumentPermissions.Upload)]
+    public async Task<ResumeDocumentDto> SetDefaultAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var document = await GetOwnedAsync(id, cancellationToken);
+        return _resumeDocumentMapper.ToDto(await _resumeDocumentManager.SetDefaultAsync(document, cancellationToken));
     }
 
     [Authorize(ResumeDocumentPermissions.Delete)]

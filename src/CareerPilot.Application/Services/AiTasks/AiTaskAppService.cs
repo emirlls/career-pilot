@@ -7,7 +7,9 @@ using CareerPilot.AiServices.Models;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.AiTasks;
 using CareerPilot.Entities.AiTasks;
+using CareerPilot.Enums;
 using CareerPilot.Extensions;
+using CareerPilot.Managers.Consents;
 using CareerPilot.Permissions.AiTasks;
 using CareerPilot.Profiles.AiTasks;
 using CareerPilot.Repositories.AiTasks;
@@ -22,25 +24,31 @@ namespace CareerPilot.Services.AiTasks;
 public class AiTaskAppService : CareerPilotAppService, IAiTaskAppService
 {
     private readonly IAiTaskRepository _iAiTaskRepository;
+    private readonly ConsentManager _consentManager;
     private readonly AiTaskMapper _aiTaskMapper;
 
-    public AiTaskAppService(IAiTaskRepository aiTaskRepository, AiTaskMapper aiTaskMapper)
+    public AiTaskAppService(IAiTaskRepository aiTaskRepository, ConsentManager consentManager, AiTaskMapper aiTaskMapper)
     {
         _iAiTaskRepository = aiTaskRepository;
+        _consentManager = consentManager;
         _aiTaskMapper = aiTaskMapper;
     }
 
     [Authorize(AiTaskPermissions.Submit)]
     public async Task<AiTaskDto> CreateChatAsync(AiChatTaskCreateDto input, CancellationToken cancellationToken = default)
     {
+        var userId = CurrentUser.GetId();
+        await _consentManager.EnsureGrantedAsync(userId, ConsentType.AiProcessing, cancellationToken);
+
         var request = new ChatCompletionRequest(
             input.Messages.Select(message => new ChatCompletionMessage(message.Role, message.Content)).ToList(),
             input.Temperature ?? AiTaskConstants.DefaultTemperature
         );
         var aiTask = new AiTask(
             GuidGenerator.Create(),
-            CurrentUser.GetId(),
+            userId,
             CurrentTenant.Id,
+            AiTaskKind.Chat,
             JsonSerializer.Serialize(request, JsonSerializerOptionsProvider.Web),
             Clock.Now
         );

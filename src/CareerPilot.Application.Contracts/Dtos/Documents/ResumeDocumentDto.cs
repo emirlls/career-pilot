@@ -9,5 +9,6 @@ public record ResumeDocumentDto(
     long SizeInBytes,
     string Sha256,
     int CurrentParseVersion,
+    bool IsDefault,
     DateTime UploadedAt
 );

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using CareerPilot.Enums;
 
 namespace CareerPilot.Dtos.IndividualProfiles;
 
@@ -10,5 +12,13 @@ public record IndividualProfileDto(
     string? Location,
     string? Summary,
     string? CareerGoal,
-    string? WorkPreference
+    IReadOnlyList<ProfileExperienceDto> Experiences,
+    IReadOnlyList<ProfileEducationDto> Education,
+    IReadOnlyList<string> Skills,
+    IReadOnlyList<ProfileLanguageDto> Languages,
+    IReadOnlyList<ProfileCertificationDto> Certifications,
+    IReadOnlyList<string> TargetPositions,
+    IReadOnlyList<string> PreferredLocations,
+    IReadOnlyList<JobWorkMode> WorkModes,
+    IReadOnlyList<EmploymentType> EmploymentTypes
 );

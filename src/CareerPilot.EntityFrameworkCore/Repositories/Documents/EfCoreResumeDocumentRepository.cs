@@ -40,8 +40,29 @@ public class EfCoreResumeDocumentRepository
             .ToListAsync(GetCancellationToken(cancellationToken));
     }
 
+    public async Task<ResumeDocument?> FindDefaultAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .FirstOrDefaultAsync(d => d.UserId == userId && d.IsDefault, GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<ResumeDocument?> FindLatestOwnedAsync(Guid userId, Guid excludedId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(d => d.UserId == userId && d.Id != excludedId)
+            .OrderByDescending(d => d.UploadedAt)
+            .FirstOrDefaultAsync(GetCancellationToken(cancellationToken));
+    }
+
     public async Task<long> GetOwnedCountAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await (await GetQueryableAsync()).LongCountAsync(d => d.UserId == userId, GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<List<ResumeDocument>> GetAllOwnedAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(d => d.UserId == userId)
+            .ToListAsync(GetCancellationToken(cancellationToken));
     }
 }

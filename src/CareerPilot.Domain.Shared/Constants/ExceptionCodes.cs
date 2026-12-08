@@ -11,6 +11,7 @@ public static class ExceptionCodes
     {
         private const string CodePrefix = $"{Prefix}IndividualProfile:";
         public const string NotFound = $"{CodePrefix}001";
+        public const string InvalidDetails = $"{CodePrefix}002";
     }
 
     public static class CompanyInvitation
@@ -87,5 +88,19 @@ public static class ExceptionCodes
         public const string InvalidInput = $"{CodePrefix}002";
         public const string InvalidStage = $"{CodePrefix}003";
         public const string JobNotFound = $"{CodePrefix}004";
+    }
+
+    public static class Consent
+    {
+        private const string CodePrefix = $"{Prefix}Consent:";
+        public const string Required = $"{CodePrefix}001";
+        public const string OutdatedVersion = $"{CodePrefix}002";
+    }
+
+    public static class MyAccount
+    {
+        private const string CodePrefix = $"{Prefix}MyAccount:";
+        public const string UserNotFound = $"{CodePrefix}001";
+        public const string LastCompanyOwner = $"{CodePrefix}002";
     }
 }

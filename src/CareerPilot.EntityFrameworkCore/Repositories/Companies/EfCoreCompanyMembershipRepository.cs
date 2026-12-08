@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CareerPilot.Entities.Companies;
 using CareerPilot.EntityFrameworkCore;
+using CareerPilot.Enums;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
@@ -37,6 +38,15 @@ public class EfCoreCompanyMembershipRepository
                 .Where(m => m.UserId == userId && m.IsActive)
                 .OrderBy(m => m.JoinedAt)
                 .ToListAsync(GetCancellationToken(cancellationToken));
+        }
+    }
+
+    public async Task<int> GetActiveOwnerCountAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetQueryableAsync())
+                .CountAsync(m => m.TenantId == tenantId && m.IsActive && m.Role == CompanyRole.Owner, GetCancellationToken(cancellationToken));
         }
     }
 }

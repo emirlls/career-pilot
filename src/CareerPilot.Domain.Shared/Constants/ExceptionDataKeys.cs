@@ -6,4 +6,5 @@ public static class ExceptionDataKeys
     public const string Parameter = "Parameter";
     public const string MaxSizeInMegabytes = "MaxSizeInMegabytes";
     public const string SupportedExtensions = "SupportedExtensions";
+    public const string ConsentType = "ConsentType";
 }

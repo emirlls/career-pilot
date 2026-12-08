@@ -9,6 +9,7 @@ using CareerPilot.Permissions.Documents;
 using CareerPilot.Permissions.IndividualProfiles;
 using CareerPilot.Permissions.JobApplications;
 using CareerPilot.Permissions.Jobs;
+using CareerPilot.Permissions.MyAccount;
 using Volo.Abp.Reflection;
 
 namespace CareerPilot.Permissions;
@@ -30,7 +31,8 @@ public static class CareerPilotPermissions
         typeof(AiTaskPermissions),
         typeof(ResumeDocumentPermissions),
         typeof(JobPermissions),
-        typeof(JobApplicationPermissions)
+        typeof(JobApplicationPermissions),
+        typeof(MyAccountPermissions)
     ];
 
     /// <summary>What every registered user needs for the personal career features.</summary>
@@ -48,7 +50,9 @@ public static class CareerPilotPermissions
         JobPermissions.Default,
         JobPermissions.ManagePersonal,
         JobApplicationPermissions.Default,
-        JobApplicationPermissions.Manage
+        JobApplicationPermissions.Manage,
+        MyAccountPermissions.Default,
+        MyAccountPermissions.Manage
     ];
 
     public static IReadOnlyList<string> GetAll()

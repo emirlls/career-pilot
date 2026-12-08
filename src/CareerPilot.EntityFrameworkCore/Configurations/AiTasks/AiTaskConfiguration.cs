@@ -14,6 +14,7 @@ public class AiTaskConfiguration : IEntityTypeConfiguration<AiTask>
         builder.ConfigureByConvention();
 
         builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(AiTaskConstants.StatusMaxLength).IsRequired();
+        builder.Property(t => t.Kind).HasConversion<string>().HasMaxLength(AiTaskConstants.KindMaxLength).IsRequired();
         builder.Property(t => t.InputJson).HasColumnType(DatabaseConstants.TextColumnType).IsRequired();
         builder.Property(t => t.Result).HasColumnType(DatabaseConstants.TextColumnType);
         builder.Property(t => t.ModelName).HasMaxLength(AiTaskConstants.ModelNameMaxLength);
@@ -21,5 +22,6 @@ public class AiTaskConfiguration : IEntityTypeConfiguration<AiTask>
 
         builder.HasIndex(t => new { t.UserId, t.CreationTime });
         builder.HasIndex(t => new { t.Status, t.NextAttemptAt });
+        builder.HasIndex(t => t.JobId);
     }
 }

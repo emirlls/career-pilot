@@ -52,9 +52,9 @@ public class ResumeParseController : CareerPilotController, IResumeParseAppServi
         CancellationToken cancellationToken = default)
         => await _iResumeParseAppService.UpdateDraftAsync(id, input, cancellationToken);
 
-    /// <summary>Approves the draft and fills the empty profile fields from it.</summary>
+    /// <summary>Approves the draft and merges the chosen sections into the profile.</summary>
     [HttpPost("resume-parses/{id:guid}/approve")]
     [Authorize(ResumeDocumentPermissions.Parse)]
-    public async Task<ResumeParseDto> ApproveAsync(Guid id, CancellationToken cancellationToken = default)
-        => await _iResumeParseAppService.ApproveAsync(id, cancellationToken);
+    public async Task<ResumeParseDto> ApproveAsync(Guid id, ResumeParseApproveDto input, CancellationToken cancellationToken = default)
+        => await _iResumeParseAppService.ApproveAsync(id, input, cancellationToken);
 }

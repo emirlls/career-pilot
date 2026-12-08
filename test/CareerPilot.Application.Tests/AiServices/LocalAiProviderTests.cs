@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using CareerPilot.AiServices.Models;
 using CareerPilot.Constants;
 using CareerPilot.Enums;
+using CareerPilot.Validations.Jobs;
 using Shouldly;
 using Xunit;
 
@@ -102,6 +103,40 @@ public class LocalAiProviderTests
 
         result.Failure!.Code.ShouldBe(ExceptionCodes.LocalAiService.UnprocessableDocument);
         result.Failure.IsTransient.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Job_requirements_are_read_with_camel_case_enums()
+    {
+        string? body = null;
+        var provider = new LocalAiJobRequirementExtractionProvider(Client(request =>
+        {
+            request.RequestUri!.AbsolutePath.ShouldBe("/" + LocalAiServiceConstants.JobRequirementsPath);
+            body = request.Content!.ReadAsStringAsync().Result;
+            return Json("{\"model\":\"qwen3:4b\",\"promptVersion\":\"job-requirements-v1\",\"requirements\":{\"requiredSkills\":[\"C#\"],"
+                        + "\"preferredSkills\":[],\"languageRequirements\":[],\"minimumExperienceYears\":2,\"maximumExperienceYears\":null,"
+                        + "\"workMode\":\"onSite\",\"employmentType\":\"partTime\",\"location\":null}}");
+        }), new JobRequirementsDtoValidator());
+
+        var result = await provider.ExtractAsync(new JobRequirementExtractionRequest("Dev", "C# 2 years"));
+
+        result.Succeeded.ShouldBeTrue();
+        result.Requirements!.RequiredSkills.ShouldBe(["C#"]);
+        result.Requirements.WorkMode.ShouldBe(JobWorkMode.OnSite);
+        result.Requirements.EmploymentType.ShouldBe(EmploymentType.PartTime);
+        body.ShouldBe("{\"title\":\"Dev\",\"description\":\"C# 2 years\"}");
+    }
+
+    [Fact]
+    public async Task Job_requirements_outside_the_job_limits_are_invalid_responses()
+    {
+        var provider = new LocalAiJobRequirementExtractionProvider(Client(_ => Json(
+            "{\"model\":\"qwen3:4b\",\"requirements\":{\"requiredSkills\":[],\"preferredSkills\":[],\"languageRequirements\":[],"
+            + "\"minimumExperienceYears\":9,\"maximumExperienceYears\":2}}")), new JobRequirementsDtoValidator());
+
+        var result = await provider.ExtractAsync(new JobRequirementExtractionRequest("Dev", "C#"));
+
+        result.Failure.ShouldBe(LocalAiResponseClassifier.InvalidResponse);
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler

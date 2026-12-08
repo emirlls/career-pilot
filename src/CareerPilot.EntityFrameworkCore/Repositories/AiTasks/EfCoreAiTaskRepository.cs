@@ -54,4 +54,11 @@ public class EfCoreAiTaskRepository : EfCoreRepository<ICareerPilotDbContext, Ai
             .ThenBy(t => t.CreationTime)
             .FirstOrDefaultAsync(GetCancellationToken(cancellationToken));
     }
+
+    public async Task<List<AiTask>> GetAllOwnedAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(t => t.UserId == userId)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
 }

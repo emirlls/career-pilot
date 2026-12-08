@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Entities.IndividualProfiles;
+using CareerPilot.Models.IndividualProfiles;
 using CareerPilot.Repositories.IndividualProfiles;
 using Volo.Abp.Domain.Services;
 
@@ -22,26 +23,24 @@ public class IndividualProfileManager : DomainService
     }
 
     /// <summary>
-    /// Copies approved resume data into the user's profile without overwriting anything the user entered.
+    /// Copies approved resume data into the user's profile without overwriting anything the user entered: empty
+    /// fields are filled and new experience, education, skill, language and certification entries are added.
     /// A missing profile is created only when the resume carries a usable first and last name.
     /// </summary>
-    /// <returns>The profile fields that were filled.</returns>
+    /// <returns>The profile fields and sections that were filled.</returns>
     public async Task<IReadOnlyList<string>> ApplyResumeDataAsync(
         Guid userId,
-        string? fullName,
-        string? headline,
-        string? location,
-        string? summary,
+        ResumeProfileImport import,
         CancellationToken cancellationToken = default
     )
     {
         var appliedFields = new List<string>();
-        var profile = await _iIndividualProfileRepository.FindByUserIdAsync(userId, cancellationToken);
+        var profile = await _iIndividualProfileRepository.FindByUserIdAsync(userId, includeDetails: true, cancellationToken);
         var isNew = profile is null;
 
         if (profile is null)
         {
-            if (!TrySplitFullName(fullName, out var firstName, out var lastName))
+            if (!TrySplitFullName(import.FullName, out var firstName, out var lastName))
             {
                 return appliedFields;
             }
@@ -51,7 +50,8 @@ public class IndividualProfileManager : DomainService
             appliedFields.Add(IndividualProfileConstants.AppliedFields.LastName);
         }
 
-        appliedFields.AddRange(profile.ApplyResumeDataIfMissing(headline, location, summary));
+        appliedFields.AddRange(profile.ApplyResumeDataIfMissing(import.Headline, import.Location, import.Summary));
+        appliedFields.AddRange(profile.MergeDetails(GuidGenerator, import.Details));
 
         if (isNew)
         {

@@ -1,5 +1,6 @@
 using CareerPilot.Entities.AiTasks;
 using CareerPilot.Entities.Companies;
+using CareerPilot.Entities.Consents;
 using CareerPilot.Entities.Documents;
 using CareerPilot.Entities.IndividualProfiles;
 using CareerPilot.Entities.JobApplications;
@@ -25,4 +26,5 @@ public interface ICareerPilotDbContext : IEfCoreDbContext
     DbSet<ResumeParse> ResumeParses { get; }
     DbSet<Job> Jobs { get; }
     DbSet<JobApplication> JobApplications { get; }
+    DbSet<UserConsent> UserConsents { get; }
 }

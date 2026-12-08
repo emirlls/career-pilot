@@ -2,6 +2,7 @@ using System;
 using CareerPilot.AiServices;
 using CareerPilot.Blobs;
 using CareerPilot.EntityFrameworkCore;
+using CareerPilot.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -55,6 +56,10 @@ public class CareerPilotApplicationTestModule : AbpModule
             provider.GetRequiredService<FakeChatCompletionProvider>()));
         context.Services.Replace(ServiceDescriptor.Singleton<IResumeParsingProvider>(provider =>
             provider.GetRequiredService<FakeResumeParsingProvider>()));
+        context.Services.Replace(ServiceDescriptor.Singleton<IJobRequirementExtractionProvider>(provider =>
+            provider.GetRequiredService<FakeJobRequirementExtractionProvider>()));
+        context.Services.Replace(ServiceDescriptor.Transient<IUserAccountService>(provider =>
+            provider.GetRequiredService<FakeUserAccountService>()));
 
         var connection = CreateDatabaseAndGetConnection();
         Configure<AbpDbContextOptions>(options =>

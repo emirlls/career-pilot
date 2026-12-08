@@ -19,4 +19,7 @@ public interface IJobApplicationRepository : IRepository<JobApplication, Guid>
         CancellationToken cancellationToken = default);
 
     Task<long> GetOwnedCountAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Every application of the user with its history; the caller decides which data filters apply.</summary>
+    Task<List<JobApplication>> GetAllOwnedAsync(Guid userId, CancellationToken cancellationToken = default);
 }

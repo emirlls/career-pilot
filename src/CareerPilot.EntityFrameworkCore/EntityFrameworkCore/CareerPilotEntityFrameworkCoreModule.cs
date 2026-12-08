@@ -1,11 +1,13 @@
 using CareerPilot.Entities.AiTasks;
 using CareerPilot.Entities.Companies;
+using CareerPilot.Entities.Consents;
 using CareerPilot.Entities.Documents;
 using CareerPilot.Entities.IndividualProfiles;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
 using CareerPilot.Repositories.AiTasks;
 using CareerPilot.Repositories.Companies;
+using CareerPilot.Repositories.Consents;
 using CareerPilot.Repositories.Documents;
 using CareerPilot.Repositories.IndividualProfiles;
 using CareerPilot.Repositories.JobApplications;
@@ -36,6 +38,7 @@ public class CareerPilotEntityFrameworkCoreModule : AbpModule
             options.AddRepository<ResumeParse, EfCoreResumeParseRepository>();
             options.AddRepository<Job, EfCoreJobRepository>();
             options.AddRepository<JobApplication, EfCoreJobApplicationRepository>();
+            options.AddRepository<UserConsent, EfCoreUserConsentRepository>();
         });
     }
 }

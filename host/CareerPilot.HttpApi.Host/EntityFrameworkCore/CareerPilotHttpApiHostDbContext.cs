@@ -1,5 +1,6 @@
 using CareerPilot.Entities.AiTasks;
 using CareerPilot.Entities.Companies;
+using CareerPilot.Entities.Consents;
 using CareerPilot.Entities.Documents;
 using CareerPilot.Entities.IndividualProfiles;
 using CareerPilot.Entities.JobApplications;
@@ -55,6 +56,7 @@ public class CareerPilotHttpApiHostDbContext :
     public DbSet<ResumeParse> ResumeParses { get; set; } = default!;
     public DbSet<Job> Jobs { get; set; } = default!;
     public DbSet<JobApplication> JobApplications { get; set; } = default!;
+    public DbSet<UserConsent> UserConsents { get; set; } = default!;
 
     // Identity
     public DbSet<IdentityUser> Users { get; set; } = default!;

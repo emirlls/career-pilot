@@ -18,6 +18,5 @@ public class IndividualProfileUpdateDtoValidator : AbstractValidator<IndividualP
         RuleFor(x => x.Location).MaximumLength(IndividualProfileConstants.LocationMaxLength);
         RuleFor(x => x.Summary).MaximumLength(IndividualProfileConstants.SummaryMaxLength);
         RuleFor(x => x.CareerGoal).MaximumLength(IndividualProfileConstants.CareerGoalMaxLength);
-        RuleFor(x => x.WorkPreference).MaximumLength(IndividualProfileConstants.WorkPreferenceMaxLength);
     }
 }

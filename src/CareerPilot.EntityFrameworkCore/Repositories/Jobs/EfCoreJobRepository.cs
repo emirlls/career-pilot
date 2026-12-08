@@ -73,4 +73,9 @@ public class EfCoreJobRepository : EfCoreRepository<ICareerPilotDbContext, Job, 
     {
         return (await GetQueryableAsync()).Where(j => j.TenantId != null);
     }
+
+    public async Task<List<Job>> GetAllPersonalAsync(Guid ownerUserId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetPersonalQueryableAsync(ownerUserId)).ToListAsync(GetCancellationToken(cancellationToken));
+    }
 }

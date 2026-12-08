@@ -6,6 +6,7 @@ using CareerPilot.AiServices;
 using CareerPilot.AiServices.Models;
 using CareerPilot.Constants;
 using CareerPilot.Entities.AiTasks;
+using CareerPilot.Enums;
 using CareerPilot.Extensions;
 using CareerPilot.Repositories.AiTasks;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,7 @@ public class AiTaskProcessor : ITransientDependency
 {
     private readonly IAiTaskRepository _iAiTaskRepository;
     private readonly IChatCompletionProvider _iChatCompletionProvider;
+    private readonly IJobRequirementExtractionProvider _iJobRequirementExtractionProvider;
     private readonly IDataFilter _iDataFilter;
     private readonly IUnitOfWorkManager _iUnitOfWorkManager;
     private readonly IClock _iClock;
@@ -35,6 +37,7 @@ public class AiTaskProcessor : ITransientDependency
     public AiTaskProcessor(
         IAiTaskRepository aiTaskRepository,
         IChatCompletionProvider chatCompletionProvider,
+        IJobRequirementExtractionProvider jobRequirementExtractionProvider,
         IDataFilter dataFilter,
         IUnitOfWorkManager unitOfWorkManager,
         IClock clock
@@ -42,6 +45,7 @@ public class AiTaskProcessor : ITransientDependency
     {
         _iAiTaskRepository = aiTaskRepository;
         _iChatCompletionProvider = chatCompletionProvider;
+        _iJobRequirementExtractionProvider = jobRequirementExtractionProvider;
         _iDataFilter = dataFilter;
         _iUnitOfWorkManager = unitOfWorkManager;
         _iClock = clock;
@@ -93,32 +97,65 @@ public class AiTaskProcessor : ITransientDependency
         }
     }
 
+    /// <returns>The model's answer as the text stored in <see cref="AiTask.Result"/>.</returns>
     private async Task<ChatCompletionResult> CompleteAsync(AiTask aiTask, CancellationToken cancellationToken)
     {
-        ChatCompletionRequest? request;
         try
         {
-            request = JsonSerializer.Deserialize<ChatCompletionRequest>(aiTask.InputJson, JsonSerializerOptionsProvider.Web);
-        }
-        catch (JsonException)
-        {
-            request = null;
-        }
-
-        if (request is null || request.Messages is null || request.Messages.Count == 0)
-        {
-            return ChatCompletionResult.Failed(new AiServiceFailure(ExceptionCodes.AiTask.InvalidInput, IsTransient: false));
-        }
-
-        try
-        {
-            return await _iChatCompletionProvider.CompleteAsync(request, cancellationToken);
+            return aiTask.Kind switch
+            {
+                AiTaskKind.Chat => await CompleteChatAsync(aiTask, cancellationToken),
+                AiTaskKind.JobRequirements => await ExtractJobRequirementsAsync(aiTask, cancellationToken),
+                _ => InvalidInput()
+            };
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             Logger.LogWarning(exception, "AI task {AiTaskId} could not be processed.", aiTask.Id);
             return ChatCompletionResult.Failed(LocalAiResponseClassifier.Unavailable);
         }
+    }
+
+    private async Task<ChatCompletionResult> CompleteChatAsync(AiTask aiTask, CancellationToken cancellationToken)
+    {
+        var request = Deserialize<ChatCompletionRequest>(aiTask.InputJson);
+        if (request?.Messages is null || request.Messages.Count == 0)
+        {
+            return InvalidInput();
+        }
+
+        return await _iChatCompletionProvider.CompleteAsync(request, cancellationToken);
+    }
+
+    private async Task<ChatCompletionResult> ExtractJobRequirementsAsync(AiTask aiTask, CancellationToken cancellationToken)
+    {
+        var request = Deserialize<JobRequirementExtractionRequest>(aiTask.InputJson);
+        if (string.IsNullOrWhiteSpace(request?.Title) || string.IsNullOrWhiteSpace(request.Description))
+        {
+            return InvalidInput();
+        }
+
+        var result = await _iJobRequirementExtractionProvider.ExtractAsync(request, cancellationToken);
+        return result.Succeeded
+            ? ChatCompletionResult.Success(result.ModelName!, JsonSerializer.Serialize(result.Requirements, JsonSerializerOptionsProvider.Web))
+            : ChatCompletionResult.Failed(result.Failure!);
+    }
+
+    private static T? Deserialize<T>(string json) where T : class
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(json, JsonSerializerOptionsProvider.Web);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static ChatCompletionResult InvalidInput()
+    {
+        return ChatCompletionResult.Failed(new AiServiceFailure(ExceptionCodes.AiTask.InvalidInput, IsTransient: false));
     }
 
     private async Task SaveAsync(AiTask aiTask, CancellationToken cancellationToken)

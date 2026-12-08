@@ -32,4 +32,12 @@ public class IndividualProfileController : CareerPilotController, IIndividualPro
     [Authorize(IndividualProfilePermissions.Update)]
     public async Task<IndividualProfileDto> UpdateMineAsync(IndividualProfileUpdateDto input, CancellationToken cancellationToken = default)
         => await _iIndividualProfileAppService.UpdateMineAsync(input, cancellationToken);
+
+    /// <summary>Replaces experiences, education, skills, languages, certifications and job preferences.</summary>
+    [HttpPut("individual-profile/mine/details")]
+    [Authorize(IndividualProfilePermissions.Update)]
+    public async Task<IndividualProfileDto> UpdateMyDetailsAsync(
+        IndividualProfileDetailsUpdateDto input,
+        CancellationToken cancellationToken = default
+    ) => await _iIndividualProfileAppService.UpdateMyDetailsAsync(input, cancellationToken);
 }

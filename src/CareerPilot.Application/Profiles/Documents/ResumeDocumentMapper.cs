@@ -15,6 +15,7 @@ public class ResumeDocumentMapper : ITransientDependency
             document.SizeInBytes,
             document.Sha256,
             document.CurrentParseVersion,
+            document.IsDefault,
             document.UploadedAt
         );
     }

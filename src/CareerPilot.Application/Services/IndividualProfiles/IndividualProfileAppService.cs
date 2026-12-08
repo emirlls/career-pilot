@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.IndividualProfiles;
 using CareerPilot.Entities.IndividualProfiles;
+using CareerPilot.Extensions;
 using CareerPilot.Permissions.IndividualProfiles;
 using CareerPilot.Profiles.IndividualProfiles;
 using CareerPilot.Repositories.IndividualProfiles;
@@ -30,17 +31,14 @@ public class IndividualProfileAppService : CareerPilotAppService, IIndividualPro
     [Authorize(IndividualProfilePermissions.Default)]
     public async Task<IndividualProfileDto> GetMineAsync(CancellationToken cancellationToken = default)
     {
-        var profile = await _iIndividualProfileRepository.FindByUserIdAsync(CurrentUser.GetId(), cancellationToken)
-                      ?? throw new BusinessException(ExceptionCodes.IndividualProfile.NotFound);
-
-        return _individualProfileMapper.ToDto(profile);
+        return _individualProfileMapper.ToDto(await GetMineWithDetailsAsync(cancellationToken));
     }
 
     [Authorize(IndividualProfilePermissions.Update)]
     public async Task<IndividualProfileDto> UpdateMineAsync(IndividualProfileUpdateDto input, CancellationToken cancellationToken = default)
     {
         var userId = CurrentUser.GetId();
-        var profile = await _iIndividualProfileRepository.FindByUserIdAsync(userId, cancellationToken);
+        var profile = await _iIndividualProfileRepository.FindByUserIdAsync(userId, includeDetails: true, cancellationToken);
         var isNew = profile is null;
         profile ??= new IndividualProfile(GuidGenerator.Create(), userId, input.FirstName, input.LastName);
 
@@ -50,8 +48,7 @@ public class IndividualProfileAppService : CareerPilotAppService, IIndividualPro
             input.Headline,
             input.Location,
             input.Summary,
-            input.CareerGoal,
-            input.WorkPreference
+            input.CareerGoal
         );
 
         if (isNew)
@@ -64,5 +61,31 @@ public class IndividualProfileAppService : CareerPilotAppService, IIndividualPro
         }
 
         return _individualProfileMapper.ToDto(profile);
+    }
+
+    [Authorize(IndividualProfilePermissions.Update)]
+    public async Task<IndividualProfileDto> UpdateMyDetailsAsync(
+        IndividualProfileDetailsUpdateDto input,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var profile = await GetMineWithDetailsAsync(cancellationToken);
+
+        profile.ReplaceDetails(GuidGenerator, _individualProfileMapper.ToDetailsData(input));
+        profile.UpdatePreferences(
+            JsonListSerializer.SerializeTexts(input.TargetPositions),
+            JsonListSerializer.SerializeTexts(input.PreferredLocations),
+            JsonListSerializer.SerializeEnums(input.WorkModes),
+            JsonListSerializer.SerializeEnums(input.EmploymentTypes)
+        );
+        await _iIndividualProfileRepository.UpdateAsync(profile, autoSave: true, cancellationToken);
+
+        return _individualProfileMapper.ToDto(profile);
+    }
+
+    private async Task<IndividualProfile> GetMineWithDetailsAsync(CancellationToken cancellationToken)
+    {
+        return await _iIndividualProfileRepository.FindByUserIdAsync(CurrentUser.GetId(), includeDetails: true, cancellationToken)
+               ?? throw new BusinessException(ExceptionCodes.IndividualProfile.NotFound);
     }
 }

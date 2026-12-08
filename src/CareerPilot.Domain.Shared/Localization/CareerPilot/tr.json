@@ -72,6 +72,17 @@
     "CareerPilot:JobApplication:001": "Başvuru kaydı bulunamadı.",
     "CareerPilot:JobApplication:002": "Başvuru bilgileri geçersiz.",
     "CareerPilot:JobApplication:003": "Başvuru aşaması geçersiz.",
-    "CareerPilot:JobApplication:004": "Bağlı iş ilanı bulunamadı."
+    "CareerPilot:JobApplication:004": "Bağlı iş ilanı bulunamadı.",
+
+    "Permission:CareerPilot.MyAccount": "Hesabım",
+    "Permission:CareerPilot.MyAccount.Default": "Hesap ve onay durumunu görüntüle",
+    "Permission:CareerPilot.MyAccount.Manage": "Onayları ve hesap verilerini yönet",
+    "CareerPilot:Consent:001": "Bu işlem için ilgili aydınlatma metnini/onayı kabul etmeniz gerekli.",
+    "CareerPilot:Consent:002": "Onaylanan metin sürümü güncel değil. Lütfen güncel metni inceleyip tekrar onaylayın.",
+    "CareerPilot:MyAccount:001": "Kullanıcı hesabı bulunamadı.",
+
+    "CareerPilot:IndividualProfile:002": "Profil bölümleri geçersiz veya izin verilen sayıyı aşıyor.",
+
+    "CareerPilot:MyAccount:002": "Bir şirketin son aktif sahibisiniz. Hesabı kapatmadan önce sahipliği başka bir üyeye devredin."
   }
 }

@@ -18,6 +18,9 @@ public interface IResumeParseAppService : IApplicationService
 
     Task<ResumeParseDto> UpdateDraftAsync(Guid id, ResumeParseDraftUpdateDto input, CancellationToken cancellationToken = default);
 
-    /// <summary>Approves the draft and fills the empty profile fields from it.</summary>
-    Task<ResumeParseDto> ApproveAsync(Guid id, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Approves the draft: empty profile fields are filled and the chosen sections are merged into the profile
+    /// without duplicates; nothing the user entered is overwritten.
+    /// </summary>
+    Task<ResumeParseDto> ApproveAsync(Guid id, ResumeParseApproveDto input, CancellationToken cancellationToken = default);
 }

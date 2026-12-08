@@ -19,7 +19,16 @@ public class IndividualProfileConfiguration : IEntityTypeConfiguration<Individua
         builder.Property(p => p.Location).HasMaxLength(IndividualProfileConstants.LocationMaxLength);
         builder.Property(p => p.Summary).HasMaxLength(IndividualProfileConstants.SummaryMaxLength);
         builder.Property(p => p.CareerGoal).HasMaxLength(IndividualProfileConstants.CareerGoalMaxLength);
-        builder.Property(p => p.WorkPreference).HasMaxLength(IndividualProfileConstants.WorkPreferenceMaxLength);
+        builder.Property(p => p.TargetPositionsJson).IsRequired().HasColumnType(DatabaseConstants.TextColumnType);
+        builder.Property(p => p.PreferredLocationsJson).IsRequired().HasColumnType(DatabaseConstants.TextColumnType);
+        builder.Property(p => p.WorkModesJson).IsRequired().HasColumnType(DatabaseConstants.TextColumnType);
+        builder.Property(p => p.EmploymentTypesJson).IsRequired().HasColumnType(DatabaseConstants.TextColumnType);
+
+        builder.HasMany(p => p.Experiences).WithOne().HasForeignKey(e => e.IndividualProfileId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(p => p.Education).WithOne().HasForeignKey(e => e.IndividualProfileId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(p => p.Skills).WithOne().HasForeignKey(s => s.IndividualProfileId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(p => p.Languages).WithOne().HasForeignKey(l => l.IndividualProfileId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(p => p.Certifications).WithOne().HasForeignKey(c => c.IndividualProfileId).IsRequired().OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(p => p.UserId).IsUnique();
     }

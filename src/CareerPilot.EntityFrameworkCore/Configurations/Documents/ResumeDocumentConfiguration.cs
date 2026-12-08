@@ -20,5 +20,9 @@ public class ResumeDocumentConfiguration : IEntityTypeConfiguration<ResumeDocume
 
         builder.HasIndex(d => d.BlobName).IsUnique();
         builder.HasIndex(d => new { d.UserId, d.UploadedAt });
+        builder.HasIndex(d => d.UserId)
+            .IsUnique()
+            .HasFilter(DatabaseConstants.Filters.DefaultResumeDocument)
+            .HasDatabaseName(DatabaseConstants.Indexes.UniqueDefaultResumeDocument);
     }
 }

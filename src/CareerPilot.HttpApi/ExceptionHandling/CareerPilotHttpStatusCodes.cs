@@ -18,6 +18,7 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.CompanyMembership.OwnerRequired] = HttpStatusCode.Forbidden,
         [ExceptionCodes.CompanyInvitation.EmailMismatch] = HttpStatusCode.Forbidden,
         [ExceptionCodes.CompanyInvitation.VerifiedUserEmailRequired] = HttpStatusCode.Forbidden,
+        [ExceptionCodes.Consent.Required] = HttpStatusCode.Forbidden,
 
         // Unknown records, links or files.
         [ExceptionCodes.IndividualProfile.NotFound] = HttpStatusCode.NotFound,
@@ -29,6 +30,7 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.Job.NotFound] = HttpStatusCode.NotFound,
         [ExceptionCodes.JobApplication.NotFound] = HttpStatusCode.NotFound,
         [ExceptionCodes.JobApplication.JobNotFound] = HttpStatusCode.NotFound,
+        [ExceptionCodes.MyAccount.UserNotFound] = HttpStatusCode.NotFound,
 
         // Links that existed but can no longer be used.
         [ExceptionCodes.CompanyInvitation.Expired] = HttpStatusCode.Gone,
@@ -41,6 +43,8 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.ResumeParse.InvalidState] = HttpStatusCode.Conflict,
         [ExceptionCodes.Job.InvalidState] = HttpStatusCode.Conflict,
         [ExceptionCodes.JobApplication.InvalidStage] = HttpStatusCode.Conflict,
+        [ExceptionCodes.Consent.OutdatedVersion] = HttpStatusCode.Conflict,
+        [ExceptionCodes.MyAccount.LastCompanyOwner] = HttpStatusCode.Conflict,
 
         // Uploaded files.
         [ExceptionCodes.ResumeDocument.TooLarge] = HttpStatusCode.RequestEntityTooLarge,

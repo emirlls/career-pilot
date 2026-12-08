@@ -61,6 +61,10 @@ public class ResumeDocumentManager : DomainService
             processed.Content.LongLength,
             Clock.Now
         );
+        if (await _iResumeDocumentRepository.FindDefaultAsync(userId, cancellationToken) is null)
+        {
+            document.MarkAsDefault();
+        }
 
         await _iBlobContainer.SaveAsync(blobName, processed.Content, overrideExisting: false, cancellationToken);
         try
@@ -72,6 +76,26 @@ public class ResumeDocumentManager : DomainService
             await _iBlobContainer.DeleteAsync(blobName, cancellationToken);
             throw;
         }
+    }
+
+    /// <summary>Makes the document the user's default resume; the previous default stops being one.</summary>
+    public async Task<ResumeDocument> SetDefaultAsync(ResumeDocument document, CancellationToken cancellationToken = default)
+    {
+        if (document.IsDefault)
+        {
+            return document;
+        }
+
+        var current = await _iResumeDocumentRepository.FindDefaultAsync(document.UserId, cancellationToken);
+        if (current is not null)
+        {
+            // Saved first: the unique "one default per user" index must never see two defaults at once.
+            current.ClearDefault();
+            await _iResumeDocumentRepository.UpdateAsync(current, autoSave: true, cancellationToken);
+        }
+
+        document.MarkAsDefault();
+        return await _iResumeDocumentRepository.UpdateAsync(document, autoSave: true, cancellationToken);
     }
 
     public async Task<ResumeDocumentFile> GetFileAsync(ResumeDocument document, CancellationToken cancellationToken = default)
@@ -95,6 +119,11 @@ public class ResumeDocumentManager : DomainService
 
         await _iResumeParseRepository.DeleteManyAsync(parses, autoSave: true, cancellationToken);
         await _iResumeDocumentRepository.DeleteAsync(document, autoSave: true, cancellationToken);
+        if (document.IsDefault)
+        {
+            await PromoteLatestAsDefaultAsync(document, cancellationToken);
+        }
+
         DeleteBlobsAfterCommit(blobNames);
     }
 
@@ -114,6 +143,18 @@ public class ResumeDocumentManager : DomainService
 
         var bytes = await _iBlobContainer.GetAllBytesOrNullAsync(parse.ExtractedTextBlobName, cancellationToken);
         return bytes is null ? null : Encoding.UTF8.GetString(bytes);
+    }
+
+    private async Task PromoteLatestAsDefaultAsync(ResumeDocument deleted, CancellationToken cancellationToken)
+    {
+        var latest = await _iResumeDocumentRepository.FindLatestOwnedAsync(deleted.UserId, deleted.Id, cancellationToken);
+        if (latest is null)
+        {
+            return;
+        }
+
+        latest.MarkAsDefault();
+        await _iResumeDocumentRepository.UpdateAsync(latest, autoSave: true, cancellationToken);
     }
 
     private void DeleteBlobsAfterCommit(IReadOnlyCollection<string> blobNames)

@@ -37,7 +37,7 @@ public class ResumeFlowTests : CareerPilotApplicationTestBase
 
         await ResumeParseAppService.UpdateDraftAsync(queued.Id,
             new ResumeParseDraftUpdateDto(completed.Result with { Headline = "Senior Backend Developer" }));
-        var approved = await ResumeParseAppService.ApproveAsync(queued.Id);
+        var approved = await ResumeParseAppService.ApproveAsync(queued.Id, new ResumeParseApproveDto(ApplyLanguages: false, SkillNames: ["postgresql"]));
 
         approved.Status.ShouldBe(ResumeParseStatus.Approved);
         approved.ProfileAppliedFields.ShouldContain(IndividualProfileConstants.AppliedFields.Headline);
@@ -46,6 +46,11 @@ public class ResumeFlowTests : CareerPilotApplicationTestBase
         profile.LastName.ShouldBe("Yılmaz");
         profile.Headline.ShouldBe("Senior Backend Developer");
         profile.Location.ShouldBe("İstanbul");
+        profile.Experiences.Single().Company.ShouldBe("Acme");
+        profile.Education.Single().Institution.ShouldBe("Boğaziçi Üniversitesi");
+        profile.Skills.ShouldBe(["PostgreSQL"]);
+        profile.Languages.ShouldBeEmpty();
+        approved.ProfileAppliedFields.ShouldNotContain(IndividualProfileConstants.AppliedFields.Languages);
     }
 
     [Fact]
@@ -61,7 +66,7 @@ public class ResumeFlowTests : CareerPilotApplicationTestBase
         var failed = await ResumeParseAppService.GetAsync(parse.Id);
         failed.Status.ShouldBe(ResumeParseStatus.Failed);
         failed.FailureCode.ShouldBe(ExceptionCodes.LocalAiService.UnprocessableDocument);
-        await Should.ThrowAsync<BusinessException>(ResumeParseAppService.ApproveAsync(parse.Id));
+        await Should.ThrowAsync<BusinessException>(ResumeParseAppService.ApproveAsync(parse.Id, new ResumeParseApproveDto()));
     }
 
     [Theory]
@@ -103,11 +108,28 @@ public class ResumeFlowTests : CareerPilotApplicationTestBase
 
         await AsUserAsync(TestUsers.Mehmet, async () =>
         {
+            await AcceptAllConsentsAsync();
             (await Should.ThrowAsync<BusinessException>(ResumeDocumentAppService.GetAsync(document.Id)))
                 .Code.ShouldBe(ExceptionCodes.ResumeDocument.NotFound);
             (await Should.ThrowAsync<BusinessException>(ResumeParseAppService.CreateAsync(document.Id)))
                 .Code.ShouldBe(ExceptionCodes.ResumeDocument.NotFound);
             (await ResumeDocumentAppService.GetListAsync(new ResumeDocumentListInput())).TotalCount.ShouldBe(0);
         });
+    }
+
+    [Fact]
+    public async Task The_first_resume_is_the_default_until_another_is_chosen_and_deleting_it_promotes_the_latest()
+    {
+        var first = await UploadResumeAsync();
+        var second = await UploadResumeAsync("cv.docx", TestDocuments.Docx);
+        first.IsDefault.ShouldBeTrue();
+        second.IsDefault.ShouldBeFalse();
+
+        var chosen = await ResumeDocumentAppService.SetDefaultAsync(second.Id);
+        chosen.IsDefault.ShouldBeTrue();
+        (await ResumeDocumentAppService.GetAsync(first.Id)).IsDefault.ShouldBeFalse();
+
+        await ResumeDocumentAppService.DeleteAsync(second.Id);
+        (await ResumeDocumentAppService.GetAsync(first.Id)).IsDefault.ShouldBeTrue();
     }
 }

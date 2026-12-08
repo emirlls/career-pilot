@@ -1,7 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text.Json;
 using CareerPilot.Dtos.Jobs;
 using CareerPilot.Entities.Jobs;
 using CareerPilot.Extensions;
@@ -36,19 +33,7 @@ public class JobMapper : ITransientDependency
     }
 
     /// <summary>Stores a list trimmed and without blank or duplicate (case-insensitive) values.</summary>
-    public string SerializeList(IEnumerable<string>? values)
-    {
-        var normalized = (values ?? [])
-            .Select(value => value.TrimToNull())
-            .OfType<string>()
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+    public string SerializeList(IEnumerable<string>? values) => JsonListSerializer.SerializeTexts(values);
 
-        return JsonSerializer.Serialize(normalized, JsonSerializerOptionsProvider.Web);
-    }
-
-    private static IReadOnlyList<string> DeserializeList(string json)
-    {
-        return JsonSerializer.Deserialize<string[]>(json, JsonSerializerOptionsProvider.Web) ?? [];
-    }
+    private static IReadOnlyList<string> DeserializeList(string json) => JsonListSerializer.Deserialize<string>(json);
 }

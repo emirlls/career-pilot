@@ -22,6 +22,8 @@ namespace CareerPilot.Migrations
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: true),
                     user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    kind = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    job_id = table.Column<Guid>(type: "uuid", nullable: true),
                     status = table.Column<string>(type: "character varying(24)", maxLength: 24, nullable: false),
                     input_json = table.Column<string>(type: "text", nullable: false),
                     result = table.Column<string>(type: "text", nullable: true),
@@ -125,7 +127,10 @@ namespace CareerPilot.Migrations
                     location = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
                     summary = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     career_goal = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    work_preference = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: true),
+                    target_positions_json = table.Column<string>(type: "text", nullable: false),
+                    preferred_locations_json = table.Column<string>(type: "text", nullable: false),
+                    work_modes_json = table.Column<string>(type: "text", nullable: false),
+                    employment_types_json = table.Column<string>(type: "text", nullable: false),
                     extra_properties = table.Column<string>(type: "text", nullable: false),
                     concurrency_stamp = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
                     creation_time = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -371,6 +376,7 @@ namespace CareerPilot.Migrations
                     size_in_bytes = table.Column<long>(type: "bigint", nullable: false),
                     uploaded_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     current_parse_version = table.Column<int>(type: "integer", nullable: false),
+                    is_default = table.Column<bool>(type: "boolean", nullable: false),
                     extra_properties = table.Column<string>(type: "text", nullable: false),
                     concurrency_stamp = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
                     creation_time = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -507,6 +513,29 @@ namespace CareerPilot.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "user_consents",
+                schema: "career_pilot",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    type = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    version = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    accepted_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    withdrawn_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    extra_properties = table.Column<string>(type: "text", nullable: false),
+                    concurrency_stamp = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
+                    creation_time = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    creator_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    last_modification_time = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    last_modifier_id = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_consents", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "user_delegations",
                 columns: table => new
                 {
@@ -563,6 +592,123 @@ namespace CareerPilot.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_users", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "individual_profile_certifications",
+                schema: "career_pilot",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    individual_profile_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    issuer = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    issue_date = table.Column<string>(type: "character varying(7)", maxLength: 7, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_individual_profile_certifications", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_individual_profile_certifications_individual_profiles_indiv~",
+                        column: x => x.individual_profile_id,
+                        principalSchema: "career_pilot",
+                        principalTable: "individual_profiles",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "individual_profile_educations",
+                schema: "career_pilot",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    individual_profile_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    institution = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    degree = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    field = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    start_date = table.Column<string>(type: "character varying(7)", maxLength: 7, nullable: true),
+                    end_date = table.Column<string>(type: "character varying(7)", maxLength: 7, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_individual_profile_educations", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_individual_profile_educations_individual_profiles_individua~",
+                        column: x => x.individual_profile_id,
+                        principalSchema: "career_pilot",
+                        principalTable: "individual_profiles",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "individual_profile_experiences",
+                schema: "career_pilot",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    individual_profile_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    start_date = table.Column<string>(type: "character varying(7)", maxLength: 7, nullable: true),
+                    end_date = table.Column<string>(type: "character varying(7)", maxLength: 7, nullable: true),
+                    is_current = table.Column<bool>(type: "boolean", nullable: false),
+                    description = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_individual_profile_experiences", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_individual_profile_experiences_individual_profiles_individu~",
+                        column: x => x.individual_profile_id,
+                        principalSchema: "career_pilot",
+                        principalTable: "individual_profiles",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "individual_profile_languages",
+                schema: "career_pilot",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    individual_profile_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    level = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_individual_profile_languages", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_individual_profile_languages_individual_profiles_individual~",
+                        column: x => x.individual_profile_id,
+                        principalSchema: "career_pilot",
+                        principalTable: "individual_profiles",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "individual_profile_skills",
+                schema: "career_pilot",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    individual_profile_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_individual_profile_skills", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_individual_profile_skills_individual_profiles_individual_pr~",
+                        column: x => x.individual_profile_id,
+                        principalSchema: "career_pilot",
+                        principalTable: "individual_profiles",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -948,6 +1094,12 @@ namespace CareerPilot.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "ix_ai_tasks_job_id",
+                schema: "career_pilot",
+                table: "ai_tasks",
+                column: "job_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_ai_tasks_status_next_attempt_at",
                 schema: "career_pilot",
                 table: "ai_tasks",
@@ -984,6 +1136,36 @@ namespace CareerPilot.Migrations
                 schema: "career_pilot",
                 table: "company_memberships",
                 columns: new[] { "user_id", "is_active" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_individual_profile_certifications_individual_profile_id",
+                schema: "career_pilot",
+                table: "individual_profile_certifications",
+                column: "individual_profile_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_individual_profile_educations_individual_profile_id",
+                schema: "career_pilot",
+                table: "individual_profile_educations",
+                column: "individual_profile_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_individual_profile_experiences_individual_profile_id",
+                schema: "career_pilot",
+                table: "individual_profile_experiences",
+                column: "individual_profile_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_individual_profile_languages_individual_profile_id",
+                schema: "career_pilot",
+                table: "individual_profile_languages",
+                column: "individual_profile_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_individual_profile_skills_individual_profile_id",
+                schema: "career_pilot",
+                table: "individual_profile_skills",
+                column: "individual_profile_id");
 
             migrationBuilder.CreateIndex(
                 name: "ix_individual_profiles_user_id",
@@ -1116,6 +1298,14 @@ namespace CareerPilot.Migrations
                 columns: new[] { "user_id", "uploaded_at" });
 
             migrationBuilder.CreateIndex(
+                name: "ux_resume_documents_user_id_default",
+                schema: "career_pilot",
+                table: "resume_documents",
+                column: "user_id",
+                unique: true,
+                filter: "is_default = TRUE");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_resume_parses_resume_document_id_version",
                 schema: "career_pilot",
                 table: "resume_parses",
@@ -1207,6 +1397,13 @@ namespace CareerPilot.Migrations
                 column: "user_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_user_consents_user_id_type",
+                schema: "career_pilot",
+                table: "user_consents",
+                columns: new[] { "user_id", "type" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "ix_user_logins_login_provider_provider_key",
                 table: "user_logins",
                 columns: new[] { "login_provider", "provider_key" });
@@ -1266,7 +1463,23 @@ namespace CareerPilot.Migrations
                 schema: "career_pilot");
 
             migrationBuilder.DropTable(
-                name: "individual_profiles",
+                name: "individual_profile_certifications",
+                schema: "career_pilot");
+
+            migrationBuilder.DropTable(
+                name: "individual_profile_educations",
+                schema: "career_pilot");
+
+            migrationBuilder.DropTable(
+                name: "individual_profile_experiences",
+                schema: "career_pilot");
+
+            migrationBuilder.DropTable(
+                name: "individual_profile_languages",
+                schema: "career_pilot");
+
+            migrationBuilder.DropTable(
+                name: "individual_profile_skills",
                 schema: "career_pilot");
 
             migrationBuilder.DropTable(
@@ -1323,6 +1536,10 @@ namespace CareerPilot.Migrations
                 name: "user_claims");
 
             migrationBuilder.DropTable(
+                name: "user_consents",
+                schema: "career_pilot");
+
+            migrationBuilder.DropTable(
                 name: "user_delegations");
 
             migrationBuilder.DropTable(
@@ -1342,6 +1559,10 @@ namespace CareerPilot.Migrations
 
             migrationBuilder.DropTable(
                 name: "user_tokens");
+
+            migrationBuilder.DropTable(
+                name: "individual_profiles",
+                schema: "career_pilot");
 
             migrationBuilder.DropTable(
                 name: "job_applications",
