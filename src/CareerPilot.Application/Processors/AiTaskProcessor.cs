@@ -27,15 +27,15 @@ namespace CareerPilot.Processors;
 /// </summary>
 public class AiTaskProcessor : ITransientDependency
 {
-    private readonly IAiTaskRepository _iAiTaskRepository;
-    private readonly IChatCompletionProvider _iChatCompletionProvider;
-    private readonly IJobRequirementExtractionProvider _iJobRequirementExtractionProvider;
-    private readonly IInterviewCoachProvider _iInterviewCoachProvider;
+    private readonly IAiTaskRepository _aiTaskRepository;
+    private readonly IChatCompletionProvider _chatCompletionProvider;
+    private readonly IJobRequirementExtractionProvider _jobRequirementExtractionProvider;
+    private readonly IInterviewCoachProvider _interviewCoachProvider;
     private readonly CareerAssistantResponder _careerAssistantResponder;
     private readonly InterviewPracticeResultApplier _interviewPracticeResultApplier;
-    private readonly IDataFilter _iDataFilter;
-    private readonly IUnitOfWorkManager _iUnitOfWorkManager;
-    private readonly IClock _iClock;
+    private readonly IDataFilter _dataFilter;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
+    private readonly IClock _clock;
 
     public ILogger<AiTaskProcessor> Logger { get; set; } = NullLogger<AiTaskProcessor>.Instance;
 
@@ -51,15 +51,15 @@ public class AiTaskProcessor : ITransientDependency
         IClock clock
     )
     {
-        _iAiTaskRepository = aiTaskRepository;
-        _iChatCompletionProvider = chatCompletionProvider;
-        _iJobRequirementExtractionProvider = jobRequirementExtractionProvider;
-        _iInterviewCoachProvider = interviewCoachProvider;
+        _aiTaskRepository = aiTaskRepository;
+        _chatCompletionProvider = chatCompletionProvider;
+        _jobRequirementExtractionProvider = jobRequirementExtractionProvider;
+        _interviewCoachProvider = interviewCoachProvider;
         _careerAssistantResponder = careerAssistantResponder;
         _interviewPracticeResultApplier = interviewPracticeResultApplier;
-        _iDataFilter = dataFilter;
-        _iUnitOfWorkManager = unitOfWorkManager;
-        _iClock = clock;
+        _dataFilter = dataFilter;
+        _unitOfWorkManager = unitOfWorkManager;
+        _clock = clock;
     }
 
     /// <returns><c>false</c> when no task was due.</returns>
@@ -80,15 +80,15 @@ public class AiTaskProcessor : ITransientDependency
 
         if (result.Succeeded)
         {
-            aiTask.Complete(result.Content!, result.ModelName!, _iClock.Now);
+            aiTask.Complete(result.Content!, result.ModelName!, _clock.Now);
         }
         else if (result.Failure!.IsTransient)
         {
-            aiTask.RetryOrFail(result.Failure.Code, _iClock.Now);
+            aiTask.RetryOrFail(result.Failure.Code, _clock.Now);
         }
         else
         {
-            aiTask.Fail(result.Failure.Code, _iClock.Now);
+            aiTask.Fail(result.Failure.Code, _clock.Now);
         }
 
         await SaveAsync(aiTask, cancellationToken);
@@ -97,16 +97,16 @@ public class AiTaskProcessor : ITransientDependency
 
     private async Task<AiTask?> ClaimNextAsync(CancellationToken cancellationToken)
     {
-        using (_iDataFilter.Disable<IMultiTenant>())
+        using (_dataFilter.Disable<IMultiTenant>())
         {
-            using var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
-            var now = _iClock.Now;
+            using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+            var now = _clock.Now;
             var staleBefore = now.AddMinutes(-AiTaskConstants.StaleProcessingMinutes);
-            var aiTask = await _iAiTaskRepository.FindNextDueAsync(now, staleBefore, cancellationToken);
+            var aiTask = await _aiTaskRepository.FindNextDueAsync(now, staleBefore, cancellationToken);
             if (aiTask is not null)
             {
                 aiTask.Start(now, staleBefore);
-                await _iAiTaskRepository.UpdateAsync(aiTask, autoSave: true, cancellationToken);
+                await _aiTaskRepository.UpdateAsync(aiTask, autoSave: true, cancellationToken);
             }
 
             await unitOfWork.CompleteAsync(cancellationToken);
@@ -144,7 +144,7 @@ public class AiTaskProcessor : ITransientDependency
             return InvalidInput();
         }
 
-        return await _iChatCompletionProvider.CompleteAsync(request, cancellationToken);
+        return await _chatCompletionProvider.CompleteAsync(request, cancellationToken);
     }
 
     private async Task<ChatCompletionResult> ExtractJobRequirementsAsync(AiTask aiTask, CancellationToken cancellationToken)
@@ -155,7 +155,7 @@ public class AiTaskProcessor : ITransientDependency
             return InvalidInput();
         }
 
-        var result = await _iJobRequirementExtractionProvider.ExtractAsync(request, cancellationToken);
+        var result = await _jobRequirementExtractionProvider.ExtractAsync(request, cancellationToken);
         return result.Succeeded
             ? ChatCompletionResult.Success(result.ModelName!, JsonSerializer.Serialize(result.Requirements, JsonSerializerOptionsProvider.Web))
             : ChatCompletionResult.Failed(result.Failure!);
@@ -180,7 +180,7 @@ public class AiTaskProcessor : ITransientDependency
             return InvalidInput();
         }
 
-        var result = await _iInterviewCoachProvider.GenerateQuestionsAsync(request, cancellationToken);
+        var result = await _interviewCoachProvider.GenerateQuestionsAsync(request, cancellationToken);
         return result.Succeeded
             ? ChatCompletionResult.Success(result.ModelName!, JsonSerializer.Serialize(result.Questions, JsonSerializerOptionsProvider.Web))
             : ChatCompletionResult.Failed(result.Failure!);
@@ -194,7 +194,7 @@ public class AiTaskProcessor : ITransientDependency
             return InvalidInput();
         }
 
-        var result = await _iInterviewCoachProvider.GiveFeedbackAsync(request, cancellationToken);
+        var result = await _interviewCoachProvider.GiveFeedbackAsync(request, cancellationToken);
         return result.Succeeded
             ? ChatCompletionResult.Success(result.ModelName!, JsonSerializer.Serialize(result.Feedback, JsonSerializerOptionsProvider.Web))
             : ChatCompletionResult.Failed(result.Failure!);
@@ -219,10 +219,10 @@ public class AiTaskProcessor : ITransientDependency
 
     private async Task SaveAsync(AiTask aiTask, CancellationToken cancellationToken)
     {
-        using (_iDataFilter.Disable<IMultiTenant>())
+        using (_dataFilter.Disable<IMultiTenant>())
         {
-            using var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
-            await _iAiTaskRepository.UpdateAsync(aiTask, autoSave: true, cancellationToken);
+            using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+            await _aiTaskRepository.UpdateAsync(aiTask, autoSave: true, cancellationToken);
             await _interviewPracticeResultApplier.ApplyAsync(aiTask, cancellationToken);
             await unitOfWork.CompleteAsync(cancellationToken);
         }

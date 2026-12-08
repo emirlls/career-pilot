@@ -15,11 +15,11 @@ public class IndividualProfileManager : DomainService
 {
     private const char NameSeparator = ' ';
 
-    private readonly IIndividualProfileRepository _iIndividualProfileRepository;
+    private readonly IIndividualProfileRepository _individualProfileRepository;
 
     public IndividualProfileManager(IIndividualProfileRepository individualProfileRepository)
     {
-        _iIndividualProfileRepository = individualProfileRepository;
+        _individualProfileRepository = individualProfileRepository;
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ public class IndividualProfileManager : DomainService
     )
     {
         var appliedFields = new List<string>();
-        var profile = await _iIndividualProfileRepository.FindByUserIdAsync(userId, includeDetails: true, cancellationToken);
+        var profile = await _individualProfileRepository.FindByUserIdAsync(userId, includeDetails: true, cancellationToken);
         var isNew = profile is null;
 
         if (profile is null)
@@ -55,11 +55,11 @@ public class IndividualProfileManager : DomainService
 
         if (isNew)
         {
-            await _iIndividualProfileRepository.InsertAsync(profile, cancellationToken: cancellationToken);
+            await _individualProfileRepository.InsertAsync(profile, cancellationToken: cancellationToken);
         }
         else if (appliedFields.Count > 0)
         {
-            await _iIndividualProfileRepository.UpdateAsync(profile, cancellationToken: cancellationToken);
+            await _individualProfileRepository.UpdateAsync(profile, cancellationToken: cancellationToken);
         }
 
         return appliedFields;

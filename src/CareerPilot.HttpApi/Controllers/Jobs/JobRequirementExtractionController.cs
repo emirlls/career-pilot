@@ -16,22 +16,22 @@ namespace CareerPilot.Controllers.Jobs;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class JobRequirementExtractionController : CareerPilotController, IJobRequirementExtractionAppService
 {
-    private readonly IJobRequirementExtractionAppService _iJobRequirementExtractionAppService;
+    private readonly IJobRequirementExtractionAppService _jobRequirementExtractionAppService;
 
     public JobRequirementExtractionController(IJobRequirementExtractionAppService jobRequirementExtractionAppService)
     {
-        _iJobRequirementExtractionAppService = jobRequirementExtractionAppService;
+        _jobRequirementExtractionAppService = jobRequirementExtractionAppService;
     }
 
     /// <summary>Queues requirement extraction for a personal job; poll the returned AI task.</summary>
     [HttpPost("jobs/personal/{jobId:guid}/requirement-extraction")]
     [Authorize(JobPermissions.ManagePersonal)]
     public async Task<AiTaskDto> ExtractPersonalAsync(Guid jobId, CancellationToken cancellationToken = default)
-        => await _iJobRequirementExtractionAppService.ExtractPersonalAsync(jobId, cancellationToken);
+        => await _jobRequirementExtractionAppService.ExtractPersonalAsync(jobId, cancellationToken);
 
     /// <summary>Queues requirement extraction for a job of the current company; poll the returned AI task.</summary>
     [HttpPost("jobs/company/{jobId:guid}/requirement-extraction")]
     [Authorize(JobPermissions.ManageCompany)]
     public async Task<AiTaskDto> ExtractCompanyAsync(Guid jobId, CancellationToken cancellationToken = default)
-        => await _iJobRequirementExtractionAppService.ExtractCompanyAsync(jobId, cancellationToken);
+        => await _jobRequirementExtractionAppService.ExtractCompanyAsync(jobId, cancellationToken);
 }

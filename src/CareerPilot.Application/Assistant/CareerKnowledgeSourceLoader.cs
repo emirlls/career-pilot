@@ -33,14 +33,14 @@ public class CareerKnowledgeSourceLoader : ITransientDependency
     private const string PreferredPrefix = "Tercih sebebi: ";
     private const string Separator = " — ";
 
-    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
-    private readonly IResumeParseRepository _iResumeParseRepository;
-    private readonly IJobRepository _iJobRepository;
-    private readonly ICareerNoteRepository _iCareerNoteRepository;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
+    private readonly IResumeParseRepository _resumeParseRepository;
+    private readonly IJobRepository _jobRepository;
+    private readonly ICareerNoteRepository _careerNoteRepository;
     private readonly ResumeParseMapper _resumeParseMapper;
     private readonly JobMatchMapper _jobMatchMapper;
-    private readonly IDataFilter _iDataFilter;
-    private readonly IUnitOfWorkManager _iUnitOfWorkManager;
+    private readonly IDataFilter _dataFilter;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
 
     public CareerKnowledgeSourceLoader(
         IResumeDocumentRepository resumeDocumentRepository,
@@ -53,22 +53,22 @@ public class CareerKnowledgeSourceLoader : ITransientDependency
         IUnitOfWorkManager unitOfWorkManager
     )
     {
-        _iResumeDocumentRepository = resumeDocumentRepository;
-        _iResumeParseRepository = resumeParseRepository;
-        _iJobRepository = jobRepository;
-        _iCareerNoteRepository = careerNoteRepository;
+        _resumeDocumentRepository = resumeDocumentRepository;
+        _resumeParseRepository = resumeParseRepository;
+        _jobRepository = jobRepository;
+        _careerNoteRepository = careerNoteRepository;
         _resumeParseMapper = resumeParseMapper;
         _jobMatchMapper = jobMatchMapper;
-        _iDataFilter = dataFilter;
-        _iUnitOfWorkManager = unitOfWorkManager;
+        _dataFilter = dataFilter;
+        _unitOfWorkManager = unitOfWorkManager;
     }
 
     public async Task<IReadOnlyList<KnowledgeSource>> LoadAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         // Runs in a background worker without a tenant: every query is scoped by the owner instead.
-        using (_iDataFilter.Disable<IMultiTenant>())
+        using (_dataFilter.Disable<IMultiTenant>())
         {
-            using var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
+            using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
             var sources = new List<KnowledgeSource>();
             await AddResumesAsync(sources, userId, cancellationToken);
             await AddJobsAsync(sources, userId, cancellationToken);
@@ -80,10 +80,10 @@ public class CareerKnowledgeSourceLoader : ITransientDependency
 
     private async Task AddResumesAsync(List<KnowledgeSource> sources, Guid userId, CancellationToken cancellationToken)
     {
-        var documents = await _iResumeDocumentRepository.GetOwnedListAsync(userId, 0, CareerAssistantConstants.MaxSearchedResumes, cancellationToken);
+        var documents = await _resumeDocumentRepository.GetOwnedListAsync(userId, 0, CareerAssistantConstants.MaxSearchedResumes, cancellationToken);
         foreach (var document in documents)
         {
-            var parse = (await _iResumeParseRepository.GetOwnedListByDocumentAsync(document.Id, userId, cancellationToken))
+            var parse = (await _resumeParseRepository.GetOwnedListByDocumentAsync(document.Id, userId, cancellationToken))
                 .FirstOrDefault(p => p.Status == ResumeParseStatus.Approved);
             var resume = _resumeParseMapper.DeserializeResult(parse?.ParsedResultJson);
             if (resume is null)
@@ -132,7 +132,7 @@ public class CareerKnowledgeSourceLoader : ITransientDependency
 
     private async Task AddJobsAsync(List<KnowledgeSource> sources, Guid userId, CancellationToken cancellationToken)
     {
-        var jobs = await _iJobRepository.GetPersonalListAsync(userId, 0, CareerAssistantConstants.MaxSearchedJobs, cancellationToken);
+        var jobs = await _jobRepository.GetPersonalListAsync(userId, 0, CareerAssistantConstants.MaxSearchedJobs, cancellationToken);
         foreach (var job in jobs)
         {
             var label = Label(job.Title + Separator + job.CompanyName);
@@ -160,7 +160,7 @@ public class CareerKnowledgeSourceLoader : ITransientDependency
 
     private async Task AddNotesAsync(List<KnowledgeSource> sources, Guid userId, CancellationToken cancellationToken)
     {
-        var notes = await _iCareerNoteRepository.GetOwnedListAsync(userId, null, null, 0, CareerAssistantConstants.MaxSearchedNotes, cancellationToken);
+        var notes = await _careerNoteRepository.GetOwnedListAsync(userId, null, null, 0, CareerAssistantConstants.MaxSearchedNotes, cancellationToken);
         foreach (var note in notes)
         {
             var label = Label(note.Title);

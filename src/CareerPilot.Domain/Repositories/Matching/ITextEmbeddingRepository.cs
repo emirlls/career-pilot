@@ -24,6 +24,18 @@ public interface ITextEmbeddingRepository : IRepository<TextEmbedding, Guid>
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    /// Vectors of several sources of one company (candidate resumes): scoped to that tenant explicitly, never to another.
+    /// </summary>
+    Task<List<TextEmbedding>> GetCompanyListAsync(
+        Guid tenantId,
+        EmbeddingSourceType sourceType,
+        IReadOnlyCollection<Guid> sourceIds,
+        string modelName,
+        string inputVersion,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>Removes the source's vectors that are no longer needed: other texts, models or input versions.</summary>
     Task DeleteStaleAsync(
         Guid ownerUserId,

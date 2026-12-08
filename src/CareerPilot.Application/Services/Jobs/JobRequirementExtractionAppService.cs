@@ -23,8 +23,8 @@ namespace CareerPilot.Services.Jobs;
 [Authorize]
 public class JobRequirementExtractionAppService : CareerPilotAppService, IJobRequirementExtractionAppService
 {
-    private readonly IJobRepository _iJobRepository;
-    private readonly IAiTaskRepository _iAiTaskRepository;
+    private readonly IJobRepository _jobRepository;
+    private readonly IAiTaskRepository _aiTaskRepository;
     private readonly ConsentManager _consentManager;
     private readonly AiTaskMapper _aiTaskMapper;
 
@@ -35,8 +35,8 @@ public class JobRequirementExtractionAppService : CareerPilotAppService, IJobReq
         AiTaskMapper aiTaskMapper
     )
     {
-        _iJobRepository = jobRepository;
-        _iAiTaskRepository = aiTaskRepository;
+        _jobRepository = jobRepository;
+        _aiTaskRepository = aiTaskRepository;
         _consentManager = consentManager;
         _aiTaskMapper = aiTaskMapper;
     }
@@ -44,7 +44,7 @@ public class JobRequirementExtractionAppService : CareerPilotAppService, IJobReq
     [Authorize(JobPermissions.ManagePersonal)]
     public async Task<AiTaskDto> ExtractPersonalAsync(Guid jobId, CancellationToken cancellationToken = default)
     {
-        var job = await _iJobRepository.FindPersonalAsync(jobId, CurrentUser.GetId(), cancellationToken)
+        var job = await _jobRepository.FindPersonalAsync(jobId, CurrentUser.GetId(), cancellationToken)
                   ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
 
         return await QueueAsync(job, cancellationToken);
@@ -58,7 +58,7 @@ public class JobRequirementExtractionAppService : CareerPilotAppService, IJobReq
             throw new BusinessException(ExceptionCodes.Job.TenantRequired);
         }
 
-        var job = await _iJobRepository.FindCompanyAsync(jobId, cancellationToken)
+        var job = await _jobRepository.FindCompanyAsync(jobId, cancellationToken)
                   ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
 
         return await QueueAsync(job, cancellationToken);
@@ -81,7 +81,7 @@ public class JobRequirementExtractionAppService : CareerPilotAppService, IJobReq
             job.Id
         );
 
-        await _iAiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
+        await _aiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
         return _aiTaskMapper.ToDto(aiTask);
     }
 }

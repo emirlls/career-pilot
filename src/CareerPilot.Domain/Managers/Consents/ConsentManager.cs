@@ -12,11 +12,11 @@ namespace CareerPilot.Managers.Consents;
 
 public class ConsentManager : DomainService
 {
-    private readonly IUserConsentRepository _iUserConsentRepository;
+    private readonly IUserConsentRepository _userConsentRepository;
 
     public ConsentManager(IUserConsentRepository userConsentRepository)
     {
-        _iUserConsentRepository = userConsentRepository;
+        _userConsentRepository = userConsentRepository;
     }
 
     public static string GetCurrentVersion(ConsentType type)
@@ -28,7 +28,7 @@ public class ConsentManager : DomainService
 
     public async Task<bool> IsGrantedAsync(Guid userId, ConsentType type, CancellationToken cancellationToken = default)
     {
-        var consent = await _iUserConsentRepository.FindByUserAsync(userId, type, cancellationToken);
+        var consent = await _userConsentRepository.FindByUserAsync(userId, type, cancellationToken);
         return consent is not null && consent.IsGranted(GetCurrentVersion(type));
     }
 
@@ -49,26 +49,26 @@ public class ConsentManager : DomainService
             throw new BusinessException(ExceptionCodes.Consent.OutdatedVersion);
         }
 
-        var consent = await _iUserConsentRepository.FindByUserAsync(userId, type, cancellationToken);
+        var consent = await _userConsentRepository.FindByUserAsync(userId, type, cancellationToken);
         if (consent is null)
         {
             consent = new UserConsent(GuidGenerator.Create(), userId, type, version, Clock.Now);
-            return await _iUserConsentRepository.InsertAsync(consent, autoSave: true, cancellationToken);
+            return await _userConsentRepository.InsertAsync(consent, autoSave: true, cancellationToken);
         }
 
         consent.Accept(version, Clock.Now);
-        return await _iUserConsentRepository.UpdateAsync(consent, autoSave: true, cancellationToken);
+        return await _userConsentRepository.UpdateAsync(consent, autoSave: true, cancellationToken);
     }
 
     public async Task WithdrawAsync(Guid userId, ConsentType type, CancellationToken cancellationToken = default)
     {
-        var consent = await _iUserConsentRepository.FindByUserAsync(userId, type, cancellationToken);
+        var consent = await _userConsentRepository.FindByUserAsync(userId, type, cancellationToken);
         if (consent is null)
         {
             return;
         }
 
         consent.Withdraw(Clock.Now);
-        await _iUserConsentRepository.UpdateAsync(consent, autoSave: true, cancellationToken);
+        await _userConsentRepository.UpdateAsync(consent, autoSave: true, cancellationToken);
     }
 }

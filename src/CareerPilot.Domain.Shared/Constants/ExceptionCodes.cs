@@ -34,6 +34,7 @@ public static class ExceptionCodes
         public const string InvalidRole = $"{CodePrefix}001";
         public const string AlreadyActive = $"{CodePrefix}002";
         public const string OwnerRequired = $"{CodePrefix}003";
+        public const string MembershipRequired = $"{CodePrefix}004";
     }
 
     public static class AiTask
@@ -130,5 +131,54 @@ public static class ExceptionCodes
         public const string InvalidInput = $"{CodePrefix}003";
         public const string QuestionNotFound = $"{CodePrefix}004";
         public const string TargetRoleRequired = $"{CodePrefix}005";
+    }
+
+    public static class Candidate
+    {
+        private const string CodePrefix = $"{Prefix}Candidate:";
+        public const string NotFound = $"{CodePrefix}001";
+        public const string InvalidInput = $"{CodePrefix}002";
+        public const string Archived = $"{CodePrefix}003";
+        public const string TenantRequired = $"{CodePrefix}004";
+    }
+
+    public static class CandidateResume
+    {
+        private const string CodePrefix = $"{Prefix}CandidateResume:";
+        public const string NotFound = $"{CodePrefix}001";
+        public const string InvalidState = $"{CodePrefix}002";
+        public const string InvalidDraft = $"{CodePrefix}003";
+    }
+
+    public static class CandidateNote
+    {
+        private const string CodePrefix = $"{Prefix}CandidateNote:";
+        public const string NotFound = $"{CodePrefix}001";
+        public const string InvalidInput = $"{CodePrefix}002";
+        public const string AuthorRequired = $"{CodePrefix}003";
+    }
+
+    public static class Pipeline
+    {
+        private const string CodePrefix = $"{Prefix}Pipeline:";
+        public const string NotFound = $"{CodePrefix}001";
+        public const string AlreadyExists = $"{CodePrefix}002";
+        public const string InvalidStage = $"{CodePrefix}003";
+        public const string InvalidInput = $"{CodePrefix}004";
+    }
+
+    public static class Evaluation
+    {
+        private const string CodePrefix = $"{Prefix}Evaluation:";
+        public const string NotFound = $"{CodePrefix}001";
+        public const string InvalidInput = $"{CodePrefix}002";
+        public const string EvaluatorRequired = $"{CodePrefix}003";
+    }
+
+    public static class TalentSearch
+    {
+        private const string CodePrefix = $"{Prefix}TalentSearch:";
+        public const string InvalidInput = $"{CodePrefix}001";
+        public const string JobHasNoCriteria = $"{CodePrefix}002";
     }
 }

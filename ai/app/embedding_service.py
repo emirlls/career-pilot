@@ -15,7 +15,9 @@ QUERY_INSTRUCTION = "Given a job requirement, retrieve resume passages that show
 QUESTION_INSTRUCTION = (
     "Given a user's career question, retrieve passages from their own resume, saved job postings and notes that help answer it"
 )
-INSTRUCTIONS = {"query": QUERY_INSTRUCTION, "question": QUESTION_INSTRUCTION}
+# A recruiter's free-text search over a company's candidates; like questions, never stored.
+SEARCH_INSTRUCTION = "Given a recruiter's search for a candidate, retrieve resume passages showing the candidate fits it"
+INSTRUCTIONS = {"query": QUERY_INSTRUCTION, "question": QUESTION_INSTRUCTION, "search": SEARCH_INSTRUCTION}
 
 
 def format_input(text: str, input_type: str) -> str:

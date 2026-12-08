@@ -23,12 +23,12 @@ namespace CareerPilot.Services.Companies;
 [Authorize]
 public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvitationAppService
 {
-    private readonly ICompanyInvitationRepository _iCompanyInvitationRepository;
+    private readonly ICompanyInvitationRepository _companyInvitationRepository;
     private readonly CompanyInvitationManager _companyInvitationManager;
     private readonly CompanyMembershipManager _companyMembershipManager;
-    private readonly ITenantRepository _iTenantRepository;
-    private readonly IIdentityUserRepository _iIdentityUserRepository;
-    private readonly IPermissionDataSeeder _iPermissionDataSeeder;
+    private readonly ITenantRepository _tenantRepository;
+    private readonly IIdentityUserRepository _identityUserRepository;
+    private readonly IPermissionDataSeeder _permissionDataSeeder;
     private readonly CompanyMapper _companyMapper;
 
     public CompanyInvitationAppService(
@@ -41,12 +41,12 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
         CompanyMapper companyMapper
     )
     {
-        _iCompanyInvitationRepository = companyInvitationRepository;
+        _companyInvitationRepository = companyInvitationRepository;
         _companyInvitationManager = companyInvitationManager;
         _companyMembershipManager = companyMembershipManager;
-        _iTenantRepository = tenantRepository;
-        _iIdentityUserRepository = identityUserRepository;
-        _iPermissionDataSeeder = permissionDataSeeder;
+        _tenantRepository = tenantRepository;
+        _identityUserRepository = identityUserRepository;
+        _permissionDataSeeder = permissionDataSeeder;
         _companyMapper = companyMapper;
     }
 
@@ -73,7 +73,7 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
         CancellationToken cancellationToken = default
     )
     {
-        if (await _iTenantRepository.FindAsync(input.TenantId, includeDetails: false, cancellationToken) is null)
+        if (await _tenantRepository.FindAsync(input.TenantId, includeDetails: false, cancellationToken) is null)
         {
             throw new BusinessException(ExceptionCodes.CompanyInvitation.TenantNotFound);
         }
@@ -102,7 +102,7 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
         using (CurrentTenant.Change(tenantId))
         {
             var membership = await _companyMembershipManager.JoinAsync(invitation, userId, verifiedEmail, cancellationToken);
-            await _iPermissionDataSeeder.SeedAsync(
+            await _permissionDataSeeder.SeedAsync(
                 UserPermissionValueProvider.ProviderName,
                 userId.ToString(),
                 CareerPilotPermissions.GetCompanyRolePermissions(membership.Role),
@@ -119,10 +119,10 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
         GetRequiredTenantId();
         await _companyMembershipManager.EnsureOwnerAsync(CurrentUser.GetId(), cancellationToken);
 
-        var invitation = await _iCompanyInvitationRepository.FindAsync(id, cancellationToken: cancellationToken)
+        var invitation = await _companyInvitationRepository.FindAsync(id, cancellationToken: cancellationToken)
                          ?? throw new BusinessException(ExceptionCodes.CompanyInvitation.NotFound);
         invitation.Revoke();
-        await _iCompanyInvitationRepository.UpdateAsync(invitation, autoSave: true, cancellationToken);
+        await _companyInvitationRepository.UpdateAsync(invitation, autoSave: true, cancellationToken);
     }
 
     private Guid GetRequiredTenantId()
@@ -135,7 +135,7 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
     {
         using (CurrentTenant.Change(null))
         {
-            var user = await _iIdentityUserRepository.FindAsync(userId, includeDetails: false, cancellationToken);
+            var user = await _identityUserRepository.FindAsync(userId, includeDetails: false, cancellationToken);
             if (user is null || !user.EmailConfirmed || string.IsNullOrWhiteSpace(user.Email))
             {
                 throw new BusinessException(ExceptionCodes.CompanyInvitation.VerifiedUserEmailRequired);

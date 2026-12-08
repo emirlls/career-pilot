@@ -22,13 +22,13 @@ namespace CareerPilot.Services.CareerAssistant;
 [Authorize]
 public class CareerAssistantAppService : CareerPilotAppService, ICareerAssistantAppService
 {
-    private readonly IAiTaskRepository _iAiTaskRepository;
+    private readonly IAiTaskRepository _aiTaskRepository;
     private readonly ConsentManager _consentManager;
     private readonly AiTaskMapper _aiTaskMapper;
 
     public CareerAssistantAppService(IAiTaskRepository aiTaskRepository, ConsentManager consentManager, AiTaskMapper aiTaskMapper)
     {
-        _iAiTaskRepository = aiTaskRepository;
+        _aiTaskRepository = aiTaskRepository;
         _consentManager = consentManager;
         _aiTaskMapper = aiTaskMapper;
     }
@@ -47,7 +47,7 @@ public class CareerAssistantAppService : CareerPilotAppService, ICareerAssistant
             SerializeInput(input),
             Clock.Now
         );
-        await _iAiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
+        await _aiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
 
         return _aiTaskMapper.ToDto(aiTask);
     }

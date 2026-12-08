@@ -22,7 +22,7 @@ namespace CareerPilot.Services.Documents;
 [Authorize]
 public class ResumeDocumentAppService : CareerPilotAppService, IResumeDocumentAppService
 {
-    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
     private readonly ResumeDocumentManager _resumeDocumentManager;
     private readonly ConsentManager _consentManager;
     private readonly ResumeDocumentMapper _resumeDocumentMapper;
@@ -34,7 +34,7 @@ public class ResumeDocumentAppService : CareerPilotAppService, IResumeDocumentAp
         ResumeDocumentMapper resumeDocumentMapper
     )
     {
-        _iResumeDocumentRepository = resumeDocumentRepository;
+        _resumeDocumentRepository = resumeDocumentRepository;
         _resumeDocumentManager = resumeDocumentManager;
         _consentManager = consentManager;
         _resumeDocumentMapper = resumeDocumentMapper;
@@ -59,8 +59,8 @@ public class ResumeDocumentAppService : CareerPilotAppService, IResumeDocumentAp
     )
     {
         var userId = CurrentUser.GetId();
-        var totalCount = await _iResumeDocumentRepository.GetOwnedCountAsync(userId, cancellationToken);
-        var documents = await _iResumeDocumentRepository.GetOwnedListAsync(userId, input.SkipCount, input.MaxResultCount, cancellationToken);
+        var totalCount = await _resumeDocumentRepository.GetOwnedCountAsync(userId, cancellationToken);
+        var documents = await _resumeDocumentRepository.GetOwnedListAsync(userId, input.SkipCount, input.MaxResultCount, cancellationToken);
 
         return new PagedResultDto<ResumeDocumentDto>(totalCount, documents.Select(_resumeDocumentMapper.ToDto).ToList());
     }
@@ -96,7 +96,7 @@ public class ResumeDocumentAppService : CareerPilotAppService, IResumeDocumentAp
 
     private async Task<ResumeDocument> GetOwnedAsync(Guid id, CancellationToken cancellationToken)
     {
-        return await _iResumeDocumentRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
+        return await _resumeDocumentRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.ResumeDocument.NotFound);
     }
 }

@@ -31,13 +31,13 @@ namespace CareerPilot.Processors;
 /// </summary>
 public class JobMatchProcessor : ITransientDependency
 {
-    private readonly IJobMatchRepository _iJobMatchRepository;
+    private readonly IJobMatchRepository _jobMatchRepository;
     private readonly EmbeddingIndexer _embeddingIndexer;
     private readonly JobMatchCalculator _jobMatchCalculator;
     private readonly JobMatchMapper _jobMatchMapper;
-    private readonly IDataFilter _iDataFilter;
-    private readonly IUnitOfWorkManager _iUnitOfWorkManager;
-    private readonly IClock _iClock;
+    private readonly IDataFilter _dataFilter;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
+    private readonly IClock _clock;
 
     public ILogger<JobMatchProcessor> Logger { get; set; } = NullLogger<JobMatchProcessor>.Instance;
 
@@ -51,19 +51,19 @@ public class JobMatchProcessor : ITransientDependency
         IClock clock
     )
     {
-        _iJobMatchRepository = jobMatchRepository;
+        _jobMatchRepository = jobMatchRepository;
         _embeddingIndexer = embeddingIndexer;
         _jobMatchCalculator = jobMatchCalculator;
         _jobMatchMapper = jobMatchMapper;
-        _iDataFilter = dataFilter;
-        _iUnitOfWorkManager = unitOfWorkManager;
-        _iClock = clock;
+        _dataFilter = dataFilter;
+        _unitOfWorkManager = unitOfWorkManager;
+        _clock = clock;
     }
 
     /// <returns><c>false</c> when no match was due.</returns>
     public async Task<bool> ProcessNextAsync(CancellationToken cancellationToken = default)
     {
-        using (_iDataFilter.Disable<IMultiTenant>())
+        using (_dataFilter.Disable<IMultiTenant>())
         {
             var match = await ClaimNextAsync(cancellationToken);
             if (match is null)
@@ -72,21 +72,21 @@ public class JobMatchProcessor : ITransientDependency
             }
 
             var outcome = await RunAsync(match, cancellationToken);
-            using var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+            using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
             if (outcome.Report is not null)
             {
-                match.Complete(_jobMatchMapper.SerializeReport(outcome.Report), outcome.Report.OverallScore, outcome.EmbeddingModel, _iClock.Now);
+                match.Complete(_jobMatchMapper.SerializeReport(outcome.Report), outcome.Report.OverallScore, outcome.EmbeddingModel, _clock.Now);
             }
             else if (outcome.Failure!.IsTransient)
             {
-                match.RetryOrFail(outcome.Failure.Code, _iClock.Now);
+                match.RetryOrFail(outcome.Failure.Code, _clock.Now);
             }
             else
             {
-                match.Fail(outcome.Failure.Code, _iClock.Now);
+                match.Fail(outcome.Failure.Code, _clock.Now);
             }
 
-            await _iJobMatchRepository.UpdateAsync(match, autoSave: true, cancellationToken);
+            await _jobMatchRepository.UpdateAsync(match, autoSave: true, cancellationToken);
             await unitOfWork.CompleteAsync(cancellationToken);
             return true;
         }
@@ -94,14 +94,14 @@ public class JobMatchProcessor : ITransientDependency
 
     private async Task<JobMatch?> ClaimNextAsync(CancellationToken cancellationToken)
     {
-        using var unitOfWork = _iUnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
-        var now = _iClock.Now;
+        using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+        var now = _clock.Now;
         var staleBefore = now.AddMinutes(-JobMatchConstants.StaleProcessingMinutes);
-        var match = await _iJobMatchRepository.FindNextDueAsync(now, staleBefore, cancellationToken);
+        var match = await _jobMatchRepository.FindNextDueAsync(now, staleBefore, cancellationToken);
         if (match is not null)
         {
             match.Start(now, staleBefore);
-            await _iJobMatchRepository.UpdateAsync(match, autoSave: true, cancellationToken);
+            await _jobMatchRepository.UpdateAsync(match, autoSave: true, cancellationToken);
         }
 
         await unitOfWork.CompleteAsync(cancellationToken);

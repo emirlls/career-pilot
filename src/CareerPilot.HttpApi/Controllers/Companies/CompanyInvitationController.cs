@@ -17,18 +17,18 @@ namespace CareerPilot.Controllers.Companies;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class CompanyInvitationController : CareerPilotController, ICompanyInvitationAppService
 {
-    private readonly ICompanyInvitationAppService _iCompanyInvitationAppService;
+    private readonly ICompanyInvitationAppService _companyInvitationAppService;
 
     public CompanyInvitationController(ICompanyInvitationAppService companyInvitationAppService)
     {
-        _iCompanyInvitationAppService = companyInvitationAppService;
+        _companyInvitationAppService = companyInvitationAppService;
     }
 
     /// <summary>Invites a member into the current company. The token is returned only in this response.</summary>
     [HttpPost("company-invitations")]
     [Authorize(CompanyMembershipPermissions.Invite)]
     public async Task<CompanyInvitationDto> CreateAsync(CompanyInvitationCreateDto input, CancellationToken cancellationToken = default)
-        => await _iCompanyInvitationAppService.CreateAsync(input, cancellationToken);
+        => await _companyInvitationAppService.CreateAsync(input, cancellationToken);
 
     /// <summary>Invites the first owner of a provisioned company tenant.</summary>
     [HttpPost("company-invitations/owner")]
@@ -36,16 +36,16 @@ public class CompanyInvitationController : CareerPilotController, ICompanyInvita
     public async Task<CompanyInvitationDto> CreateOwnerAsync(
         CompanyOwnerInvitationCreateDto input,
         CancellationToken cancellationToken = default)
-        => await _iCompanyInvitationAppService.CreateOwnerAsync(input, cancellationToken);
+        => await _companyInvitationAppService.CreateOwnerAsync(input, cancellationToken);
 
     /// <summary>Joins the company of the invitation; needs a confirmed e-mail address matching the invitation.</summary>
     [HttpPost("company-invitations/accept")]
     public async Task<CompanyMembershipDto> AcceptAsync(CompanyInvitationAcceptDto input, CancellationToken cancellationToken = default)
-        => await _iCompanyInvitationAppService.AcceptAsync(input, cancellationToken);
+        => await _companyInvitationAppService.AcceptAsync(input, cancellationToken);
 
     /// <summary>Revokes an unused invitation of the current company.</summary>
     [HttpDelete("company-invitations/{id:guid}")]
     [Authorize(CompanyMembershipPermissions.Invite)]
     public async Task RevokeAsync(Guid id, CancellationToken cancellationToken = default)
-        => await _iCompanyInvitationAppService.RevokeAsync(id, cancellationToken);
+        => await _companyInvitationAppService.RevokeAsync(id, cancellationToken);
 }

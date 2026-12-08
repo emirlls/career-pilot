@@ -107,6 +107,36 @@
 
     "CareerPilot:IndividualProfile:002": "Profil bölümleri geçersiz veya izin verilen sayıyı aşıyor.",
 
-    "CareerPilot:MyAccount:002": "Bir şirketin son aktif sahibisiniz. Hesabı kapatmadan önce sahipliği başka bir üyeye devredin."
+    "CareerPilot:MyAccount:002": "Bir şirketin son aktif sahibisiniz. Hesabı kapatmadan önce sahipliği başka bir üyeye devredin.",
+
+    "Permission:CareerPilot.Candidates": "Adaylar",
+    "Permission:CareerPilot.Candidates.Default": "Adayları görüntüle",
+    "Permission:CareerPilot.Candidates.Manage": "Adayları ve özgeçmişlerini yönet",
+    "Permission:CareerPilot.Candidates.Delete": "Adayları kalıcı olarak sil",
+    "Permission:CareerPilot.Candidates.Note": "Aday notu yaz",
+    "Permission:CareerPilot.Candidates.Search": "Aday ara",
+    "Permission:CareerPilot.Candidates.ManagePipeline": "Pozisyon sürecini yönet",
+    "Permission:CareerPilot.Candidates.Evaluate": "Aday değerlendir",
+    "Permission:CareerPilot.Candidates.ViewAudit": "Aday işlem kaydını görüntüle",
+    "CareerPilot:CompanyMembership:004": "Bu şirketin aktif üyesi olmalısınız.",
+    "CareerPilot:Candidate:001": "Aday bulunamadı.",
+    "CareerPilot:Candidate:002": "Aday bilgileri geçersiz.",
+    "CareerPilot:Candidate:003": "Aday arşivde; önce geri alın.",
+    "CareerPilot:Candidate:004": "Önce bir şirket seçin.",
+    "CareerPilot:CandidateResume:001": "Aday özgeçmişi bulunamadı.",
+    "CareerPilot:CandidateResume:002": "Özgeçmiş mevcut durumunda değiştirilemez.",
+    "CareerPilot:CandidateResume:003": "Özgeçmiş taslağı geçersiz.",
+    "CareerPilot:CandidateNote:001": "Not bulunamadı.",
+    "CareerPilot:CandidateNote:002": "Not geçersiz.",
+    "CareerPilot:CandidateNote:003": "Bu notu yalnızca yazarı değiştirebilir.",
+    "CareerPilot:Pipeline:001": "Aday bu pozisyonun sürecinde değil.",
+    "CareerPilot:Pipeline:002": "Aday zaten bu pozisyonun sürecinde.",
+    "CareerPilot:Pipeline:003": "Aday zaten bu aşamada.",
+    "CareerPilot:Pipeline:004": "Süreç isteği geçersiz.",
+    "CareerPilot:Evaluation:001": "Değerlendirme bulunamadı.",
+    "CareerPilot:Evaluation:002": "Değerlendirme geçersiz.",
+    "CareerPilot:Evaluation:003": "Bu değerlendirmeyi yalnızca değerlendiren kişi değiştirebilir.",
+    "CareerPilot:TalentSearch:001": "Arama geçersiz.",
+    "CareerPilot:TalentSearch:002": "Pozisyonda adaylarla karşılaştırılacak gereksinim yok."
   }
 }

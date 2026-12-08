@@ -12,18 +12,18 @@ public class DatabaseHealthCheck : IHealthCheck
 {
     private const string ProbeSql = "SELECT 1";
 
-    private readonly IConfiguration _iConfiguration;
+    private readonly IConfiguration _configuration;
 
     public DatabaseHealthCheck(IConfiguration configuration)
     {
-        _iConfiguration = configuration;
+        _configuration = configuration;
     }
 
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         try
         {
-            await using var connection = new NpgsqlConnection(_iConfiguration.GetConnectionString(CareerPilotDbProperties.ConnectionStringName));
+            await using var connection = new NpgsqlConnection(_configuration.GetConnectionString(CareerPilotDbProperties.ConnectionStringName));
             await connection.OpenAsync(cancellationToken);
             await using var command = new NpgsqlCommand(ProbeSql, connection);
             await command.ExecuteScalarAsync(cancellationToken);

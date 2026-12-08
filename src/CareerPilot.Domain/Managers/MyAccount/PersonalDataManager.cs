@@ -33,16 +33,16 @@ namespace CareerPilot.Managers.MyAccount;
 /// </summary>
 public class PersonalDataManager : DomainService
 {
-    private readonly ICompanyMembershipRepository _iCompanyMembershipRepository;
-    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
-    private readonly IIndividualProfileRepository _iIndividualProfileRepository;
-    private readonly IJobRepository _iJobRepository;
-    private readonly IJobApplicationRepository _iJobApplicationRepository;
-    private readonly ICareerNoteRepository _iCareerNoteRepository;
-    private readonly IInterviewPracticeRepository _iInterviewPracticeRepository;
-    private readonly IAiTaskRepository _iAiTaskRepository;
-    private readonly IUserConsentRepository _iUserConsentRepository;
-    private readonly IDataFilter _iDataFilter;
+    private readonly ICompanyMembershipRepository _companyMembershipRepository;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
+    private readonly IIndividualProfileRepository _individualProfileRepository;
+    private readonly IJobRepository _jobRepository;
+    private readonly IJobApplicationRepository _jobApplicationRepository;
+    private readonly ICareerNoteRepository _careerNoteRepository;
+    private readonly IInterviewPracticeRepository _interviewPracticeRepository;
+    private readonly IAiTaskRepository _aiTaskRepository;
+    private readonly IUserConsentRepository _userConsentRepository;
+    private readonly IDataFilter _dataFilter;
     private readonly ResumeDocumentManager _resumeDocumentManager;
     private readonly JobMatchManager _jobMatchManager;
 
@@ -61,16 +61,16 @@ public class PersonalDataManager : DomainService
         JobMatchManager jobMatchManager
     )
     {
-        _iCompanyMembershipRepository = companyMembershipRepository;
-        _iResumeDocumentRepository = resumeDocumentRepository;
-        _iIndividualProfileRepository = individualProfileRepository;
-        _iJobRepository = jobRepository;
-        _iJobApplicationRepository = jobApplicationRepository;
-        _iCareerNoteRepository = careerNoteRepository;
-        _iInterviewPracticeRepository = interviewPracticeRepository;
-        _iAiTaskRepository = aiTaskRepository;
-        _iUserConsentRepository = userConsentRepository;
-        _iDataFilter = dataFilter;
+        _companyMembershipRepository = companyMembershipRepository;
+        _resumeDocumentRepository = resumeDocumentRepository;
+        _individualProfileRepository = individualProfileRepository;
+        _jobRepository = jobRepository;
+        _jobApplicationRepository = jobApplicationRepository;
+        _careerNoteRepository = careerNoteRepository;
+        _interviewPracticeRepository = interviewPracticeRepository;
+        _aiTaskRepository = aiTaskRepository;
+        _userConsentRepository = userConsentRepository;
+        _dataFilter = dataFilter;
         _resumeDocumentManager = resumeDocumentManager;
         _jobMatchManager = jobMatchManager;
     }
@@ -81,62 +81,62 @@ public class PersonalDataManager : DomainService
     /// </summary>
     public async Task LeaveCompaniesAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var memberships = await _iCompanyMembershipRepository.GetActiveListByUserIdAcrossTenantsAsync(userId, cancellationToken);
+        var memberships = await _companyMembershipRepository.GetActiveListByUserIdAcrossTenantsAsync(userId, cancellationToken);
         foreach (var membership in memberships.Where(m => m.Role == CompanyRole.Owner))
         {
-            if (await _iCompanyMembershipRepository.GetActiveOwnerCountAsync(membership.TenantId!.Value, cancellationToken) <= 1)
+            if (await _companyMembershipRepository.GetActiveOwnerCountAsync(membership.TenantId!.Value, cancellationToken) <= 1)
             {
                 throw new BusinessException(ExceptionCodes.MyAccount.LastCompanyOwner);
             }
         }
 
-        using (_iDataFilter.Disable<IMultiTenant>())
+        using (_dataFilter.Disable<IMultiTenant>())
         {
             foreach (var membership in memberships)
             {
                 membership.Deactivate();
             }
 
-            await _iCompanyMembershipRepository.UpdateManyAsync(memberships, autoSave: true, cancellationToken);
+            await _companyMembershipRepository.UpdateManyAsync(memberships, autoSave: true, cancellationToken);
         }
     }
 
     public async Task<PersonalDataDeletionSummary> DeleteAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        using (_iDataFilter.Disable<IMultiTenant>())
-        using (_iDataFilter.Disable<ISoftDelete>())
+        using (_dataFilter.Disable<IMultiTenant>())
+        using (_dataFilter.Disable<ISoftDelete>())
         {
             var jobMatches = await _jobMatchManager.DeleteForUserAsync(userId, cancellationToken);
 
-            var documents = await _iResumeDocumentRepository.GetAllOwnedAsync(userId, cancellationToken);
+            var documents = await _resumeDocumentRepository.GetAllOwnedAsync(userId, cancellationToken);
             foreach (var document in documents)
             {
                 await _resumeDocumentManager.DeleteAsync(document, cancellationToken);
             }
 
-            var applications = await _iJobApplicationRepository.GetAllOwnedAsync(userId, cancellationToken);
-            await _iJobApplicationRepository.HardDeleteAsync(applications, autoSave: true, cancellationToken);
+            var applications = await _jobApplicationRepository.GetAllOwnedAsync(userId, cancellationToken);
+            await _jobApplicationRepository.HardDeleteAsync(applications, autoSave: true, cancellationToken);
 
-            var notes = await _iCareerNoteRepository.GetAllOwnedAsync(userId, cancellationToken);
-            await _iCareerNoteRepository.HardDeleteAsync(notes, autoSave: true, cancellationToken);
+            var notes = await _careerNoteRepository.GetAllOwnedAsync(userId, cancellationToken);
+            await _careerNoteRepository.HardDeleteAsync(notes, autoSave: true, cancellationToken);
 
-            var practices = await _iInterviewPracticeRepository.GetAllOwnedAsync(userId, cancellationToken);
-            await _iInterviewPracticeRepository.HardDeleteAsync(practices, autoSave: true, cancellationToken);
+            var practices = await _interviewPracticeRepository.GetAllOwnedAsync(userId, cancellationToken);
+            await _interviewPracticeRepository.HardDeleteAsync(practices, autoSave: true, cancellationToken);
 
-            var jobs = await _iJobRepository.GetAllPersonalAsync(userId, cancellationToken);
-            await _iJobRepository.HardDeleteAsync(jobs, autoSave: true, cancellationToken);
+            var jobs = await _jobRepository.GetAllPersonalAsync(userId, cancellationToken);
+            await _jobRepository.HardDeleteAsync(jobs, autoSave: true, cancellationToken);
 
-            var profile = await _iIndividualProfileRepository.FindByUserIdAsync(userId, includeDetails: true, cancellationToken);
+            var profile = await _individualProfileRepository.FindByUserIdAsync(userId, includeDetails: true, cancellationToken);
             if (profile is not null)
             {
-                await _iIndividualProfileRepository.HardDeleteAsync(profile, autoSave: true, cancellationToken);
+                await _individualProfileRepository.HardDeleteAsync(profile, autoSave: true, cancellationToken);
             }
 
-            var aiTasks = await _iAiTaskRepository.GetAllOwnedAsync(userId, cancellationToken);
-            await _iAiTaskRepository.DeleteManyAsync(aiTasks, autoSave: true, cancellationToken);
+            var aiTasks = await _aiTaskRepository.GetAllOwnedAsync(userId, cancellationToken);
+            await _aiTaskRepository.DeleteManyAsync(aiTasks, autoSave: true, cancellationToken);
 
-            var consents = await _iUserConsentRepository.GetListByUserAsync(userId, cancellationToken);
-            await _iUserConsentRepository.DeleteManyAsync(consents, autoSave: true, cancellationToken);
+            var consents = await _userConsentRepository.GetListByUserAsync(userId, cancellationToken);
+            await _userConsentRepository.DeleteManyAsync(consents, autoSave: true, cancellationToken);
 
             return new PersonalDataDeletionSummary(
                 documents.Count,

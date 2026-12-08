@@ -13,5 +13,11 @@ public enum EmbeddingSourceType
     JobPosting = 2,
 
     /// <summary>A passage of the user's career note; source id is the note.</summary>
-    CareerNote = 3
+    CareerNote = 3,
+
+    /// <summary>
+    /// A passage of a company candidate's approved resume; source id is the candidate resume and the owner is the
+    /// candidate record (company data has no user owner).
+    /// </summary>
+    CandidateResume = 4
 }

@@ -21,9 +21,9 @@ namespace CareerPilot.Services.CareerNotes;
 [Authorize]
 public class CareerNoteAppService : CareerPilotAppService, ICareerNoteAppService
 {
-    private readonly ICareerNoteRepository _iCareerNoteRepository;
-    private readonly IJobRepository _iJobRepository;
-    private readonly ITextEmbeddingRepository _iTextEmbeddingRepository;
+    private readonly ICareerNoteRepository _careerNoteRepository;
+    private readonly IJobRepository _jobRepository;
+    private readonly ITextEmbeddingRepository _textEmbeddingRepository;
     private readonly CareerNoteMapper _careerNoteMapper;
 
     public CareerNoteAppService(
@@ -33,9 +33,9 @@ public class CareerNoteAppService : CareerPilotAppService, ICareerNoteAppService
         CareerNoteMapper careerNoteMapper
     )
     {
-        _iCareerNoteRepository = careerNoteRepository;
-        _iJobRepository = jobRepository;
-        _iTextEmbeddingRepository = textEmbeddingRepository;
+        _careerNoteRepository = careerNoteRepository;
+        _jobRepository = jobRepository;
+        _textEmbeddingRepository = textEmbeddingRepository;
         _careerNoteMapper = careerNoteMapper;
     }
 
@@ -43,14 +43,14 @@ public class CareerNoteAppService : CareerPilotAppService, ICareerNoteAppService
     public async Task<CareerNoteDto> CreateAsync(CareerNoteSaveDto input, CancellationToken cancellationToken = default)
     {
         var userId = CurrentUser.GetId();
-        if (await _iCareerNoteRepository.GetOwnedCountAsync(userId, cancellationToken: cancellationToken) >= CareerNoteConstants.MaxNotesPerUser)
+        if (await _careerNoteRepository.GetOwnedCountAsync(userId, cancellationToken: cancellationToken) >= CareerNoteConstants.MaxNotesPerUser)
         {
             throw new BusinessException(ExceptionCodes.CareerNote.LimitReached);
         }
 
         await EnsureJobIsOwnedAsync(input.JobId, userId, cancellationToken);
         var note = new CareerNote(GuidGenerator.Create(), CurrentTenant.Id, userId, input.JobId, input.Title, input.Content);
-        await _iCareerNoteRepository.InsertAsync(note, autoSave: true, cancellationToken);
+        await _careerNoteRepository.InsertAsync(note, autoSave: true, cancellationToken);
 
         return _careerNoteMapper.ToDto(note);
     }
@@ -64,7 +64,7 @@ public class CareerNoteAppService : CareerPilotAppService, ICareerNoteAppService
 
         // The stored vectors of the old text are replaced the next time the assistant searches the notes.
         note.Update(input.JobId, input.Title, input.Content);
-        await _iCareerNoteRepository.UpdateAsync(note, autoSave: true, cancellationToken);
+        await _careerNoteRepository.UpdateAsync(note, autoSave: true, cancellationToken);
 
         return _careerNoteMapper.ToDto(note);
     }
@@ -80,8 +80,8 @@ public class CareerNoteAppService : CareerPilotAppService, ICareerNoteAppService
     {
         var userId = CurrentUser.GetId();
         var filter = string.IsNullOrWhiteSpace(input.Filter) ? null : input.Filter.Trim();
-        var totalCount = await _iCareerNoteRepository.GetOwnedCountAsync(userId, input.JobId, filter, cancellationToken);
-        var notes = await _iCareerNoteRepository.GetOwnedListAsync(
+        var totalCount = await _careerNoteRepository.GetOwnedCountAsync(userId, input.JobId, filter, cancellationToken);
+        var notes = await _careerNoteRepository.GetOwnedListAsync(
             userId, input.JobId, filter, input.SkipCount, input.MaxResultCount, cancellationToken);
 
         return new PagedResultDto<CareerNoteDto>(totalCount, notes.Select(_careerNoteMapper.ToDto).ToList());
@@ -93,19 +93,19 @@ public class CareerNoteAppService : CareerPilotAppService, ICareerNoteAppService
         var note = await GetOwnedAsync(id, CurrentUser.GetId(), cancellationToken);
 
         // The note is soft deleted; the vectors of its text are personal data and go for good.
-        await _iTextEmbeddingRepository.DeleteBySourceAsync(EmbeddingSourceType.CareerNote, note.Id, cancellationToken);
-        await _iCareerNoteRepository.DeleteAsync(note, autoSave: true, cancellationToken);
+        await _textEmbeddingRepository.DeleteBySourceAsync(EmbeddingSourceType.CareerNote, note.Id, cancellationToken);
+        await _careerNoteRepository.DeleteAsync(note, autoSave: true, cancellationToken);
     }
 
     private async Task<CareerNote> GetOwnedAsync(Guid id, Guid userId, CancellationToken cancellationToken)
     {
-        return await _iCareerNoteRepository.FindOwnedAsync(id, userId, cancellationToken)
+        return await _careerNoteRepository.FindOwnedAsync(id, userId, cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.CareerNote.NotFound);
     }
 
     private async Task EnsureJobIsOwnedAsync(Guid? jobId, Guid userId, CancellationToken cancellationToken)
     {
-        if (jobId.HasValue && await _iJobRepository.FindPersonalAsync(jobId.Value, userId, cancellationToken) is null)
+        if (jobId.HasValue && await _jobRepository.FindPersonalAsync(jobId.Value, userId, cancellationToken) is null)
         {
             throw new BusinessException(ExceptionCodes.Job.NotFound);
         }

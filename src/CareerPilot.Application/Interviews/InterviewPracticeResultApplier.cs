@@ -23,13 +23,13 @@ namespace CareerPilot.Interviews;
 /// </summary>
 public class InterviewPracticeResultApplier : ITransientDependency
 {
-    private readonly IInterviewPracticeRepository _iInterviewPracticeRepository;
-    private readonly IGuidGenerator _iGuidGenerator;
+    private readonly IInterviewPracticeRepository _interviewPracticeRepository;
+    private readonly IGuidGenerator _guidGenerator;
 
     public InterviewPracticeResultApplier(IInterviewPracticeRepository interviewPracticeRepository, IGuidGenerator guidGenerator)
     {
-        _iInterviewPracticeRepository = interviewPracticeRepository;
-        _iGuidGenerator = guidGenerator;
+        _interviewPracticeRepository = interviewPracticeRepository;
+        _guidGenerator = guidGenerator;
     }
 
     public async Task ApplyAsync(AiTask aiTask, CancellationToken cancellationToken = default)
@@ -52,7 +52,7 @@ public class InterviewPracticeResultApplier : ITransientDependency
 
     private async Task ApplyQuestionsAsync(AiTask aiTask, CancellationToken cancellationToken)
     {
-        var practice = await _iInterviewPracticeRepository.FindByQuestionsTaskAsync(aiTask.Id, cancellationToken);
+        var practice = await _interviewPracticeRepository.FindByQuestionsTaskAsync(aiTask.Id, cancellationToken);
         if (practice is null || practice.Status != InterviewPracticeStatus.Preparing)
         {
             return;
@@ -65,15 +65,15 @@ public class InterviewPracticeResultApplier : ITransientDependency
         }
         else
         {
-            practice.SetQuestions(questions.Select(q => (_iGuidGenerator.Create(), q.Text, q.Category)).ToList());
+            practice.SetQuestions(questions.Select(q => (_guidGenerator.Create(), q.Text, q.Category)).ToList());
         }
 
-        await _iInterviewPracticeRepository.UpdateAsync(practice, autoSave: true, cancellationToken);
+        await _interviewPracticeRepository.UpdateAsync(practice, autoSave: true, cancellationToken);
     }
 
     private async Task ApplyFeedbackAsync(AiTask aiTask, CancellationToken cancellationToken)
     {
-        var practice = await _iInterviewPracticeRepository.FindByFeedbackTaskAsync(aiTask.Id, cancellationToken);
+        var practice = await _interviewPracticeRepository.FindByFeedbackTaskAsync(aiTask.Id, cancellationToken);
         if (practice is null)
         {
             return;
@@ -89,7 +89,7 @@ public class InterviewPracticeResultApplier : ITransientDependency
             : practice.CompleteFeedback(aiTask.Id, feedbackJson);
         if (applied)
         {
-            await _iInterviewPracticeRepository.UpdateAsync(practice, autoSave: true, cancellationToken);
+            await _interviewPracticeRepository.UpdateAsync(practice, autoSave: true, cancellationToken);
         }
     }
 

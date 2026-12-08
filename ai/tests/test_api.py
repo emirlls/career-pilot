@@ -188,6 +188,16 @@ def test_a_question_embedding_carries_the_question_instruction(api) -> None:
     assert fake.requests[0]["input"][0].endswith("Query:Hangi işlere başvurdum?")
 
 
+def test_a_candidate_search_embedding_carries_the_search_instruction(api) -> None:
+    fake = FakeOllama(ollama_embeddings(unit_vector(1)))
+
+    response = api(fake).post("/v1/embeddings", json={"inputType": "search", "inputs": ["Kubernetes bilen backend"]})
+
+    assert response.status_code == 200
+    assert "recruiter's search" in fake.requests[0]["input"][0]
+    assert fake.requests[0]["input"][0].endswith("Query:Kubernetes bilen backend")
+
+
 def test_an_assistant_answer_is_returned_with_grounded_citations(api) -> None:
     answer = json.dumps({"answer": "C# deneyiminiz var [S1].", "citations": ["S1", "S9"]})
     fake = FakeOllama(ollama_answer(answer))

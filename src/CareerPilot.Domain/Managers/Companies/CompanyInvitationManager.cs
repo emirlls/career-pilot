@@ -14,16 +14,16 @@ namespace CareerPilot.Managers.Companies;
 
 public class CompanyInvitationManager : DomainService
 {
-    private readonly ICompanyInvitationRepository _iCompanyInvitationRepository;
-    private readonly ICompanyInvitationTokenGenerator _iCompanyInvitationTokenGenerator;
+    private readonly ICompanyInvitationRepository _companyInvitationRepository;
+    private readonly ICompanyInvitationTokenGenerator _companyInvitationTokenGenerator;
 
     public CompanyInvitationManager(
         ICompanyInvitationRepository companyInvitationRepository,
         ICompanyInvitationTokenGenerator companyInvitationTokenGenerator
     )
     {
-        _iCompanyInvitationRepository = companyInvitationRepository;
-        _iCompanyInvitationTokenGenerator = companyInvitationTokenGenerator;
+        _companyInvitationRepository = companyInvitationRepository;
+        _companyInvitationTokenGenerator = companyInvitationTokenGenerator;
     }
 
     public async Task<CreatedCompanyInvitation> CreateAsync(
@@ -40,18 +40,18 @@ public class CompanyInvitationManager : DomainService
         }
 
         var now = Clock.Now;
-        var token = _iCompanyInvitationTokenGenerator.Generate();
+        var token = _companyInvitationTokenGenerator.Generate();
         var invitation = new CompanyInvitation(
             GuidGenerator.Create(), tenantId, email, token.Hash, role, now.AddHours(validityHours), now);
 
-        await _iCompanyInvitationRepository.InsertAsync(invitation, autoSave: true, cancellationToken);
+        await _companyInvitationRepository.InsertAsync(invitation, autoSave: true, cancellationToken);
         return new CreatedCompanyInvitation(invitation, token.Value);
     }
 
     public async Task<CompanyInvitation> GetByTokenAsync(string token, CancellationToken cancellationToken = default)
     {
-        var tokenHash = _iCompanyInvitationTokenGenerator.Hash(token);
-        var invitation = await _iCompanyInvitationRepository.FindByTokenHashAcrossTenantsAsync(tokenHash, cancellationToken);
+        var tokenHash = _companyInvitationTokenGenerator.Hash(token);
+        var invitation = await _companyInvitationRepository.FindByTokenHashAcrossTenantsAsync(tokenHash, cancellationToken);
         return invitation?.TenantId is null
             ? throw new BusinessException(ExceptionCodes.CompanyInvitation.NotFound)
             : invitation;

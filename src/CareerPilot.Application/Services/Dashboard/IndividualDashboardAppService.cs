@@ -28,15 +28,15 @@ public class IndividualDashboardAppService : CareerPilotAppService, IIndividualD
     private static readonly ApplicationStage[] InactiveStages = [ApplicationStage.Saved, ApplicationStage.Rejected, ApplicationStage.Withdrawn];
     private static readonly ApplicationStage[] ClosedStages = [ApplicationStage.Rejected, ApplicationStage.Withdrawn];
 
-    private readonly IMyAccountAppService _iMyAccountAppService;
-    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
-    private readonly IResumeParseRepository _iResumeParseRepository;
-    private readonly IJobApplicationRepository _iJobApplicationRepository;
-    private readonly IJobRepository _iJobRepository;
-    private readonly IJobMatchRepository _iJobMatchRepository;
-    private readonly ICareerNoteRepository _iCareerNoteRepository;
-    private readonly IInterviewPracticeRepository _iInterviewPracticeRepository;
-    private readonly IAiTaskRepository _iAiTaskRepository;
+    private readonly IMyAccountAppService _myAccountAppService;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
+    private readonly IResumeParseRepository _resumeParseRepository;
+    private readonly IJobApplicationRepository _jobApplicationRepository;
+    private readonly IJobRepository _jobRepository;
+    private readonly IJobMatchRepository _jobMatchRepository;
+    private readonly ICareerNoteRepository _careerNoteRepository;
+    private readonly IInterviewPracticeRepository _interviewPracticeRepository;
+    private readonly IAiTaskRepository _aiTaskRepository;
 
     public IndividualDashboardAppService(
         IMyAccountAppService myAccountAppService,
@@ -50,46 +50,46 @@ public class IndividualDashboardAppService : CareerPilotAppService, IIndividualD
         IAiTaskRepository aiTaskRepository
     )
     {
-        _iMyAccountAppService = myAccountAppService;
-        _iResumeDocumentRepository = resumeDocumentRepository;
-        _iResumeParseRepository = resumeParseRepository;
-        _iJobApplicationRepository = jobApplicationRepository;
-        _iJobRepository = jobRepository;
-        _iJobMatchRepository = jobMatchRepository;
-        _iCareerNoteRepository = careerNoteRepository;
-        _iInterviewPracticeRepository = interviewPracticeRepository;
-        _iAiTaskRepository = aiTaskRepository;
+        _myAccountAppService = myAccountAppService;
+        _resumeDocumentRepository = resumeDocumentRepository;
+        _resumeParseRepository = resumeParseRepository;
+        _jobApplicationRepository = jobApplicationRepository;
+        _jobRepository = jobRepository;
+        _jobMatchRepository = jobMatchRepository;
+        _careerNoteRepository = careerNoteRepository;
+        _interviewPracticeRepository = interviewPracticeRepository;
+        _aiTaskRepository = aiTaskRepository;
     }
 
     [Authorize(MyAccountPermissions.Default)]
     public async Task<IndividualDashboardDto> GetMineAsync(CancellationToken cancellationToken = default)
     {
         var userId = CurrentUser.GetId();
-        var practices = await _iInterviewPracticeRepository.GetAllOwnedAsync(userId, cancellationToken);
+        var practices = await _interviewPracticeRepository.GetAllOwnedAsync(userId, cancellationToken);
         var questions = practices.SelectMany(p => p.Questions).ToList();
 
         return new IndividualDashboardDto(
-            await _iMyAccountAppService.GetOnboardingAsync(cancellationToken),
+            await _myAccountAppService.GetOnboardingAsync(cancellationToken),
             await GetResumesAsync(userId, cancellationToken),
-            BuildApplications(await _iJobApplicationRepository.GetAllOwnedAsync(userId, cancellationToken), Clock.Now),
-            await _iJobRepository.GetPersonalCountAsync(userId, cancellationToken),
-            await _iCareerNoteRepository.GetOwnedCountAsync(userId, cancellationToken: cancellationToken),
+            BuildApplications(await _jobApplicationRepository.GetAllOwnedAsync(userId, cancellationToken), Clock.Now),
+            await _jobRepository.GetPersonalCountAsync(userId, cancellationToken),
+            await _careerNoteRepository.GetOwnedCountAsync(userId, cancellationToken: cancellationToken),
             new DashboardInterviewDto(practices.Count, questions.Count(q => q.AnsweredAt.HasValue), questions.Count),
             await GetRecentMatchesAsync(userId, cancellationToken),
-            await _iAiTaskRepository.GetOwnedUnfinishedCountAsync(userId, cancellationToken)
+            await _aiTaskRepository.GetOwnedUnfinishedCountAsync(userId, cancellationToken)
         );
     }
 
     private async Task<DashboardResumeDto> GetResumesAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var count = await _iResumeDocumentRepository.GetOwnedCountAsync(userId, cancellationToken);
-        var document = await _iResumeDocumentRepository.FindDefaultAsync(userId, cancellationToken);
+        var count = await _resumeDocumentRepository.GetOwnedCountAsync(userId, cancellationToken);
+        var document = await _resumeDocumentRepository.FindDefaultAsync(userId, cancellationToken);
         if (document is null)
         {
             return new DashboardResumeDto(count, null, null, null, false);
         }
 
-        var parses = await _iResumeParseRepository.GetOwnedListByDocumentAsync(document.Id, userId, cancellationToken);
+        var parses = await _resumeParseRepository.GetOwnedListByDocumentAsync(document.Id, userId, cancellationToken);
         var latest = parses.MaxBy(p => p.Version);
         return new DashboardResumeDto(
             count,
@@ -130,11 +130,11 @@ public class IndividualDashboardAppService : CareerPilotAppService, IIndividualD
 
     private async Task<IReadOnlyList<DashboardMatchDto>> GetRecentMatchesAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var matches = await _iJobMatchRepository.GetOwnedListAsync(userId, null, null, 0, DashboardConstants.MaxRecentMatches, cancellationToken);
+        var matches = await _jobMatchRepository.GetOwnedListAsync(userId, null, null, 0, DashboardConstants.MaxRecentMatches, cancellationToken);
         var jobIds = matches.Select(m => m.JobId).Distinct().ToList();
         var titles = jobIds.Count == 0
             ? new Dictionary<Guid, string>()
-            : (await _iJobRepository.GetListAsync(j => jobIds.Contains(j.Id), cancellationToken: cancellationToken)).ToDictionary(j => j.Id, j => j.Title);
+            : (await _jobRepository.GetListAsync(j => jobIds.Contains(j.Id), cancellationToken: cancellationToken)).ToDictionary(j => j.Id, j => j.Title);
 
         return matches
             .Select(m => new DashboardMatchDto(m.Id, m.JobId, titles.GetValueOrDefault(m.JobId), m.Status, m.OverallScore, m.CreationTime))

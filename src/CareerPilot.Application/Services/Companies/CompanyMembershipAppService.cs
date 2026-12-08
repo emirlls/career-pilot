@@ -14,19 +14,19 @@ namespace CareerPilot.Services.Companies;
 [Authorize]
 public class CompanyMembershipAppService : CareerPilotAppService, ICompanyMembershipAppService
 {
-    private readonly ICompanyMembershipRepository _iCompanyMembershipRepository;
+    private readonly ICompanyMembershipRepository _companyMembershipRepository;
     private readonly CompanyMapper _companyMapper;
 
     public CompanyMembershipAppService(ICompanyMembershipRepository companyMembershipRepository, CompanyMapper companyMapper)
     {
-        _iCompanyMembershipRepository = companyMembershipRepository;
+        _companyMembershipRepository = companyMembershipRepository;
         _companyMapper = companyMapper;
     }
 
     [Authorize(CompanyMembershipPermissions.Default)]
     public async Task<List<CompanyMembershipDto>> GetMineAsync(CancellationToken cancellationToken = default)
     {
-        var memberships = await _iCompanyMembershipRepository.GetActiveListByUserIdAcrossTenantsAsync(CurrentUser.GetId(), cancellationToken);
+        var memberships = await _companyMembershipRepository.GetActiveListByUserIdAcrossTenantsAsync(CurrentUser.GetId(), cancellationToken);
         return memberships.Select(_companyMapper.ToDto).ToList();
     }
 }

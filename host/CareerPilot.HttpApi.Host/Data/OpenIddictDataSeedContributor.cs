@@ -13,9 +13,9 @@ namespace CareerPilot.Data;
 /// </summary>
 public class OpenIddictDataSeedContributor : IDataSeedContributor, ITransientDependency
 {
-    private readonly IOpenIddictApplicationManager _iOpenIddictApplicationManager;
-    private readonly IOpenIddictScopeManager _iOpenIddictScopeManager;
-    private readonly IConfiguration _iConfiguration;
+    private readonly IOpenIddictApplicationManager _openIddictApplicationManager;
+    private readonly IOpenIddictScopeManager _openIddictScopeManager;
+    private readonly IConfiguration _configuration;
 
     public OpenIddictDataSeedContributor(
         IOpenIddictApplicationManager openIddictApplicationManager,
@@ -23,9 +23,9 @@ public class OpenIddictDataSeedContributor : IDataSeedContributor, ITransientDep
         IConfiguration configuration
     )
     {
-        _iOpenIddictApplicationManager = openIddictApplicationManager;
-        _iOpenIddictScopeManager = openIddictScopeManager;
-        _iConfiguration = configuration;
+        _openIddictApplicationManager = openIddictApplicationManager;
+        _openIddictScopeManager = openIddictScopeManager;
+        _configuration = configuration;
     }
 
     [UnitOfWork]
@@ -38,18 +38,18 @@ public class OpenIddictDataSeedContributor : IDataSeedContributor, ITransientDep
         }
 
         await CreateApiScopeAsync();
-        await CreatePasswordClientAsync(_iConfiguration[AuthConstants.AppClientIdKey] ?? AuthConstants.DefaultAppClientId, "CareerPilot App");
-        await CreatePasswordClientAsync(_iConfiguration[AuthConstants.SwaggerClientIdKey] ?? AuthConstants.DefaultSwaggerClientId, "Swagger UI");
+        await CreatePasswordClientAsync(_configuration[AuthConstants.AppClientIdKey] ?? AuthConstants.DefaultAppClientId, "CareerPilot App");
+        await CreatePasswordClientAsync(_configuration[AuthConstants.SwaggerClientIdKey] ?? AuthConstants.DefaultSwaggerClientId, "Swagger UI");
     }
 
     private async Task CreateApiScopeAsync()
     {
-        if (await _iOpenIddictScopeManager.FindByNameAsync(AuthConstants.Scope) is not null)
+        if (await _openIddictScopeManager.FindByNameAsync(AuthConstants.Scope) is not null)
         {
             return;
         }
 
-        await _iOpenIddictScopeManager.CreateAsync(new OpenIddictScopeDescriptor
+        await _openIddictScopeManager.CreateAsync(new OpenIddictScopeDescriptor
         {
             Name = AuthConstants.Scope,
             DisplayName = "CareerPilot API",
@@ -59,12 +59,12 @@ public class OpenIddictDataSeedContributor : IDataSeedContributor, ITransientDep
 
     private async Task CreatePasswordClientAsync(string clientId, string displayName)
     {
-        if (await _iOpenIddictApplicationManager.FindByClientIdAsync(clientId) is not null)
+        if (await _openIddictApplicationManager.FindByClientIdAsync(clientId) is not null)
         {
             return;
         }
 
-        await _iOpenIddictApplicationManager.CreateAsync(new OpenIddictApplicationDescriptor
+        await _openIddictApplicationManager.CreateAsync(new OpenIddictApplicationDescriptor
         {
             ClientId = clientId,
             DisplayName = displayName,

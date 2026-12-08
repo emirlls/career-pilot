@@ -14,18 +14,18 @@ namespace CareerPilot.Identity;
 public class IdentityUserAccountService : IUserAccountService, ITransientDependency
 {
     private readonly IdentityUserManager _identityUserManager;
-    private readonly IDataFilter _iDataFilter;
+    private readonly IDataFilter _dataFilter;
 
     public IdentityUserAccountService(IdentityUserManager identityUserManager, IDataFilter dataFilter)
     {
         _identityUserManager = identityUserManager;
-        _iDataFilter = dataFilter;
+        _dataFilter = dataFilter;
     }
 
     public async Task DeactivateAsync(Guid userId, bool removePersonalDetails, CancellationToken cancellationToken = default)
     {
         // Platform users are global; the call may come with a company tenant selected.
-        using (_iDataFilter.Disable<IMultiTenant>())
+        using (_dataFilter.Disable<IMultiTenant>())
         {
             var user = await _identityUserManager.FindByIdAsync(userId.ToString())
                        ?? throw new BusinessException(ExceptionCodes.MyAccount.UserNotFound);

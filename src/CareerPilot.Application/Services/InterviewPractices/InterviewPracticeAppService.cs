@@ -28,9 +28,9 @@ namespace CareerPilot.Services.InterviewPractices;
 [Authorize]
 public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPracticeAppService
 {
-    private readonly IInterviewPracticeRepository _iInterviewPracticeRepository;
-    private readonly IAiTaskRepository _iAiTaskRepository;
-    private readonly IJobRepository _iJobRepository;
+    private readonly IInterviewPracticeRepository _interviewPracticeRepository;
+    private readonly IAiTaskRepository _aiTaskRepository;
+    private readonly IJobRepository _jobRepository;
     private readonly ConsentManager _consentManager;
     private readonly InterviewPracticeMapper _interviewPracticeMapper;
 
@@ -42,9 +42,9 @@ public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPrac
         InterviewPracticeMapper interviewPracticeMapper
     )
     {
-        _iInterviewPracticeRepository = interviewPracticeRepository;
-        _iAiTaskRepository = aiTaskRepository;
-        _iJobRepository = jobRepository;
+        _interviewPracticeRepository = interviewPracticeRepository;
+        _aiTaskRepository = aiTaskRepository;
+        _jobRepository = jobRepository;
         _consentManager = consentManager;
         _interviewPracticeMapper = interviewPracticeMapper;
     }
@@ -78,8 +78,8 @@ public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPrac
         var practice = new InterviewPractice(
             GuidGenerator.Create(), CurrentTenant.Id, userId, job?.Id, targetRole, language, questionCount, aiTask.Id);
 
-        await _iAiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
-        await _iInterviewPracticeRepository.InsertAsync(practice, autoSave: true, cancellationToken);
+        await _aiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
+        await _interviewPracticeRepository.InsertAsync(practice, autoSave: true, cancellationToken);
 
         return _interviewPracticeMapper.ToDto(practice);
     }
@@ -97,8 +97,8 @@ public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPrac
     )
     {
         var userId = CurrentUser.GetId();
-        var totalCount = await _iInterviewPracticeRepository.GetOwnedCountAsync(userId, input.JobId, cancellationToken);
-        var practices = await _iInterviewPracticeRepository.GetOwnedListAsync(
+        var totalCount = await _interviewPracticeRepository.GetOwnedCountAsync(userId, input.JobId, cancellationToken);
+        var practices = await _interviewPracticeRepository.GetOwnedListAsync(
             userId, input.JobId, input.SkipCount, input.MaxResultCount, includeDetails: true, cancellationToken);
 
         return new PagedResultDto<InterviewPracticeDto>(totalCount, practices.Select(_interviewPracticeMapper.ToDto).ToList());
@@ -134,8 +134,8 @@ public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPrac
 
         // A pending feedback task of an earlier answer still runs, but its result is no longer applied.
         practice.Answer(questionId, input.Answer, aiTask.Id, Clock.Now);
-        await _iAiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
-        await _iInterviewPracticeRepository.UpdateAsync(practice, autoSave: true, cancellationToken);
+        await _aiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
+        await _interviewPracticeRepository.UpdateAsync(practice, autoSave: true, cancellationToken);
 
         return _interviewPracticeMapper.ToDto(practice);
     }
@@ -144,18 +144,18 @@ public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPrac
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var practice = await GetOwnedAsync(id, CurrentUser.GetId(), cancellationToken);
-        await _iInterviewPracticeRepository.DeleteAsync(practice, autoSave: true, cancellationToken);
+        await _interviewPracticeRepository.DeleteAsync(practice, autoSave: true, cancellationToken);
     }
 
     private async Task<InterviewPractice> GetOwnedAsync(Guid id, Guid userId, CancellationToken cancellationToken)
     {
-        return await _iInterviewPracticeRepository.FindOwnedAsync(id, userId, includeDetails: true, cancellationToken)
+        return await _interviewPracticeRepository.FindOwnedAsync(id, userId, includeDetails: true, cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.InterviewPractice.NotFound);
     }
 
     private async Task<Job?> FindJobAsync(Guid? jobId, Guid userId, CancellationToken cancellationToken)
     {
-        return jobId.HasValue ? await _iJobRepository.FindPersonalAsync(jobId.Value, userId, cancellationToken) : null;
+        return jobId.HasValue ? await _jobRepository.FindPersonalAsync(jobId.Value, userId, cancellationToken) : null;
     }
 
     private static IReadOnlyList<string> Requirements(Job? job)

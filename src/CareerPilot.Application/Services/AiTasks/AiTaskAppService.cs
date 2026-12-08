@@ -23,13 +23,13 @@ namespace CareerPilot.Services.AiTasks;
 [Authorize]
 public class AiTaskAppService : CareerPilotAppService, IAiTaskAppService
 {
-    private readonly IAiTaskRepository _iAiTaskRepository;
+    private readonly IAiTaskRepository _aiTaskRepository;
     private readonly ConsentManager _consentManager;
     private readonly AiTaskMapper _aiTaskMapper;
 
     public AiTaskAppService(IAiTaskRepository aiTaskRepository, ConsentManager consentManager, AiTaskMapper aiTaskMapper)
     {
-        _iAiTaskRepository = aiTaskRepository;
+        _aiTaskRepository = aiTaskRepository;
         _consentManager = consentManager;
         _aiTaskMapper = aiTaskMapper;
     }
@@ -53,14 +53,14 @@ public class AiTaskAppService : CareerPilotAppService, IAiTaskAppService
             Clock.Now
         );
 
-        await _iAiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
+        await _aiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
         return _aiTaskMapper.ToDto(aiTask);
     }
 
     [Authorize(AiTaskPermissions.Default)]
     public async Task<AiTaskDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var aiTask = await _iAiTaskRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
+        var aiTask = await _aiTaskRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
                      ?? throw new BusinessException(ExceptionCodes.AiTask.NotFound);
 
         return _aiTaskMapper.ToDto(aiTask);
@@ -70,8 +70,8 @@ public class AiTaskAppService : CareerPilotAppService, IAiTaskAppService
     public async Task<PagedResultDto<AiTaskDto>> GetListAsync(AiTaskListInput input, CancellationToken cancellationToken = default)
     {
         var userId = CurrentUser.GetId();
-        var totalCount = await _iAiTaskRepository.GetOwnedCountAsync(userId, cancellationToken);
-        var aiTasks = await _iAiTaskRepository.GetOwnedListAsync(userId, input.SkipCount, input.MaxResultCount, cancellationToken);
+        var totalCount = await _aiTaskRepository.GetOwnedCountAsync(userId, cancellationToken);
+        var aiTasks = await _aiTaskRepository.GetOwnedListAsync(userId, input.SkipCount, input.MaxResultCount, cancellationToken);
 
         return new PagedResultDto<AiTaskDto>(totalCount, aiTasks.Select(_aiTaskMapper.ToDto).ToList());
     }

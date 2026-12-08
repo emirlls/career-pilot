@@ -17,4 +17,9 @@ public static class PermissionTypes
     public const string PublishCompany = nameof(PublishCompany);
     public const string Create = nameof(Create);
     public const string Ask = nameof(Ask);
+    public const string Note = nameof(Note);
+    public const string Search = nameof(Search);
+    public const string ManagePipeline = nameof(ManagePipeline);
+    public const string Evaluate = nameof(Evaluate);
+    public const string ViewAudit = nameof(ViewAudit);
 }

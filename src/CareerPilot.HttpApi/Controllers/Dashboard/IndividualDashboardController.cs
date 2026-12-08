@@ -15,16 +15,16 @@ namespace CareerPilot.Controllers.Dashboard;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class IndividualDashboardController : CareerPilotController, IIndividualDashboardAppService
 {
-    private readonly IIndividualDashboardAppService _iIndividualDashboardAppService;
+    private readonly IIndividualDashboardAppService _individualDashboardAppService;
 
     public IndividualDashboardController(IIndividualDashboardAppService individualDashboardAppService)
     {
-        _iIndividualDashboardAppService = individualDashboardAppService;
+        _individualDashboardAppService = individualDashboardAppService;
     }
 
     /// <summary>The current user's overview: setup, resumes, applications, follow-ups, matches and practice.</summary>
     [HttpGet("my-dashboard")]
     [Authorize(MyAccountPermissions.Default)]
     public async Task<IndividualDashboardDto> GetMineAsync(CancellationToken cancellationToken = default)
-        => await _iIndividualDashboardAppService.GetMineAsync(cancellationToken);
+        => await _individualDashboardAppService.GetMineAsync(cancellationToken);
 }

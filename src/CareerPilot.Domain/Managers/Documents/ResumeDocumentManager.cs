@@ -22,12 +22,12 @@ namespace CareerPilot.Managers.Documents;
 /// </summary>
 public class ResumeDocumentManager : DomainService
 {
-    private readonly IBlobContainer<ResumeDocumentContainer> _iBlobContainer;
-    private readonly IResumeDocumentRepository _iResumeDocumentRepository;
-    private readonly IResumeParseRepository _iResumeParseRepository;
+    private readonly IBlobContainer<ResumeDocumentContainer> _blobContainer;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
+    private readonly IResumeParseRepository _resumeParseRepository;
     private readonly DocumentUploadProcessor _documentUploadProcessor;
     private readonly JobMatchManager _jobMatchManager;
-    private readonly IUnitOfWorkManager _iUnitOfWorkManager;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
 
     public ResumeDocumentManager(
         IBlobContainer<ResumeDocumentContainer> blobContainer,
@@ -38,12 +38,12 @@ public class ResumeDocumentManager : DomainService
         IUnitOfWorkManager unitOfWorkManager
     )
     {
-        _iBlobContainer = blobContainer;
-        _iResumeDocumentRepository = resumeDocumentRepository;
-        _iResumeParseRepository = resumeParseRepository;
+        _blobContainer = blobContainer;
+        _resumeDocumentRepository = resumeDocumentRepository;
+        _resumeParseRepository = resumeParseRepository;
         _documentUploadProcessor = documentUploadProcessor;
         _jobMatchManager = jobMatchManager;
-        _iUnitOfWorkManager = unitOfWorkManager;
+        _unitOfWorkManager = unitOfWorkManager;
     }
 
     public async Task<ResumeDocument> UploadAsync(
@@ -65,19 +65,19 @@ public class ResumeDocumentManager : DomainService
             processed.Content.LongLength,
             Clock.Now
         );
-        if (await _iResumeDocumentRepository.FindDefaultAsync(userId, cancellationToken) is null)
+        if (await _resumeDocumentRepository.FindDefaultAsync(userId, cancellationToken) is null)
         {
             document.MarkAsDefault();
         }
 
-        await _iBlobContainer.SaveAsync(blobName, processed.Content, overrideExisting: false, cancellationToken);
+        await _blobContainer.SaveAsync(blobName, processed.Content, overrideExisting: false, cancellationToken);
         try
         {
-            return await _iResumeDocumentRepository.InsertAsync(document, autoSave: true, cancellationToken);
+            return await _resumeDocumentRepository.InsertAsync(document, autoSave: true, cancellationToken);
         }
         catch
         {
-            await _iBlobContainer.DeleteAsync(blobName, cancellationToken);
+            await _blobContainer.DeleteAsync(blobName, cancellationToken);
             throw;
         }
     }
@@ -90,21 +90,21 @@ public class ResumeDocumentManager : DomainService
             return document;
         }
 
-        var current = await _iResumeDocumentRepository.FindDefaultAsync(document.UserId, cancellationToken);
+        var current = await _resumeDocumentRepository.FindDefaultAsync(document.UserId, cancellationToken);
         if (current is not null)
         {
             // Saved first: the unique "one default per user" index must never see two defaults at once.
             current.ClearDefault();
-            await _iResumeDocumentRepository.UpdateAsync(current, autoSave: true, cancellationToken);
+            await _resumeDocumentRepository.UpdateAsync(current, autoSave: true, cancellationToken);
         }
 
         document.MarkAsDefault();
-        return await _iResumeDocumentRepository.UpdateAsync(document, autoSave: true, cancellationToken);
+        return await _resumeDocumentRepository.UpdateAsync(document, autoSave: true, cancellationToken);
     }
 
     public async Task<ResumeDocumentFile> GetFileAsync(ResumeDocument document, CancellationToken cancellationToken = default)
     {
-        var content = await _iBlobContainer.GetAsync(document.BlobName, cancellationToken);
+        var content = await _blobContainer.GetAsync(document.BlobName, cancellationToken);
         return new ResumeDocumentFile(content, document.FileName, document.ContentType);
     }
 
@@ -115,7 +115,7 @@ public class ResumeDocumentManager : DomainService
     {
         await _jobMatchManager.DeleteForResumeDocumentAsync(document.Id, cancellationToken);
 
-        var parses = await _iResumeParseRepository.GetListByDocumentAsync(document.Id, cancellationToken);
+        var parses = await _resumeParseRepository.GetListByDocumentAsync(document.Id, cancellationToken);
         var blobNames = new List<string> { document.BlobName };
         foreach (var parse in parses)
         {
@@ -125,8 +125,8 @@ public class ResumeDocumentManager : DomainService
             }
         }
 
-        await _iResumeParseRepository.DeleteManyAsync(parses, autoSave: true, cancellationToken);
-        await _iResumeDocumentRepository.DeleteAsync(document, autoSave: true, cancellationToken);
+        await _resumeParseRepository.DeleteManyAsync(parses, autoSave: true, cancellationToken);
+        await _resumeDocumentRepository.DeleteAsync(document, autoSave: true, cancellationToken);
         if (document.IsDefault)
         {
             await PromoteLatestAsDefaultAsync(document, cancellationToken);
@@ -138,7 +138,7 @@ public class ResumeDocumentManager : DomainService
     public async Task<string> SaveExtractedTextAsync(ResumeParse parse, string text, CancellationToken cancellationToken = default)
     {
         var blobName = $"{ResumeParseConstants.ExtractedTextBlobPrefix}{parse.Id:N}-v{parse.Version}";
-        await _iBlobContainer.SaveAsync(blobName, Encoding.UTF8.GetBytes(text), overrideExisting: true, cancellationToken);
+        await _blobContainer.SaveAsync(blobName, Encoding.UTF8.GetBytes(text), overrideExisting: true, cancellationToken);
         return blobName;
     }
 
@@ -149,20 +149,20 @@ public class ResumeDocumentManager : DomainService
             return null;
         }
 
-        var bytes = await _iBlobContainer.GetAllBytesOrNullAsync(parse.ExtractedTextBlobName, cancellationToken);
+        var bytes = await _blobContainer.GetAllBytesOrNullAsync(parse.ExtractedTextBlobName, cancellationToken);
         return bytes is null ? null : Encoding.UTF8.GetString(bytes);
     }
 
     private async Task PromoteLatestAsDefaultAsync(ResumeDocument deleted, CancellationToken cancellationToken)
     {
-        var latest = await _iResumeDocumentRepository.FindLatestOwnedAsync(deleted.UserId, deleted.Id, cancellationToken);
+        var latest = await _resumeDocumentRepository.FindLatestOwnedAsync(deleted.UserId, deleted.Id, cancellationToken);
         if (latest is null)
         {
             return;
         }
 
         latest.MarkAsDefault();
-        await _iResumeDocumentRepository.UpdateAsync(latest, autoSave: true, cancellationToken);
+        await _resumeDocumentRepository.UpdateAsync(latest, autoSave: true, cancellationToken);
     }
 
     private void DeleteBlobsAfterCommit(IReadOnlyCollection<string> blobNames)
@@ -171,11 +171,11 @@ public class ResumeDocumentManager : DomainService
         {
             foreach (var blobName in blobNames)
             {
-                await _iBlobContainer.DeleteAsync(blobName);
+                await _blobContainer.DeleteAsync(blobName);
             }
         }
 
-        if (_iUnitOfWorkManager.Current is { } unitOfWork)
+        if (_unitOfWorkManager.Current is { } unitOfWork)
         {
             unitOfWork.OnCompleted(DeleteBlobsAsync);
             return;

@@ -16,12 +16,12 @@ namespace CareerPilot.AiServices;
 public class LocalAiJobRequirementExtractionProvider : IJobRequirementExtractionProvider
 {
     private readonly HttpClient _httpClient;
-    private readonly IValidator<JobRequirementsDto> _iJobRequirementsValidator;
+    private readonly IValidator<JobRequirementsDto> _jobRequirementsValidator;
 
     public LocalAiJobRequirementExtractionProvider(HttpClient httpClient, IValidator<JobRequirementsDto> jobRequirementsValidator)
     {
         _httpClient = httpClient;
-        _iJobRequirementsValidator = jobRequirementsValidator;
+        _jobRequirementsValidator = jobRequirementsValidator;
     }
 
     public async Task<JobRequirementExtractionResult> ExtractAsync(
@@ -43,7 +43,7 @@ public class LocalAiJobRequirementExtractionProvider : IJobRequirementExtraction
                 || string.IsNullOrWhiteSpace(answer.Model)
                 || answer.Model.Length > AiTaskConstants.ModelNameMaxLength
                 || answer.Requirements is null
-                || !(await _iJobRequirementsValidator.ValidateAsync(answer.Requirements, cancellationToken)).IsValid)
+                || !(await _jobRequirementsValidator.ValidateAsync(answer.Requirements, cancellationToken)).IsValid)
             {
                 return JobRequirementExtractionResult.Failed(LocalAiResponseClassifier.InvalidResponse);
             }

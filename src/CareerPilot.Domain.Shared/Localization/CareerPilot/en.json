@@ -107,6 +107,36 @@
 
     "CareerPilot:IndividualProfile:002": "Profile sections are invalid or exceed the allowed count.",
 
-    "CareerPilot:MyAccount:002": "You are the last active owner of a company. Hand ownership to another member before closing the account."
+    "CareerPilot:MyAccount:002": "You are the last active owner of a company. Hand ownership to another member before closing the account.",
+
+    "Permission:CareerPilot.Candidates": "Candidates",
+    "Permission:CareerPilot.Candidates.Default": "View candidates",
+    "Permission:CareerPilot.Candidates.Manage": "Manage candidates and their resumes",
+    "Permission:CareerPilot.Candidates.Delete": "Erase candidates",
+    "Permission:CareerPilot.Candidates.Note": "Write candidate notes",
+    "Permission:CareerPilot.Candidates.Search": "Search candidates",
+    "Permission:CareerPilot.Candidates.ManagePipeline": "Manage the position pipeline",
+    "Permission:CareerPilot.Candidates.Evaluate": "Evaluate candidates",
+    "Permission:CareerPilot.Candidates.ViewAudit": "View the candidate audit trail",
+    "CareerPilot:CompanyMembership:004": "You must be an active member of this company.",
+    "CareerPilot:Candidate:001": "The candidate was not found.",
+    "CareerPilot:Candidate:002": "The candidate details are invalid.",
+    "CareerPilot:Candidate:003": "The candidate is archived; restore them first.",
+    "CareerPilot:Candidate:004": "Select a company first.",
+    "CareerPilot:CandidateResume:001": "The candidate resume was not found.",
+    "CareerPilot:CandidateResume:002": "The resume cannot be changed in its current state.",
+    "CareerPilot:CandidateResume:003": "The resume draft is invalid.",
+    "CareerPilot:CandidateNote:001": "The note was not found.",
+    "CareerPilot:CandidateNote:002": "The note is invalid.",
+    "CareerPilot:CandidateNote:003": "Only the author can change this note.",
+    "CareerPilot:Pipeline:001": "The candidate is not in this position's pipeline.",
+    "CareerPilot:Pipeline:002": "The candidate is already in this position's pipeline.",
+    "CareerPilot:Pipeline:003": "The candidate is already at this stage.",
+    "CareerPilot:Pipeline:004": "The pipeline request is invalid.",
+    "CareerPilot:Evaluation:001": "The evaluation was not found.",
+    "CareerPilot:Evaluation:002": "The evaluation is invalid.",
+    "CareerPilot:Evaluation:003": "Only the evaluator can change this evaluation.",
+    "CareerPilot:TalentSearch:001": "The search is invalid.",
+    "CareerPilot:TalentSearch:002": "The position has no requirements to compare candidates with."
   }
 }

@@ -15,23 +15,23 @@ namespace CareerPilot.Controllers.IndividualProfiles;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class IndividualProfileController : CareerPilotController, IIndividualProfileAppService
 {
-    private readonly IIndividualProfileAppService _iIndividualProfileAppService;
+    private readonly IIndividualProfileAppService _individualProfileAppService;
 
     public IndividualProfileController(IIndividualProfileAppService individualProfileAppService)
     {
-        _iIndividualProfileAppService = individualProfileAppService;
+        _individualProfileAppService = individualProfileAppService;
     }
 
     [HttpGet("individual-profile/mine")]
     [Authorize(IndividualProfilePermissions.Default)]
     public async Task<IndividualProfileDto> GetMineAsync(CancellationToken cancellationToken = default)
-        => await _iIndividualProfileAppService.GetMineAsync(cancellationToken);
+        => await _individualProfileAppService.GetMineAsync(cancellationToken);
 
     /// <summary>Creates the profile on first save.</summary>
     [HttpPut("individual-profile/mine")]
     [Authorize(IndividualProfilePermissions.Update)]
     public async Task<IndividualProfileDto> UpdateMineAsync(IndividualProfileUpdateDto input, CancellationToken cancellationToken = default)
-        => await _iIndividualProfileAppService.UpdateMineAsync(input, cancellationToken);
+        => await _individualProfileAppService.UpdateMineAsync(input, cancellationToken);
 
     /// <summary>Replaces experiences, education, skills, languages, certifications and job preferences.</summary>
     [HttpPut("individual-profile/mine/details")]
@@ -39,5 +39,5 @@ public class IndividualProfileController : CareerPilotController, IIndividualPro
     public async Task<IndividualProfileDto> UpdateMyDetailsAsync(
         IndividualProfileDetailsUpdateDto input,
         CancellationToken cancellationToken = default
-    ) => await _iIndividualProfileAppService.UpdateMyDetailsAsync(input, cancellationToken);
+    ) => await _individualProfileAppService.UpdateMyDetailsAsync(input, cancellationToken);
 }

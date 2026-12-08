@@ -18,29 +18,29 @@ namespace CareerPilot.Controllers.Documents;
 [Route(CareerPilotRemoteServiceConsts.RoutePrefix)]
 public class ResumeParseController : CareerPilotController, IResumeParseAppService
 {
-    private readonly IResumeParseAppService _iResumeParseAppService;
+    private readonly IResumeParseAppService _resumeParseAppService;
 
     public ResumeParseController(IResumeParseAppService resumeParseAppService)
     {
-        _iResumeParseAppService = resumeParseAppService;
+        _resumeParseAppService = resumeParseAppService;
     }
 
     /// <summary>Queues a new AI parse of the resume; poll the parse for its result.</summary>
     [HttpPost("resume-documents/{resumeDocumentId:guid}/parses")]
     [Authorize(ResumeDocumentPermissions.Parse)]
     public async Task<ResumeParseDto> CreateAsync(Guid resumeDocumentId, CancellationToken cancellationToken = default)
-        => await _iResumeParseAppService.CreateAsync(resumeDocumentId, cancellationToken);
+        => await _resumeParseAppService.CreateAsync(resumeDocumentId, cancellationToken);
 
     [HttpGet("resume-parses/{id:guid}")]
     [Authorize(ResumeDocumentPermissions.Default)]
     public async Task<ResumeParseDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
-        => await _iResumeParseAppService.GetAsync(id, cancellationToken);
+        => await _resumeParseAppService.GetAsync(id, cancellationToken);
 
     /// <summary>Every parse version of the resume, newest first.</summary>
     [HttpGet("resume-documents/{resumeDocumentId:guid}/parses")]
     [Authorize(ResumeDocumentPermissions.Default)]
     public async Task<List<ResumeParseSummaryDto>> GetListAsync(Guid resumeDocumentId, CancellationToken cancellationToken = default)
-        => await _iResumeParseAppService.GetListAsync(resumeDocumentId, cancellationToken);
+        => await _resumeParseAppService.GetListAsync(resumeDocumentId, cancellationToken);
 
     /// <summary>Saves the user's corrections to a completed parse.</summary>
     [HttpPut("resume-parses/{id:guid}/draft")]
@@ -50,11 +50,11 @@ public class ResumeParseController : CareerPilotController, IResumeParseAppServi
         Guid id,
         ResumeParseDraftUpdateDto input,
         CancellationToken cancellationToken = default)
-        => await _iResumeParseAppService.UpdateDraftAsync(id, input, cancellationToken);
+        => await _resumeParseAppService.UpdateDraftAsync(id, input, cancellationToken);
 
     /// <summary>Approves the draft and merges the chosen sections into the profile.</summary>
     [HttpPost("resume-parses/{id:guid}/approve")]
     [Authorize(ResumeDocumentPermissions.Parse)]
     public async Task<ResumeParseDto> ApproveAsync(Guid id, ResumeParseApproveDto input, CancellationToken cancellationToken = default)
-        => await _iResumeParseAppService.ApproveAsync(id, input, cancellationToken);
+        => await _resumeParseAppService.ApproveAsync(id, input, cancellationToken);
 }

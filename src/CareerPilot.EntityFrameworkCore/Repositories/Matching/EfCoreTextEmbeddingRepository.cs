@@ -40,6 +40,24 @@ public class EfCoreTextEmbeddingRepository
             .ToListAsync(GetCancellationToken(cancellationToken));
     }
 
+    public async Task<List<TextEmbedding>> GetCompanyListAsync(
+        Guid tenantId,
+        EmbeddingSourceType sourceType,
+        IReadOnlyCollection<Guid> sourceIds,
+        string modelName,
+        string inputVersion,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await (await GetQueryableAsync())
+            .Where(e => e.TenantId == tenantId
+                        && e.SourceType == sourceType
+                        && sourceIds.Contains(e.SourceId)
+                        && e.ModelName == modelName
+                        && e.InputVersion == inputVersion)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
     public async Task DeleteStaleAsync(
         Guid ownerUserId,
         EmbeddingSourceType sourceType,

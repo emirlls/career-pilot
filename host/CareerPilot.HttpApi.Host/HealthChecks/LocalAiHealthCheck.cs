@@ -17,21 +17,21 @@ public class LocalAiHealthCheck : IHealthCheck
 {
     public const string HttpClientName = LocalAiServiceConstants.HealthCheckName;
 
-    private readonly IHttpClientFactory _iHttpClientFactory;
-    private readonly IOptions<LocalAiServiceOptions> _iOptions;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IOptions<LocalAiServiceOptions> _options;
 
     public LocalAiHealthCheck(IHttpClientFactory httpClientFactory, IOptions<LocalAiServiceOptions> options)
     {
-        _iHttpClientFactory = httpClientFactory;
-        _iOptions = options;
+        _httpClientFactory = httpClientFactory;
+        _options = options;
     }
 
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         try
         {
-            var client = _iHttpClientFactory.CreateClient(HttpClientName);
-            var readinessUri = new Uri(LocalAiServiceUrlValidator.Validate(_iOptions.Value.BaseUrl), LocalAiServiceConstants.ReadinessPath);
+            var client = _httpClientFactory.CreateClient(HttpClientName);
+            var readinessUri = new Uri(LocalAiServiceUrlValidator.Validate(_options.Value.BaseUrl), LocalAiServiceConstants.ReadinessPath);
             using var response = await client.GetAsync(readinessUri, cancellationToken);
 
             return response.IsSuccessStatusCode
