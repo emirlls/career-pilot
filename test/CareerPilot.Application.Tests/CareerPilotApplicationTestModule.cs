@@ -1,6 +1,7 @@
 using System;
 using CareerPilot.AiServices;
 using CareerPilot.Blobs;
+using CareerPilot.Companies;
 using CareerPilot.EntityFrameworkCore;
 using CareerPilot.Identity;
 using Microsoft.Data.Sqlite;
@@ -66,6 +67,8 @@ public class CareerPilotApplicationTestModule : AbpModule
             provider.GetRequiredService<FakeInterviewCoachProvider>()));
         context.Services.Replace(ServiceDescriptor.Transient<IUserAccountService>(provider =>
             provider.GetRequiredService<FakeUserAccountService>()));
+        context.Services.Replace(ServiceDescriptor.Transient<ICompanyInvitationMailer>(provider =>
+            provider.GetRequiredService<FakeCompanyInvitationMailer>()));
 
         var connection = CreateDatabaseAndGetConnection();
         Configure<AbpDbContextOptions>(options =>

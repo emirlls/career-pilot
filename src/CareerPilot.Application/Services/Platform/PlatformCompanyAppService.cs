@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CareerPilot.Companies;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.Platform;
 using CareerPilot.Enums;
@@ -32,11 +33,10 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
     private readonly IJobRepository _jobRepository;
     private readonly ICandidateRepository _candidateRepository;
     private readonly IIdentityUserRepository _identityUserRepository;
-    private readonly CompanyInvitationManager _companyInvitationManager;
+    private readonly CompanyInvitationIssuer _companyInvitationIssuer;
     private readonly JobManager _jobManager;
     private readonly ProfilePhotoManager _profilePhotoManager;
     private readonly PlatformMapper _platformMapper;
-    private readonly CompanyMapper _companyMapper;
 
     public PlatformCompanyAppService(
         ITenantManager tenantManager,
@@ -44,11 +44,10 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
         IJobRepository jobRepository,
         ICandidateRepository candidateRepository,
         IIdentityUserRepository identityUserRepository,
-        CompanyInvitationManager companyInvitationManager,
+        CompanyInvitationIssuer companyInvitationIssuer,
         JobManager jobManager,
         ProfilePhotoManager profilePhotoManager,
-        PlatformMapper platformMapper,
-        CompanyMapper companyMapper
+        PlatformMapper platformMapper
     )
     {
         _tenantManager = tenantManager;
@@ -56,11 +55,10 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
         _jobRepository = jobRepository;
         _candidateRepository = candidateRepository;
         _identityUserRepository = identityUserRepository;
-        _companyInvitationManager = companyInvitationManager;
+        _companyInvitationIssuer = companyInvitationIssuer;
         _jobManager = jobManager;
         _profilePhotoManager = profilePhotoManager;
         _platformMapper = platformMapper;
-        _companyMapper = companyMapper;
     }
 
     public async Task<PagedResultDto<PlatformCompanyDto>> GetListAsync(
@@ -127,22 +125,15 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
         var tenant = await _tenantManager.CreateAsync(input.Name.Trim());
         await TenantRepository.InsertAsync(tenant, autoSave: true, cancellationToken);
 
-        using (CurrentTenant.Change(tenant.Id))
+        // The owner gets the invitation link by mail; the answer still carries it in case the mail could not be sent.
+        using (CurrentTenant.Change(tenant.Id, tenant.Name))
         {
-            var created = await _companyInvitationManager.CreateAsync(
-                tenant.Id,
-                input.OwnerEmail,
-                CompanyRole.Owner,
-                input.ValidityHours ?? CompanyInvitationConstants.DefaultValidityHours,
-                cancellationToken
-            );
+            var invitation = await _companyInvitationIssuer.IssueAsync(
+                tenant.Id, tenant.Name, input.OwnerEmail, CompanyRole.Owner, input.ValidityHours, cancellationToken);
 
             var empty = new Dictionary<Guid, int>();
             var none = new Dictionary<Guid, long>();
-            return new PlatformCompanyCreatedDto(
-                _platformMapper.ToDto(tenant, empty, none, none),
-                _companyMapper.ToDto(created.Invitation, created.Token)
-            );
+            return new PlatformCompanyCreatedDto(_platformMapper.ToDto(tenant, empty, none, none), invitation);
         }
     }
 

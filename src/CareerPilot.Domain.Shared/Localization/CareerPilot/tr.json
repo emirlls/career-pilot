@@ -169,6 +169,18 @@
     "Email:EmailConfirmation:Body": "CareerPilot hesabının kurulumunu tamamlamak için bu adresin sana ait olduğunu doğrula. Doğrulanmış bir adres, örneğin davet edildiğin bir şirkete katılmak için gereklidir.",
     "Email:EmailConfirmation:Button": "E-postamı doğrula",
     "Email:EmailConfirmation:Validity": "Bu bağlantı {0} saat geçerlidir.",
-    "Email:EmailConfirmation:NotYou": "CareerPilot hesabı oluşturmadıysan bu e-postayı yok sayabilirsin."
+    "Email:EmailConfirmation:NotYou": "CareerPilot hesabı oluşturmadıysan bu e-postayı yok sayabilirsin.",
+    "Email:CompanyInvitation:Subject": "CareerPilot'ta bir şirkete davet edildin",
+    "Email:CompanyInvitation:Title": "Şirket davetin var",
+    "Email:CompanyInvitation:Body": "{0} şirketi seni CareerPilot'ta {1} olarak ekibine davet etti.",
+    "Email:CompanyInvitation:BodyWithoutName": "Bir şirket seni CareerPilot'ta {0} olarak ekibine davet etti.",
+    "Email:CompanyInvitation:Steps": "Daveti kabul etmek için bu adrese kayıtlı CareerPilot hesabınla giriş yap; hesabın yoksa bu adresle kaydol ve adresini doğrula.",
+    "Email:CompanyInvitation:Button": "Daveti kabul et",
+    "Email:CompanyInvitation:Validity": "Bu bağlantı {0} saat geçerlidir.",
+    "Email:CompanyInvitation:NotYou": "Bu daveti beklemiyorsan bu e-postayı yok sayabilirsin.",
+    "Email:CompanyInvitation:Role:Owner": "şirket sahibi",
+    "Email:CompanyInvitation:Role:Recruiter": "işe alım uzmanı",
+    "Email:CompanyInvitation:Role:HiringManager": "işe alım yöneticisi",
+    "Email:CompanyInvitation:Role:CompanyViewer": "görüntüleyici"
   }
 }
