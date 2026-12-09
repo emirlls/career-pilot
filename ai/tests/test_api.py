@@ -22,7 +22,7 @@ from app.main import (
 )
 from app.resume_service import ResumeService
 from tests.conftest import FakeOllama, ollama_answer, ollama_embeddings, unit_vector
-from tests.test_resume_service import model_output
+from tests.test_resume_service import history_output, overview_output
 
 
 def docx(*paragraphs: str) -> bytes:
@@ -70,18 +70,61 @@ def test_chat_rejects_system_messages_from_callers(api) -> None:
     assert response.status_code == 422
 
 
-def test_a_resume_is_returned_in_the_camel_case_contract(api) -> None:
-    fake = FakeOllama(ollama_answer(model_output()))
-    files = {"file": ("cv.docx", docx("Ayşe Yılmaz", "Backend Developer - Acme", "C#, PostgreSQL"), "application/octet-stream")}
+def resume_file() -> dict:
+    content = docx("Ayşe Yılmaz", "Backend Developer - Acme", "C#, PostgreSQL")
+    return {"file": ("cv.docx", content, "application/octet-stream")}
 
-    response = api(fake).post("/v1/resumes/parse", files=files)
+
+def test_a_resume_is_returned_in_the_camel_case_contract(api) -> None:
+    fake = FakeOllama(ollama_answer(overview_output()), ollama_answer(history_output()))
+
+    response = api(fake).post("/v1/resumes/parse", files=resume_file())
 
     assert response.status_code == 200
     body = response.json()
     assert set(body) == {"model", "promptVersion", "extractedText", "parsedResume"}
-    assert body["promptVersion"] == "resume-parse-v7"
+    assert body["promptVersion"] == "resume-parse-v8"
     assert body["extractedText"].startswith("Ayşe Yılmaz")
     assert body["parsedResume"]["experiences"][0]["isCurrent"] is True
+    assert body["parsedResume"]["skills"][0]["name"] == "C#"
+
+
+def test_the_overview_of_a_resume_comes_with_its_text_and_without_its_history(api) -> None:
+    fake = FakeOllama(ollama_answer(overview_output()))
+
+    response = api(fake).post("/v1/resumes/parse/overview", files=resume_file())
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["promptVersion"] == "resume-parse-v8"
+    assert body["extractedText"].startswith("Ayşe Yılmaz")
+    assert body["parsedResume"]["skills"][0]["name"] == "C#"
+    assert body["parsedResume"]["experiences"] == []
+    assert len(fake.requests) == 1
+
+
+def test_the_history_of_a_resume_is_read_from_its_extracted_text(api) -> None:
+    fake = FakeOllama(ollama_answer(history_output()))
+
+    text = "Ayşe Yılmaz\nBackend Developer - Acme\nC#"
+
+    response = api(fake).post("/v1/resumes/parse/history", json={"extractedText": text})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {"model", "promptVersion", "experiences", "education"}
+    assert body["experiences"][0]["company"] == "Acme"
+    assert body["experiences"][0]["evidence"] == "Backend Developer - Acme"
+
+
+@pytest.mark.parametrize("text", ["", " ", "x" * 200_001], ids=["empty", "blank", "too-long"])
+def test_history_needs_a_usable_text(api, text) -> None:
+    fake = FakeOllama()
+
+    response = api(fake).post("/v1/resumes/parse/history", json={"extractedText": text})
+
+    assert response.status_code == 422
+    assert fake.requests == []
 
 
 @pytest.mark.parametrize(

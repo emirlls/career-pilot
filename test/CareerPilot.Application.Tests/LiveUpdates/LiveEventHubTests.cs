@@ -17,7 +17,7 @@ public class LiveEventHubTests : CareerPilotApplicationTestBase
     private static readonly Guid Mehmet = Guid.NewGuid();
 
     private static LiveEventDto Event(Guid? subjectId = null) =>
-        new(LiveEventKind.ResumeAnalysis, subjectId ?? Guid.NewGuid(), null, true, null, null);
+        new(LiveEventKind.ResumeAnalysis, subjectId ?? Guid.NewGuid(), null, true, null, null, false);
 
     private static List<LiveEventDto> Drain(LiveSubscription subscription)
     {
@@ -106,7 +106,7 @@ public class LiveEventHubTests : CareerPilotApplicationTestBase
             await unitOfWork.CompleteAsync();
         }
 
-        Drain(subscription).ShouldBe([new LiveEventDto(LiveEventKind.JobMatch, subjectId, "Backend", false, "CareerPilot:LocalAiService:003", null)]);
+        Drain(subscription).ShouldBe([new LiveEventDto(LiveEventKind.JobMatch, subjectId, "Backend", false, "CareerPilot:LocalAiService:003", null, false)]);
     }
 
     [Fact]

@@ -106,6 +106,62 @@ public class LocalAiProviderTests
     }
 
     [Fact]
+    public async Task The_resume_overview_is_sent_to_its_own_path()
+    {
+        var provider = new LocalAiResumeParsingProvider(Client(request =>
+        {
+            request.RequestUri!.AbsolutePath.ShouldBe("/" + LocalAiServiceConstants.ResumeOverviewPath);
+            request.Content.ShouldBeOfType<MultipartFormDataContent>();
+            return Json("""
+                {"model":"qwen3:4b","promptVersion":"resume-parse-v8","extractedText":"Ayşe Yılmaz",
+                 "parsedResume":{"fullName":"Ayşe Yılmaz","headline":null,"summary":null,"location":null,
+                   "experiences":[],"education":[],"skills":[],"languages":[],"certifications":[]}}
+                """);
+        }));
+
+        var result = await provider.ParseOverviewAsync("cv.pdf", ResumeDocumentConstants.PdfContentType, new MemoryStream(TestDocuments.Pdf));
+
+        result.Succeeded.ShouldBeTrue();
+        result.ExtractedText.ShouldBe("Ayşe Yılmaz");
+        result.ParsedResume!.FullName.ShouldBe("Ayşe Yılmaz");
+    }
+
+    [Fact]
+    public async Task The_resume_history_is_read_from_the_extracted_text()
+    {
+        string? body = null;
+        var provider = new LocalAiResumeParsingProvider(Client(request =>
+        {
+            request.RequestUri!.AbsolutePath.ShouldBe("/" + LocalAiServiceConstants.ResumeHistoryPath);
+            body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return Json("""
+                {"model":"qwen3:4b","promptVersion":"resume-parse-v8",
+                 "experiences":[{"company":"Acme","title":"Developer","startDate":"2020-01","endDate":null,"isCurrent":true,
+                   "description":null,"skills":["C#"],"evidence":"Acme"}],
+                 "education":[]}
+                """);
+        }));
+
+        var result = await provider.ParseHistoryAsync("Ayşe Yılmaz\nAcme");
+
+        body.ShouldBe("""{"extractedText":"Ayşe Yılmaz\nAcme"}""");
+        result.Succeeded.ShouldBeTrue();
+        result.PromptVersion.ShouldBe("resume-parse-v8");
+        result.Experiences!.ShouldHaveSingleItem().Company.ShouldBe("Acme");
+        result.Education.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_history_answer_without_its_lists_is_invalid()
+    {
+        var provider = new LocalAiResumeParsingProvider(Client(_ => Json("""{"model":"qwen3:4b","promptVersion":"resume-parse-v8"}""")));
+
+        var result = await provider.ParseHistoryAsync("Ayşe Yılmaz");
+
+        result.Failure!.Code.ShouldBe(ExceptionCodes.LocalAiService.InvalidResponse);
+    }
+
+    [Fact]
     public async Task Job_requirements_are_read_with_camel_case_enums()
     {
         string? body = null;

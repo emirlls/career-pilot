@@ -18,7 +18,7 @@ from app.answer_schema import answer_schema
 from app.assistant_schemas import AssistantAnswer
 from app.interview_schemas import InterviewFeedback, InterviewQuestionSet
 from app.job_schemas import JobRequirements
-from app.resume_schemas import ParsedResume
+from app.resume_answers import ResumeHistoryAnswer, ResumeOverviewAnswer
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,13 @@ def schema_text(model_type: type[BaseModel]) -> str:
 
 RESUME = PromptVersion(
     resume_service.PROMPT_VERSION,
-    (resume_service.SYSTEM_PROMPT, resume_service.REPAIR_PROMPT, schema_text(ParsedResume)),
+    (
+        resume_service.OVERVIEW_PROMPT,
+        resume_service.HISTORY_PROMPT,
+        structured_chat.REPAIR_PROMPT,
+        schema_text(ResumeOverviewAnswer),
+        schema_text(ResumeHistoryAnswer),
+    ),
 )
 JOB_REQUIREMENTS = PromptVersion(
     job_service.PROMPT_VERSION,
