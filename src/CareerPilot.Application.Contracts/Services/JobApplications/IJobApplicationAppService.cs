@@ -17,9 +17,11 @@ public interface IJobApplicationAppService : IApplicationService
 
     Task<JobApplicationDto> UpdateAsync(Guid id, JobApplicationSaveDto input, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Moves the application to another stage. Applications are never deleted: the company keeps the applicant in the
+    /// posting's pipeline, so the user withdraws an application by moving it to the withdrawn stage.
+    /// </summary>
     Task<JobApplicationDto> ChangeStageAsync(Guid id, JobApplicationStageChangeDto input, CancellationToken cancellationToken = default);
-
-    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Applies to a company's published posting: a copy of the chosen resume goes to the company, which finds the

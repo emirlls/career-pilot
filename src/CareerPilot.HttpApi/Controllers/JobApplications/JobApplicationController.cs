@@ -56,11 +56,6 @@ public class JobApplicationController : CareerPilotController, IJobApplicationAp
         CancellationToken cancellationToken = default)
         => await _jobApplicationAppService.ChangeStageAsync(id, input, cancellationToken);
 
-    [HttpDelete("job-applications/{id:guid}")]
-    [Authorize(JobApplicationPermissions.Manage)]
-    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
-        => await _jobApplicationAppService.DeleteAsync(id, cancellationToken);
-
     /// <summary>Applies to a company's published posting with a copy of one of the user's approved resumes.</summary>
     [HttpPost("jobs/published/{jobId:guid}/application")]
     [Authorize(JobApplicationPermissions.Manage)]
