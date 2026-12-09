@@ -15,7 +15,7 @@ from app.resume_grounding import build_history, build_overview, combine
 from app.resume_schemas import ParsedResume
 from app.structured_chat import T, chat_structured
 
-PROMPT_VERSION = "resume-parse-v8"
+PROMPT_VERSION = "resume-parse-v9"
 MAX_RESULT_CHARACTERS = 100_000
 
 _COMMON_RULES = """You extract factual career information from a resume and answer with JSON only.
@@ -42,6 +42,8 @@ HISTORY_PROMPT = (
     _COMMON_RULES
     + """
 - Answer only the work experiences and the education, newest first.
+- An experience is only a job, internship or volunteer role held at an employer. Projects, coursework and the
+  headline under the name are not experiences: a resume without jobs has an empty experiences list.
 - Dates are "YYYY" or "YYYY-MM", never with a day. A job that is still ongoing has isCurrent true and endDate null.
 - An experience description is at most two sentences of that job's own text. List at most 10 skills per experience,
   each only the skill name."""
