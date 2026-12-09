@@ -134,13 +134,6 @@ public class JobApplicationAppService : CareerPilotAppService, IJobApplicationAp
         return _jobApplicationMapper.ToDto(application);
     }
 
-    [Authorize(JobApplicationPermissions.Manage)]
-    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var application = await GetOwnedAsync(id, cancellationToken);
-        await _jobApplicationRepository.DeleteAsync(application, autoSave: true, cancellationToken);
-    }
-
     /// <remarks>Personal records live in the host scope, whatever company the request selects.</remarks>
     [Authorize(JobApplicationPermissions.Manage)]
     public async Task<JobApplicationDto> ApplyAsync(Guid jobId, JobApplyDto input, CancellationToken cancellationToken = default)
