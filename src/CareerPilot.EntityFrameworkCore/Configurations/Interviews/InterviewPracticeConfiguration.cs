@@ -15,6 +15,8 @@ public class InterviewPracticeConfiguration : IEntityTypeConfiguration<Interview
         builder.ConfigureByConvention();
 
         builder.Property(p => p.TargetRole).IsRequired().HasMaxLength(InterviewPracticeConstants.TargetRoleMaxLength);
+        builder.Property(p => p.RequirementsJson).IsRequired().HasColumnType(DatabaseConstants.TextColumnType)
+            .HasDefaultValue(InterviewPracticeConstants.EmptyRequirementsJson);
         builder.Property(p => p.Language).HasConversion<string>().HasMaxLength(InterviewPracticeConstants.LanguageMaxLength).IsRequired();
         builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(InterviewPracticeConstants.StatusMaxLength).IsRequired();
         builder.Property(p => p.FailureCode).HasMaxLength(InterviewPracticeConstants.FailureCodeMaxLength);

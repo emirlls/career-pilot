@@ -10,5 +10,7 @@ public record PersonalDataDeletionDto(
     int CareerNotes,
     int InterviewPractices,
     int AiTasks,
-    int Consents
+    int Consents,
+    bool ProfilePhoto,
+    int Notifications
 );

@@ -32,30 +32,28 @@ public class InterviewPracticeResultApplier : ITransientDependency
         _guidGenerator = guidGenerator;
     }
 
-    public async Task ApplyAsync(AiTask aiTask, CancellationToken cancellationToken = default)
+    /// <returns>The practice it changed, or <c>null</c> when nothing was applied.</returns>
+    public async Task<AppliedInterviewResult?> ApplyAsync(AiTask aiTask, CancellationToken cancellationToken = default)
     {
         if (aiTask.Status is not (AiTaskStatus.Completed or AiTaskStatus.Failed))
         {
-            return;
+            return null;
         }
 
-        switch (aiTask.Kind)
+        return aiTask.Kind switch
         {
-            case AiTaskKind.InterviewQuestions:
-                await ApplyQuestionsAsync(aiTask, cancellationToken);
-                break;
-            case AiTaskKind.InterviewFeedback:
-                await ApplyFeedbackAsync(aiTask, cancellationToken);
-                break;
-        }
+            AiTaskKind.InterviewQuestions => await ApplyQuestionsAsync(aiTask, cancellationToken),
+            AiTaskKind.InterviewFeedback => await ApplyFeedbackAsync(aiTask, cancellationToken),
+            _ => null
+        };
     }
 
-    private async Task ApplyQuestionsAsync(AiTask aiTask, CancellationToken cancellationToken)
+    private async Task<AppliedInterviewResult?> ApplyQuestionsAsync(AiTask aiTask, CancellationToken cancellationToken)
     {
         var practice = await _interviewPracticeRepository.FindByQuestionsTaskAsync(aiTask.Id, cancellationToken);
         if (practice is null || practice.Status != InterviewPracticeStatus.Preparing)
         {
-            return;
+            return null;
         }
 
         var questions = aiTask.Status == AiTaskStatus.Completed ? ReadQuestions(aiTask.Result) : null;
@@ -69,14 +67,15 @@ public class InterviewPracticeResultApplier : ITransientDependency
         }
 
         await _interviewPracticeRepository.UpdateAsync(practice, autoSave: true, cancellationToken);
+        return new AppliedInterviewResult(practice, questions is not null, practice.FailureCode);
     }
 
-    private async Task ApplyFeedbackAsync(AiTask aiTask, CancellationToken cancellationToken)
+    private async Task<AppliedInterviewResult?> ApplyFeedbackAsync(AiTask aiTask, CancellationToken cancellationToken)
     {
         var practice = await _interviewPracticeRepository.FindByFeedbackTaskAsync(aiTask.Id, cancellationToken);
         if (practice is null)
         {
-            return;
+            return null;
         }
 
         var feedbackJson = aiTask.Status == AiTaskStatus.Completed
@@ -84,13 +83,17 @@ public class InterviewPracticeResultApplier : ITransientDependency
                            && aiTask.Result.Length <= InterviewPracticeConstants.FeedbackJsonMaxLength
             ? aiTask.Result
             : null;
-        var applied = feedbackJson is null
-            ? practice.FailFeedback(aiTask.Id, aiTask.FailureCode ?? LocalAiResponseClassifier.InvalidResponse.Code)
-            : practice.CompleteFeedback(aiTask.Id, feedbackJson);
-        if (applied)
+        var failureCode = feedbackJson is null ? aiTask.FailureCode ?? LocalAiResponseClassifier.InvalidResponse.Code : null;
+        var applied = failureCode is not null
+            ? practice.FailFeedback(aiTask.Id, failureCode)
+            : practice.CompleteFeedback(aiTask.Id, feedbackJson!);
+        if (!applied)
         {
-            await _interviewPracticeRepository.UpdateAsync(practice, autoSave: true, cancellationToken);
+            return null;
         }
+
+        await _interviewPracticeRepository.UpdateAsync(practice, autoSave: true, cancellationToken);
+        return new AppliedInterviewResult(practice, failureCode is null, failureCode);
     }
 
     /// <returns><c>null</c> unless every question is one the practice can store.</returns>

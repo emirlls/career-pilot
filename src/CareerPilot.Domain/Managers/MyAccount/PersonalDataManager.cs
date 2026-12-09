@@ -6,6 +6,7 @@ using CareerPilot.Constants;
 using CareerPilot.Enums;
 using CareerPilot.Managers.Documents;
 using CareerPilot.Managers.Matching;
+using CareerPilot.Managers.ProfilePhotos;
 using CareerPilot.Models.MyAccount;
 using CareerPilot.Repositories.AiTasks;
 using CareerPilot.Repositories.CareerNotes;
@@ -16,6 +17,7 @@ using CareerPilot.Repositories.IndividualProfiles;
 using CareerPilot.Repositories.Interviews;
 using CareerPilot.Repositories.JobApplications;
 using CareerPilot.Repositories.Jobs;
+using CareerPilot.Repositories.Notifications;
 using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
@@ -26,8 +28,8 @@ namespace CareerPilot.Managers.MyAccount;
 
 /// <summary>
 /// Ends a user's participation: leaving the companies and removing every personal record the platform keeps about
-/// the user (resumes and their files, parses, matches and embeddings, profile, personal jobs, applications, AI tasks,
-/// consents). Records
+/// the user (resumes and their files, parses, matches and embeddings, profile and its photo, personal jobs,
+/// applications, AI tasks, consents). Records
 /// are removed physically, including the ones that were soft deleted before, in every tenant.
 /// Company data the user created for a company (company jobs, invitations) stays with the company.
 /// </summary>
@@ -45,6 +47,8 @@ public class PersonalDataManager : DomainService
     private readonly IDataFilter _dataFilter;
     private readonly ResumeDocumentManager _resumeDocumentManager;
     private readonly JobMatchManager _jobMatchManager;
+    private readonly ProfilePhotoManager _profilePhotoManager;
+    private readonly INotificationRepository _notificationRepository;
 
     public PersonalDataManager(
         ICompanyMembershipRepository companyMembershipRepository,
@@ -58,7 +62,9 @@ public class PersonalDataManager : DomainService
         IUserConsentRepository userConsentRepository,
         IDataFilter dataFilter,
         ResumeDocumentManager resumeDocumentManager,
-        JobMatchManager jobMatchManager
+        JobMatchManager jobMatchManager,
+        ProfilePhotoManager profilePhotoManager,
+        INotificationRepository notificationRepository
     )
     {
         _companyMembershipRepository = companyMembershipRepository;
@@ -73,6 +79,8 @@ public class PersonalDataManager : DomainService
         _dataFilter = dataFilter;
         _resumeDocumentManager = resumeDocumentManager;
         _jobMatchManager = jobMatchManager;
+        _profilePhotoManager = profilePhotoManager;
+        _notificationRepository = notificationRepository;
     }
 
     /// <summary>
@@ -138,6 +146,9 @@ public class PersonalDataManager : DomainService
             var consents = await _userConsentRepository.GetListByUserAsync(userId, cancellationToken);
             await _userConsentRepository.DeleteManyAsync(consents, autoSave: true, cancellationToken);
 
+            var photo = await _profilePhotoManager.DeleteUserAsync(userId, cancellationToken);
+            var notifications = await _notificationRepository.DeleteOwnedAsync(userId, cancellationToken);
+
             return new PersonalDataDeletionSummary(
                 documents.Count,
                 jobMatches,
@@ -147,7 +158,9 @@ public class PersonalDataManager : DomainService
                 notes.Count,
                 practices.Count,
                 aiTasks.Count,
-                consents.Count
+                consents.Count,
+                photo,
+                notifications
             );
         }
     }

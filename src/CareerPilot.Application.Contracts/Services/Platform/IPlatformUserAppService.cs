@@ -18,5 +18,7 @@ public interface IPlatformUserAppService : IApplicationService
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
+    Task RemovePhotoAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<IRemoteStreamContent> GetResumeFileAsync(Guid resumeId, CancellationToken cancellationToken = default);
 }

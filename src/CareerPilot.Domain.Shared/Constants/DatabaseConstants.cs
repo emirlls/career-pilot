@@ -30,6 +30,7 @@ public static class DatabaseConstants
         public const string JobMatches = "job_matches";
         public const string CareerNotes = "career_notes";
         public const string InterviewPractices = "interview_practices";
+        public const string Notifications = "notifications";
         public const string InterviewQuestions = "interview_questions";
         public const string Candidates = "candidates";
         public const string CandidateResumes = "candidate_resumes";

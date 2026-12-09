@@ -46,7 +46,8 @@ PROTECTED_TOPICS = tuple(
         r"\betnik",
         r"\bsiyasi",
         r"\bsağlık durum",
-        r"\bengelli",
+        # The noun and its forms only: "engelliyor" (prevents) shares the stem.
+        r"\bengelli(\b|lik|liğ|ler)",
         r"\b(önceki|mevcut|şu anki) maaş",
         r"\bhow old\b",
         r"\byour age\b",

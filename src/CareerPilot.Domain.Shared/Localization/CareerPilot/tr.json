@@ -85,6 +85,7 @@
     "CareerPilot:JobMatch:004": "Özgeçmişin onaylanmış bir analizi yok. Önce bir analizi gözden geçirip onaylayın.",
     "CareerPilot:JobMatch:005": "İlanda eşleştirilecek gereksinim yok. Önce ilana gereksinim ekleyin.",
     "CareerPilot:CareerNote:001": "Not bulunamadı.",
+    "CareerPilot:Notification:001": "Bildirim bulunamadı.",
     "CareerPilot:CareerNote:002": "Not geçersiz.",
     "CareerPilot:CareerNote:003": "En fazla not sayısına ulaştınız. Artık gerekmeyen notları silin.",
     "CareerPilot:InterviewPractice:001": "Mülakat çalışması bulunamadı.",
@@ -149,6 +150,8 @@
     "CareerPilot:Platform:004": "Kullanıcı bulunamadı.",
     "CareerPilot:Platform:005": "Kendi hesabını buradan engelleyemez ya da silemezsin.",
     "CareerPilot:Platform:006": "İstek geçersiz.",
+    "CareerPilot:ProfilePhoto:001": "Fotoğraf JPEG, PNG veya WebP olmalıdır.",
+    "CareerPilot:ProfilePhoto:002": "Fotoğraf en fazla 512 KB olabilir.",
 
     "Email:Language": "tr",
     "Email:Footer": "Bu e-posta CareerPilot hesabınla ilgili bir işlem için gönderildi.",

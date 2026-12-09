@@ -143,7 +143,9 @@ public class MyAccountAppService : CareerPilotAppService, IMyAccountAppService
             summary.CareerNotes,
             summary.InterviewPractices,
             summary.AiTasks,
-            summary.Consents
+            summary.Consents,
+            summary.ProfilePhoto,
+            summary.Notifications
         );
     }
 }

@@ -85,6 +85,7 @@
     "CareerPilot:JobMatch:004": "The resume has no approved parse. Review and approve a parse first.",
     "CareerPilot:JobMatch:005": "The job has no requirements to match against. Add requirements to the job first.",
     "CareerPilot:CareerNote:001": "The note was not found.",
+    "CareerPilot:Notification:001": "The notification was not found.",
     "CareerPilot:CareerNote:002": "The note is invalid.",
     "CareerPilot:CareerNote:003": "You have reached the maximum number of notes. Delete notes you no longer need.",
     "CareerPilot:InterviewPractice:001": "The interview practice was not found.",
@@ -149,6 +150,8 @@
     "CareerPilot:Platform:004": "The user was not found.",
     "CareerPilot:Platform:005": "You cannot block or delete your own account here.",
     "CareerPilot:Platform:006": "The request is invalid.",
+    "CareerPilot:ProfilePhoto:001": "The photo must be a JPEG, PNG or WebP image.",
+    "CareerPilot:ProfilePhoto:002": "The photo can be at most 512 KB.",
 
     "Email:Language": "en",
     "Email:Footer": "This e-mail was sent about an action on your CareerPilot account.",

@@ -198,4 +198,17 @@ public static class ExceptionCodes
         public const string OwnAccount = $"{CodePrefix}005";
         public const string InvalidInput = $"{CodePrefix}006";
     }
+
+    public static class ProfilePhoto
+    {
+        private const string CodePrefix = $"{Prefix}ProfilePhoto:";
+        public const string InvalidImage = $"{CodePrefix}001";
+        public const string TooLarge = $"{CodePrefix}002";
+    }
+
+    public static class Notification
+    {
+        private const string CodePrefix = $"{Prefix}Notification:";
+        public const string NotFound = $"{CodePrefix}001";
+    }
 }

@@ -8,6 +8,7 @@ using CareerPilot.AiServices.Models;
 using CareerPilot.Constants;
 using CareerPilot.Entities.Matching;
 using CareerPilot.Enums;
+using CareerPilot.LiveUpdates;
 using CareerPilot.Matching;
 using CareerPilot.Models.Matching;
 using CareerPilot.Profiles.JobMatches;
@@ -17,6 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.EventBus.Local;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
 using Volo.Abp.Uow;
@@ -38,6 +40,7 @@ public class JobMatchProcessor : ITransientDependency
     private readonly IDataFilter _dataFilter;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly IClock _clock;
+    private readonly ILocalEventBus _localEventBus;
 
     public ILogger<JobMatchProcessor> Logger { get; set; } = NullLogger<JobMatchProcessor>.Instance;
 
@@ -48,7 +51,8 @@ public class JobMatchProcessor : ITransientDependency
         JobMatchMapper jobMatchMapper,
         IDataFilter dataFilter,
         IUnitOfWorkManager unitOfWorkManager,
-        IClock clock
+        IClock clock,
+        ILocalEventBus localEventBus
     )
     {
         _jobMatchRepository = jobMatchRepository;
@@ -58,6 +62,7 @@ public class JobMatchProcessor : ITransientDependency
         _dataFilter = dataFilter;
         _unitOfWorkManager = unitOfWorkManager;
         _clock = clock;
+        _localEventBus = localEventBus;
     }
 
     /// <returns><c>false</c> when no match was due.</returns>
@@ -87,9 +92,22 @@ public class JobMatchProcessor : ITransientDependency
             }
 
             await _jobMatchRepository.UpdateAsync(match, autoSave: true, cancellationToken);
+            await AnnounceIfFinishedAsync(match);
             await unitOfWork.CompleteAsync(cancellationToken);
             return true;
         }
+    }
+
+    private async Task AnnounceIfFinishedAsync(JobMatch match)
+    {
+        if (match.Status is not (JobMatchStatus.Completed or JobMatchStatus.Failed))
+        {
+            return;
+        }
+
+        await _localEventBus.PublishAsync(new WorkFinishedEto(
+            match.UserId, match.TenantId, LiveEventKind.JobMatch, match.Id, _jobMatchMapper.DeserializeInput(match.InputJson)?.Job?.Title,
+            match.Status == JobMatchStatus.Completed, match.FailureCode));
     }
 
     private async Task<JobMatch?> ClaimNextAsync(CancellationToken cancellationToken)

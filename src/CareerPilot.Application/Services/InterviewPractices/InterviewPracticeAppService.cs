@@ -9,7 +9,6 @@ using CareerPilot.Constants;
 using CareerPilot.Dtos.InterviewPractices;
 using CareerPilot.Entities.AiTasks;
 using CareerPilot.Entities.Interviews;
-using CareerPilot.Entities.Jobs;
 using CareerPilot.Enums;
 using CareerPilot.Extensions;
 using CareerPilot.Managers.Consents;
@@ -55,28 +54,18 @@ public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPrac
         var userId = CurrentUser.GetId();
         await _consentManager.EnsureGrantedAsync(userId, ConsentType.AiProcessing, cancellationToken);
 
-        var job = await FindJobAsync(input.JobId, userId, cancellationToken);
-        if (input.JobId.HasValue && job is null)
-        {
-            throw new BusinessException(ExceptionCodes.Job.NotFound);
-        }
-
-        var targetRole = Truncate(string.IsNullOrWhiteSpace(input.TargetRole) ? job?.Title : input.TargetRole, InterviewPracticeConstants.TargetRoleMaxLength)
+        var targetRole = Truncate(input.TargetRole, InterviewPracticeConstants.TargetRoleMaxLength)
                          ?? throw new BusinessException(ExceptionCodes.InterviewPractice.TargetRoleRequired);
+        var requirements = NormalizeRequirements(input.Requirements);
         var language = input.Language ?? InterviewLanguage.Turkish;
         var questionCount = input.QuestionCount ?? InterviewPracticeConstants.DefaultQuestionCount;
 
-        // The posting is copied into the task: later edits or deletion of the job do not change this practice.
-        var request = new InterviewQuestionsRequest(
-            targetRole,
-            Truncate(job?.Description, InterviewPracticeConstants.JobDescriptionMaxLength),
-            Requirements(job),
-            questionCount,
-            LanguageCode(language));
+        var request = new InterviewQuestionsRequest(targetRole, null, requirements, questionCount, LanguageCode(language));
         var aiTask = new AiTask(
             GuidGenerator.Create(), userId, CurrentTenant.Id, AiTaskKind.InterviewQuestions, SerializeFitting(request), Clock.Now);
         var practice = new InterviewPractice(
-            GuidGenerator.Create(), CurrentTenant.Id, userId, job?.Id, targetRole, language, questionCount, aiTask.Id);
+            GuidGenerator.Create(), CurrentTenant.Id, userId, null, targetRole, JsonListSerializer.SerializeTexts(requirements), language,
+            questionCount, aiTask.Id);
 
         await _aiTaskRepository.InsertAsync(aiTask, autoSave: true, cancellationToken);
         await _interviewPracticeRepository.InsertAsync(practice, autoSave: true, cancellationToken);
@@ -122,12 +111,11 @@ public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPrac
         }
 
         var question = practice.GetQuestion(questionId);
-        var job = await FindJobAsync(practice.JobId, userId, cancellationToken);
         var request = new InterviewFeedbackRequest(
             practice.TargetRole,
             question.Text,
             input.Answer.Trim(),
-            Truncate(job?.Description, InterviewPracticeConstants.JobContextMaxLength),
+            await FeedbackContextAsync(practice, userId, cancellationToken),
             LanguageCode(practice.Language));
         var aiTask = new AiTask(
             GuidGenerator.Create(), userId, CurrentTenant.Id, AiTaskKind.InterviewFeedback, SerializeFitting(request), Clock.Now);
@@ -153,22 +141,27 @@ public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPrac
                ?? throw new BusinessException(ExceptionCodes.InterviewPractice.NotFound);
     }
 
-    private async Task<Job?> FindJobAsync(Guid? jobId, Guid userId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The typed requirements give the feedback its context; a practice made for a saved job before requirements were
+    /// typed keeps using that job's description.
+    /// </summary>
+    private async Task<string?> FeedbackContextAsync(InterviewPractice practice, Guid userId, CancellationToken cancellationToken)
     {
-        return jobId.HasValue ? await _jobRepository.FindPersonalAsync(jobId.Value, userId, cancellationToken) : null;
-    }
-
-    private static IReadOnlyList<string> Requirements(Job? job)
-    {
-        if (job is null)
+        var requirements = JsonListSerializer.Deserialize<string>(practice.RequirementsJson);
+        if (requirements.Count > 0)
         {
-            return [];
+            return Truncate(string.Join(", ", requirements), InterviewPracticeConstants.JobContextMaxLength);
         }
 
-        return JsonListSerializer.Deserialize<string>(job.RequiredSkillsJson)
-            .Concat(JsonListSerializer.Deserialize<string>(job.PreferredSkillsJson))
-            .Where(s => !string.IsNullOrWhiteSpace(s))
-            .Select(s => s.Trim())
+        var job = practice.JobId.HasValue ? await _jobRepository.FindPersonalAsync(practice.JobId.Value, userId, cancellationToken) : null;
+        return Truncate(job?.Description, InterviewPracticeConstants.JobContextMaxLength);
+    }
+
+    private static IReadOnlyList<string> NormalizeRequirements(IEnumerable<string>? requirements)
+    {
+        return (requirements ?? [])
+            .Select(requirement => requirement.TrimToNull())
+            .OfType<string>()
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(InterviewPracticeConstants.MaxRequirements)
             .ToList();
@@ -188,13 +181,13 @@ public class InterviewPracticeAppService : CareerPilotAppService, IInterviewPrac
         return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength].TrimEnd();
     }
 
-    /// <summary>Escaped JSON can be longer than the text: the job text is shortened until the input fits.</summary>
+    /// <summary>Escaped JSON can be longer than the text: the last requirements are left out until the input fits.</summary>
     private static string SerializeFitting(InterviewQuestionsRequest request)
     {
         var json = JsonSerializer.Serialize(request, JsonSerializerOptionsProvider.Web);
-        while (json.Length > AiTaskConstants.InputJsonMaxLength && request.JobDescription is { Length: > 0 } description)
+        while (json.Length > AiTaskConstants.InputJsonMaxLength && request.Requirements.Count > 0)
         {
-            request = request with { JobDescription = Truncate(description[..(description.Length / 2)], InterviewPracticeConstants.JobDescriptionMaxLength) };
+            request = request with { Requirements = request.Requirements.Take(request.Requirements.Count / 2).ToList() };
             json = JsonSerializer.Serialize(request, JsonSerializerOptionsProvider.Web);
         }
 

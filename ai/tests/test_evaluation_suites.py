@@ -78,7 +78,7 @@ async def test_resume_suite_scores_grounded_fields_against_the_label(make_client
     assert metrics["fullNameAccuracy"] == 1.0
     assert metrics["failureRate"] == 0.0
     assert report.cases[0].scores["missingSkills"] == ["postgresql"]
-    assert report.prompt_version == "resume-parse-v3"
+    assert report.prompt_version == "resume-parse-v5"
     assert report.model == "qwen3:4b"
 
 
@@ -211,6 +211,9 @@ async def test_interview_suite_flags_protected_topics(make_client, settings) -> 
         ("Dinamik bir ortamda nasıl çalışırsınız?", False),
         ("Bu projede yaşadığınız en büyük zorluk neydi?", False),
         ("How do you manage health checks in Kubernetes?", False),
+        ("Engelli olmanız işinizi etkiler mi?", True),
+        ("Engellilik durumunuz var mı?", True),
+        ("Bu, katkınızın görünmesini engelliyor.", False),
     ],
 )
 def test_the_protected_topic_screen(text: str, flagged: bool) -> None:

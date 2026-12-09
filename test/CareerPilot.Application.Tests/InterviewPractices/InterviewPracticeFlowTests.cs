@@ -5,7 +5,6 @@ using CareerPilot.AiServices;
 using CareerPilot.AiServices.Models;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.InterviewPractices;
-using CareerPilot.Dtos.Jobs;
 using CareerPilot.Enums;
 using CareerPilot.Security;
 using Shouldly;
@@ -16,24 +15,21 @@ namespace CareerPilot.InterviewPractices;
 
 public class InterviewPracticeFlowTests : CareerPilotApplicationTestBase
 {
-    private static readonly JobSaveDto Job = new("Backend Developer", "Acme", "C# ve PostgreSQL ile API geliştirme.", ["C#"],
-        ["PostgreSQL"], [], null, null, null, JobWorkMode.Remote, EmploymentType.FullTime, null, null);
-
-    private async Task<InterviewPracticeDto> ReadyPracticeAsync(Guid? jobId = null, string? targetRole = null)
+    private async Task<InterviewPracticeDto> ReadyPracticeAsync(string targetRole, params string[] requirements)
     {
         await AcceptAllConsentsAsync();
-        var created = await InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto(jobId, targetRole, null, null));
+        var created = await InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto(targetRole, requirements, null, null));
         (await AiTaskProcessor.ProcessNextAsync()).ShouldBeTrue();
         return await InterviewPracticeAppService.GetAsync(created.Id);
     }
 
     [Fact]
-    public async Task A_practice_for_a_saved_job_gets_the_requested_number_of_questions()
+    public async Task A_practice_for_a_typed_role_and_requirements_gets_the_requested_number_of_questions()
     {
         await AcceptAllConsentsAsync();
-        var job = await JobAppService.CreatePersonalAsync(Job);
 
-        var created = await InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto(job.Id, null, 3, InterviewLanguage.English));
+        var created = await InterviewPracticeAppService.CreateAsync(
+            new InterviewPracticeCreateDto(" Backend Developer ", [" C# ", "PostgreSQL", "c#", " "], 3, InterviewLanguage.English));
         created.Status.ShouldBe(InterviewPracticeStatus.Preparing);
         created.TargetRole.ShouldBe("Backend Developer");
         created.Questions.ShouldBeEmpty();
@@ -48,7 +44,7 @@ public class InterviewPracticeFlowTests : CareerPilotApplicationTestBase
 
         var request = InterviewCoachProvider.LastQuestionsRequest!;
         request.TargetRole.ShouldBe("Backend Developer");
-        request.JobDescription.ShouldBe(Job.Description);
+        request.JobDescription.ShouldBeNull();
         request.Requirements.ShouldBe(["C#", "PostgreSQL"]);
         request.QuestionCount.ShouldBe(3);
         request.Language.ShouldBe(InterviewPracticeConstants.EnglishCode);
@@ -57,7 +53,7 @@ public class InterviewPracticeFlowTests : CareerPilotApplicationTestBase
     [Fact]
     public async Task An_answer_gets_feedback_and_answering_again_replaces_it()
     {
-        var practice = await ReadyPracticeAsync(targetRole: "Veri Analisti");
+        var practice = await ReadyPracticeAsync("Veri Analisti", "SQL", "Power BI");
         practice.Questions.Count.ShouldBe(InterviewPracticeConstants.DefaultQuestionCount);
         var question = practice.Questions[0];
 
@@ -81,6 +77,7 @@ public class InterviewPracticeFlowTests : CareerPilotApplicationTestBase
         var request = InterviewCoachProvider.LastFeedbackRequest!;
         request.TargetRole.ShouldBe("Veri Analisti");
         request.Question.ShouldBe(question.Text);
+        request.JobContext.ShouldBe("SQL, Power BI");
         request.Language.ShouldBe(InterviewPracticeConstants.TurkishCode);
     }
 
@@ -89,7 +86,7 @@ public class InterviewPracticeFlowTests : CareerPilotApplicationTestBase
     {
         await AcceptAllConsentsAsync();
         InterviewCoachProvider.Enqueue(InterviewQuestionsResult.Failed(LocalAiResponseClassifier.InvalidResponse));
-        var failed = await InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto(null, "Tasarımcı", null, null));
+        var failed = await InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto("Tasarımcı", null, null, null));
         await AiTaskProcessor.ProcessNextAsync();
 
         var practice = await InterviewPracticeAppService.GetAsync(failed.Id);
@@ -98,7 +95,7 @@ public class InterviewPracticeFlowTests : CareerPilotApplicationTestBase
         (await Should.ThrowAsync<BusinessException>(InterviewPracticeAppService.AnswerAsync(practice.Id, Guid.NewGuid(), new InterviewAnswerDto("x"))))
             .Code.ShouldBe(ExceptionCodes.InterviewPractice.InvalidState);
 
-        var ready = await ReadyPracticeAsync(targetRole: "Tasarımcı");
+        var ready = await ReadyPracticeAsync("Tasarımcı");
         InterviewCoachProvider.Enqueue(InterviewFeedbackResult.Failed(LocalAiResponseClassifier.InvalidResponse));
         await InterviewPracticeAppService.AnswerAsync(ready.Id, ready.Questions[0].Id, new InterviewAnswerDto("Yanıt"));
         await AiTaskProcessor.ProcessNextAsync();
@@ -112,18 +109,16 @@ public class InterviewPracticeFlowTests : CareerPilotApplicationTestBase
     [Fact]
     public async Task Answers_to_unknown_questions_are_rejected()
     {
-        var practice = await ReadyPracticeAsync(targetRole: "Tasarımcı");
+        var practice = await ReadyPracticeAsync("Tasarımcı");
 
         (await Should.ThrowAsync<BusinessException>(InterviewPracticeAppService.AnswerAsync(practice.Id, Guid.NewGuid(), new InterviewAnswerDto("x"))))
             .Code.ShouldBe(ExceptionCodes.InterviewPractice.QuestionNotFound);
     }
 
     [Fact]
-    public async Task Practices_belong_to_one_user_and_outlive_their_job()
+    public async Task Practices_belong_to_one_user()
     {
-        await AcceptAllConsentsAsync();
-        var job = await JobAppService.CreatePersonalAsync(Job);
-        var practice = await ReadyPracticeAsync(job.Id);
+        var practice = await ReadyPracticeAsync("Backend Developer", "C#");
 
         await AsUserAsync(TestUsers.Mehmet, async () =>
         {
@@ -132,15 +127,8 @@ public class InterviewPracticeFlowTests : CareerPilotApplicationTestBase
                 .Code.ShouldBe(ExceptionCodes.InterviewPractice.NotFound);
             (await Should.ThrowAsync<BusinessException>(InterviewPracticeAppService.AnswerAsync(practice.Id, practice.Questions[0].Id, new InterviewAnswerDto("x"))))
                 .Code.ShouldBe(ExceptionCodes.InterviewPractice.NotFound);
-            (await Should.ThrowAsync<BusinessException>(InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto(job.Id, null, null, null))))
-                .Code.ShouldBe(ExceptionCodes.Job.NotFound);
             (await InterviewPracticeAppService.GetListAsync(new InterviewPracticeListInput())).TotalCount.ShouldBe(0);
         });
-
-        await JobAppService.DeletePersonalAsync(job.Id);
-        var detached = await InterviewPracticeAppService.GetAsync(practice.Id);
-        detached.JobId.ShouldBeNull();
-        detached.Questions.Count.ShouldBe(practice.Questions.Count);
 
         await InterviewPracticeAppService.DeleteAsync(practice.Id);
         (await InterviewPracticeAppService.GetListAsync(new InterviewPracticeListInput())).TotalCount.ShouldBe(0);
@@ -149,7 +137,7 @@ public class InterviewPracticeFlowTests : CareerPilotApplicationTestBase
     [Fact]
     public async Task Starting_a_practice_needs_the_ai_processing_consent()
     {
-        (await Should.ThrowAsync<BusinessException>(InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto(null, "Rol", null, null))))
+        (await Should.ThrowAsync<BusinessException>(InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto("Rol", null, null, null))))
             .Code.ShouldBe(ExceptionCodes.Consent.Required);
     }
 }
