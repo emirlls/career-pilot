@@ -49,4 +49,10 @@ public class PlatformCompanyController : CareerPilotController, IPlatformCompany
     [Authorize(PlatformPermissions.Delete)]
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
         => await _platformCompanyAppService.DeleteAsync(id, cancellationToken);
+
+    /// <summary>Removes the company's logo.</summary>
+    [HttpDelete("platform/companies/{id:guid}/photo")]
+    [Authorize(PlatformPermissions.Manage)]
+    public async Task RemovePhotoAsync(Guid id, CancellationToken cancellationToken = default)
+        => await _platformCompanyAppService.RemovePhotoAsync(id, cancellationToken);
 }

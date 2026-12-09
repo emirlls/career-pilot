@@ -43,14 +43,17 @@ public class CareerValidatorTests : CareerPilotApplicationTestBase
     }
 
     [Fact]
-    public async Task A_practice_needs_a_job_or_a_role_and_a_question_count_in_range()
+    public async Task A_practice_needs_a_role_bounded_requirements_and_a_question_count_in_range()
     {
-        (await IsValidAsync(new InterviewPracticeCreateDto(Guid.NewGuid(), null, null, null))).ShouldBeTrue();
-        (await IsValidAsync(new InterviewPracticeCreateDto(null, "Analist", 5, InterviewLanguage.English))).ShouldBeTrue();
-        (await IsValidAsync(new InterviewPracticeCreateDto(null, null, null, null))).ShouldBeFalse();
-        (await IsValidAsync(new InterviewPracticeCreateDto(null, "Analist", InterviewPracticeConstants.MaxQuestionCount + 1, null))).ShouldBeFalse();
-        (await IsValidAsync(new InterviewPracticeCreateDto(null, "Analist", null, (InterviewLanguage)7))).ShouldBeFalse();
-        (await IsValidAsync(new InterviewPracticeCreateDto(Guid.Empty, "Analist", null, null))).ShouldBeFalse();
+        (await IsValidAsync(new InterviewPracticeCreateDto("Analist", null, null, null))).ShouldBeTrue();
+        (await IsValidAsync(new InterviewPracticeCreateDto("Analist", ["SQL", "Power BI"], 5, InterviewLanguage.English))).ShouldBeTrue();
+        (await IsValidAsync(new InterviewPracticeCreateDto(" ", null, null, null))).ShouldBeFalse();
+        (await IsValidAsync(new InterviewPracticeCreateDto("Analist", null, InterviewPracticeConstants.MaxQuestionCount + 1, null))).ShouldBeFalse();
+        (await IsValidAsync(new InterviewPracticeCreateDto("Analist", null, null, (InterviewLanguage)7))).ShouldBeFalse();
+        (await IsValidAsync(new InterviewPracticeCreateDto("Analist", [new string('x', InterviewPracticeConstants.RequirementMaxLength + 1)], null, null)))
+            .ShouldBeFalse();
+        (await IsValidAsync(new InterviewPracticeCreateDto("Analist", Enumerable.Repeat("SQL", InterviewPracticeConstants.MaxRequirements + 1).ToList(), null, null)))
+            .ShouldBeFalse();
     }
 
     [Fact]

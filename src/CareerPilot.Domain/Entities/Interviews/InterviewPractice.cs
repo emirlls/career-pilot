@@ -10,7 +10,7 @@ using Volo.Abp.MultiTenancy;
 namespace CareerPilot.Entities.Interviews;
 
 /// <summary>
-/// A text-based interview practice for a role, optionally for one of the user's saved jobs: generated questions, the
+/// A text-based interview practice for a role and its requirements (older ones were for a saved job): generated questions, the
 /// user's answers and coaching feedback. It is the user's own preparation; nothing in it is a hiring assessment.
 /// </summary>
 public class InterviewPractice : FullAuditedAggregateRoot<Guid>, IMultiTenant
@@ -19,6 +19,10 @@ public class InterviewPractice : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public Guid UserId { get; private set; }
     public Guid? JobId { get; private set; }
     public string TargetRole { get; private set; } = default!;
+
+    /// <summary>The requirements the user typed, as a JSON array; they give the questions and the feedback their context.</summary>
+    public string RequirementsJson { get; private set; } = InterviewPracticeConstants.EmptyRequirementsJson;
+
     public InterviewLanguage Language { get; private set; }
     public int RequestedQuestionCount { get; private set; }
     public InterviewPracticeStatus Status { get; private set; }
@@ -39,6 +43,7 @@ public class InterviewPractice : FullAuditedAggregateRoot<Guid>, IMultiTenant
         Guid userId,
         Guid? jobId,
         string targetRole,
+        string requirementsJson,
         InterviewLanguage language,
         int requestedQuestionCount,
         Guid questionsTaskId
@@ -57,6 +62,7 @@ public class InterviewPractice : FullAuditedAggregateRoot<Guid>, IMultiTenant
         UserId = Check.NotDefaultOrNull<Guid>(userId, nameof(userId));
         JobId = jobId;
         TargetRole = targetRole.Trim();
+        RequirementsJson = Check.NotNullOrWhiteSpace(requirementsJson, nameof(requirementsJson), InterviewPracticeConstants.RequirementsJsonMaxLength);
         Language = language;
         RequestedQuestionCount = requestedQuestionCount;
         QuestionsTaskId = Check.NotDefaultOrNull<Guid>(questionsTaskId, nameof(questionsTaskId));

@@ -16,4 +16,6 @@ public interface IPlatformCompanyAppService : IApplicationService
     Task<PlatformCompanyCreatedDto> CreateAsync(PlatformCompanyCreateDto input, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task RemovePhotoAsync(Guid id, CancellationToken cancellationToken = default);
 }

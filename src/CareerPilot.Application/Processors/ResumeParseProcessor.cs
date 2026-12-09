@@ -5,6 +5,8 @@ using CareerPilot.AiServices;
 using CareerPilot.AiServices.Models;
 using CareerPilot.Constants;
 using CareerPilot.Entities.Documents;
+using CareerPilot.Enums;
+using CareerPilot.LiveUpdates;
 using CareerPilot.Managers.Documents;
 using CareerPilot.Profiles.Documents;
 using CareerPilot.Repositories.Documents;
@@ -13,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.EventBus.Local;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
 using Volo.Abp.Uow;
@@ -33,6 +36,8 @@ public class ResumeParseProcessor : ITransientDependency
     private readonly IDataFilter _dataFilter;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly IClock _clock;
+    private readonly ILocalEventBus _localEventBus;
+    private readonly LocalModelGate _localModelGate;
 
     public ILogger<ResumeParseProcessor> Logger { get; set; } = NullLogger<ResumeParseProcessor>.Instance;
 
@@ -44,7 +49,9 @@ public class ResumeParseProcessor : ITransientDependency
         ResumeParseMapper resumeParseMapper,
         IDataFilter dataFilter,
         IUnitOfWorkManager unitOfWorkManager,
-        IClock clock
+        IClock clock,
+        LocalModelGate localModelGate,
+        ILocalEventBus localEventBus
     )
     {
         _resumeParseRepository = resumeParseRepository;
@@ -55,11 +62,15 @@ public class ResumeParseProcessor : ITransientDependency
         _dataFilter = dataFilter;
         _unitOfWorkManager = unitOfWorkManager;
         _clock = clock;
+        _localEventBus = localEventBus;
+        _localModelGate = localModelGate;
     }
 
     /// <returns><c>false</c> when no parse was due.</returns>
     public async Task<bool> ProcessNextAsync(CancellationToken cancellationToken = default)
     {
+        // The item is claimed only once the model is free, so a queued item stays pending.
+        await using var slot = await _localModelGate.EnterAsync(cancellationToken);
         using (_dataFilter.Disable<IMultiTenant>())
         {
             var parse = await ClaimNextAsync(cancellationToken);
@@ -85,9 +96,23 @@ public class ResumeParseProcessor : ITransientDependency
             }
 
             await _resumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
+            await AnnounceIfFinishedAsync(parse, cancellationToken);
             await unitOfWork.CompleteAsync(cancellationToken);
             return true;
         }
+    }
+
+    private async Task AnnounceIfFinishedAsync(ResumeParse parse, CancellationToken cancellationToken)
+    {
+        if (parse.Status is not (ResumeParseStatus.Completed or ResumeParseStatus.Failed))
+        {
+            return;
+        }
+
+        var document = await _resumeDocumentRepository.FindAsync(parse.ResumeDocumentId, cancellationToken: cancellationToken);
+        await _localEventBus.PublishAsync(new WorkFinishedEto(
+            parse.UserId, parse.TenantId, LiveEventKind.ResumeAnalysis, parse.ResumeDocumentId, document?.FileName,
+            parse.Status == ResumeParseStatus.Completed, parse.FailureCode));
     }
 
     private async Task<ResumeParse?> ClaimNextAsync(CancellationToken cancellationToken)

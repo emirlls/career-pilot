@@ -17,6 +17,8 @@ using CareerPilot.Services.JobApplications;
 using CareerPilot.Services.JobMatches;
 using CareerPilot.Services.Jobs;
 using CareerPilot.Services.MyAccount;
+using CareerPilot.Services.Notifications;
+using CareerPilot.Services.ProfilePhotos;
 using Volo.Abp.Content;
 using Volo.Abp.Timing;
 
@@ -37,9 +39,13 @@ public abstract class CareerPilotApplicationTestBase : CareerPilotTestBase<Caree
     protected ICareerAssistantAppService CareerAssistantAppService => GetRequiredService<ICareerAssistantAppService>();
     protected IInterviewPracticeAppService InterviewPracticeAppService => GetRequiredService<IInterviewPracticeAppService>();
     protected IIndividualDashboardAppService IndividualDashboardAppService => GetRequiredService<IIndividualDashboardAppService>();
+    protected IMyPhotoAppService MyPhotoAppService => GetRequiredService<IMyPhotoAppService>();
+    protected ICompanyPhotoAppService CompanyPhotoAppService => GetRequiredService<ICompanyPhotoAppService>();
+    protected IPhotoAppService PhotoAppService => GetRequiredService<IPhotoAppService>();
 
     protected AiTaskProcessor AiTaskProcessor => GetRequiredService<AiTaskProcessor>();
     protected ResumeParseProcessor ResumeParseProcessor => GetRequiredService<ResumeParseProcessor>();
+    protected INotificationAppService NotificationAppService => GetRequiredService<INotificationAppService>();
     protected JobMatchProcessor JobMatchProcessor => GetRequiredService<JobMatchProcessor>();
 
     protected FakeChatCompletionProvider ChatCompletionProvider => GetRequiredService<FakeChatCompletionProvider>();

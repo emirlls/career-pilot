@@ -45,7 +45,7 @@ public class IndividualDashboardTests : CareerPilotApplicationTestBase
         await JobApplicationAppService.CreateAsync(new JobApplicationSaveDto(null, "Uzak", "Gama", null, null, null, null, Clock.Now.AddDays(60)));
         await CareerNoteAppService.CreateAsync(new CareerNoteSaveDto("Not", "İçerik", job.Id));
         await JobMatchAppService.CreatePersonalAsync(job.Id, new JobMatchCreateDto(null));
-        var practice = await InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto(job.Id, null, 3, null));
+        var practice = await InterviewPracticeAppService.CreateAsync(new InterviewPracticeCreateDto(job.Title, null, 3, null));
         await AiTaskProcessor.ProcessNextAsync();
         var ready = await InterviewPracticeAppService.GetAsync(practice.Id);
         await InterviewPracticeAppService.AnswerAsync(ready.Id, ready.Questions[0].Id, new InterviewAnswerDto("Yanıt"));

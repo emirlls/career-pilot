@@ -10,11 +10,13 @@ using CareerPilot.Entities.AiTasks;
 using CareerPilot.Enums;
 using CareerPilot.Extensions;
 using CareerPilot.Interviews;
+using CareerPilot.LiveUpdates;
 using CareerPilot.Repositories.AiTasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.EventBus.Local;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
 using Volo.Abp.Uow;
@@ -36,6 +38,8 @@ public class AiTaskProcessor : ITransientDependency
     private readonly IDataFilter _dataFilter;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly IClock _clock;
+    private readonly ILocalEventBus _localEventBus;
+    private readonly LocalModelGate _localModelGate;
 
     public ILogger<AiTaskProcessor> Logger { get; set; } = NullLogger<AiTaskProcessor>.Instance;
 
@@ -48,7 +52,9 @@ public class AiTaskProcessor : ITransientDependency
         InterviewPracticeResultApplier interviewPracticeResultApplier,
         IDataFilter dataFilter,
         IUnitOfWorkManager unitOfWorkManager,
-        IClock clock
+        IClock clock,
+        LocalModelGate localModelGate,
+        ILocalEventBus localEventBus
     )
     {
         _aiTaskRepository = aiTaskRepository;
@@ -60,11 +66,15 @@ public class AiTaskProcessor : ITransientDependency
         _dataFilter = dataFilter;
         _unitOfWorkManager = unitOfWorkManager;
         _clock = clock;
+        _localEventBus = localEventBus;
+        _localModelGate = localModelGate;
     }
 
     /// <returns><c>false</c> when no task was due.</returns>
     public async Task<bool> ProcessNextAsync(CancellationToken cancellationToken = default)
     {
+        // The item is claimed only once the model is free, so a queued item stays pending.
+        await using var slot = await _localModelGate.EnterAsync(cancellationToken);
         var aiTask = await ClaimNextAsync(cancellationToken);
         if (aiTask is null)
         {
@@ -223,8 +233,35 @@ public class AiTaskProcessor : ITransientDependency
         {
             using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
             await _aiTaskRepository.UpdateAsync(aiTask, autoSave: true, cancellationToken);
-            await _interviewPracticeResultApplier.ApplyAsync(aiTask, cancellationToken);
+            var interview = await _interviewPracticeResultApplier.ApplyAsync(aiTask, cancellationToken);
+            await AnnounceIfFinishedAsync(aiTask, interview);
             await unitOfWork.CompleteAsync(cancellationToken);
         }
+    }
+
+    private async Task AnnounceIfFinishedAsync(AiTask aiTask, AppliedInterviewResult? interview)
+    {
+        if (aiTask.Status is not (AiTaskStatus.Completed or AiTaskStatus.Failed))
+        {
+            return;
+        }
+
+        var succeeded = aiTask.Status == AiTaskStatus.Completed;
+        var finished = aiTask.Kind switch
+        {
+            AiTaskKind.JobRequirements when aiTask.JobId is { } jobId => Finished(LiveEventKind.RequirementExtraction, jobId, null, succeeded, aiTask.FailureCode),
+            AiTaskKind.InterviewQuestions or AiTaskKind.InterviewFeedback when interview is not null => Finished(
+                aiTask.Kind == AiTaskKind.InterviewQuestions ? LiveEventKind.InterviewQuestions : LiveEventKind.InterviewFeedback,
+                interview.Practice.Id, interview.Practice.TargetRole, interview.Succeeded, interview.FailureCode),
+            AiTaskKind.Chat or AiTaskKind.CareerAssistant => Finished(LiveEventKind.AssistantAnswer, aiTask.Id, null, succeeded, aiTask.FailureCode),
+            _ => null
+        };
+        if (finished is not null)
+        {
+            await _localEventBus.PublishAsync(finished);
+        }
+
+        WorkFinishedEto Finished(LiveEventKind kind, Guid subjectId, string? subject, bool ok, string? failureCode) =>
+            new(aiTask.UserId, aiTask.TenantId, kind, subjectId, subject, ok, failureCode);
     }
 }

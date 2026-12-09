@@ -1,13 +1,13 @@
-using System;
+using System.Collections.Generic;
 using CareerPilot.Enums;
 
 namespace CareerPilot.Dtos.InterviewPractices;
 
-/// <param name="JobId">A saved personal job to practise for; its title is the default role.</param>
-/// <param name="TargetRole">Required when no job is chosen.</param>
+/// <param name="TargetRole">The role the user practises for.</param>
+/// <param name="Requirements">Skills and requirements the user types, as on a job posting; the questions lean on them.</param>
 public record InterviewPracticeCreateDto(
-    Guid? JobId,
-    string? TargetRole,
+    string TargetRole,
+    IReadOnlyList<string>? Requirements,
     int? QuestionCount,
     InterviewLanguage? Language
 );

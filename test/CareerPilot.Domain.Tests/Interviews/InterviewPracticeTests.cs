@@ -14,7 +14,10 @@ public class InterviewPracticeTests
     private static readonly DateTime Now = new(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);
 
     private static InterviewPractice NewPractice(int questionCount = 3) => new(
-        Guid.NewGuid(), null, Guid.NewGuid(), null, " Backend Developer ", InterviewLanguage.Turkish, questionCount, Guid.NewGuid());
+        Guid.NewGuid(), null, Guid.NewGuid(), null, " Backend Developer ", RequirementsJson, InterviewLanguage.Turkish, questionCount,
+        Guid.NewGuid());
+
+    private const string RequirementsJson = "[\"C#\"]";
 
     private static (Guid, string, InterviewQuestionCategory)[] Questions(int count) => Enumerable.Range(1, count)
         .Select(i => (Guid.NewGuid(), $"Soru {i}?", InterviewQuestionCategory.Technical))
@@ -25,6 +28,7 @@ public class InterviewPracticeTests
     {
         var practice = NewPractice();
         practice.TargetRole.ShouldBe("Backend Developer");
+        practice.RequirementsJson.ShouldBe(RequirementsJson);
         practice.Status.ShouldBe(InterviewPracticeStatus.Preparing);
 
         practice.SetQuestions(Questions(5));
@@ -93,7 +97,7 @@ public class InterviewPracticeTests
     public void Invalid_practices_are_rejected(string role, int questionCount)
     {
         Should.Throw<BusinessException>(() => new InterviewPractice(
-                Guid.NewGuid(), null, Guid.NewGuid(), null, role, InterviewLanguage.English, questionCount, Guid.NewGuid()))
+                Guid.NewGuid(), null, Guid.NewGuid(), null, role, RequirementsJson, InterviewLanguage.English, questionCount, Guid.NewGuid()))
             .Code.ShouldBe(ExceptionCodes.InterviewPractice.InvalidInput);
     }
 }

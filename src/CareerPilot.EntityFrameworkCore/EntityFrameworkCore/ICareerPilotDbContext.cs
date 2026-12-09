@@ -8,6 +8,7 @@ using CareerPilot.Entities.Interviews;
 using CareerPilot.Entities.JobApplications;
 using CareerPilot.Entities.Jobs;
 using CareerPilot.Entities.Matching;
+using CareerPilot.Entities.Notifications;
 using CareerPilot.Entities.Talent;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.Data;
@@ -34,6 +35,7 @@ public interface ICareerPilotDbContext : IEfCoreDbContext
     DbSet<TextEmbedding> TextEmbeddings { get; }
     DbSet<JobMatch> JobMatches { get; }
     DbSet<CareerNote> CareerNotes { get; }
+    DbSet<Notification> Notifications { get; }
     DbSet<InterviewPractice> InterviewPractices { get; }
     DbSet<Candidate> Candidates { get; }
     DbSet<CandidateResume> CandidateResumes { get; }

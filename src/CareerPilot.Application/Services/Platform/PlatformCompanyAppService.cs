@@ -7,6 +7,7 @@ using CareerPilot.Constants;
 using CareerPilot.Dtos.Platform;
 using CareerPilot.Enums;
 using CareerPilot.Managers.Companies;
+using CareerPilot.Managers.ProfilePhotos;
 using CareerPilot.Permissions.Platform;
 using CareerPilot.Profiles.Companies;
 using CareerPilot.Profiles.Platform;
@@ -31,6 +32,7 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
     private readonly ICandidateRepository _candidateRepository;
     private readonly IIdentityUserRepository _identityUserRepository;
     private readonly CompanyInvitationManager _companyInvitationManager;
+    private readonly ProfilePhotoManager _profilePhotoManager;
     private readonly PlatformMapper _platformMapper;
     private readonly CompanyMapper _companyMapper;
 
@@ -41,6 +43,7 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
         ICandidateRepository candidateRepository,
         IIdentityUserRepository identityUserRepository,
         CompanyInvitationManager companyInvitationManager,
+        ProfilePhotoManager profilePhotoManager,
         PlatformMapper platformMapper,
         CompanyMapper companyMapper
     )
@@ -51,6 +54,7 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
         _candidateRepository = candidateRepository;
         _identityUserRepository = identityUserRepository;
         _companyInvitationManager = companyInvitationManager;
+        _profilePhotoManager = profilePhotoManager;
         _platformMapper = platformMapper;
         _companyMapper = companyMapper;
     }
@@ -159,5 +163,14 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
         }
 
         await TenantRepository.DeleteAsync(tenant, autoSave: true, cancellationToken);
+        await _profilePhotoManager.DeleteCompanyAsync(id, cancellationToken);
+    }
+
+    /// <summary>Removes a logo that should not be shown; removing a logo that is not there changes nothing.</summary>
+    [Authorize(PlatformPermissions.Manage)]
+    public async Task RemovePhotoAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        EnsureHostContext();
+        await _profilePhotoManager.DeleteCompanyAsync(id, cancellationToken);
     }
 }

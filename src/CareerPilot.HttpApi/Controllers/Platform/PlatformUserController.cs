@@ -54,6 +54,12 @@ public class PlatformUserController : CareerPilotController, IPlatformUserAppSer
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
         => await _platformUserAppService.DeleteAsync(id, cancellationToken);
 
+    /// <summary>Removes the user's profile photo.</summary>
+    [HttpDelete("platform/users/{id:guid}/photo")]
+    [Authorize(PlatformPermissions.Manage)]
+    public async Task RemovePhotoAsync(Guid id, CancellationToken cancellationToken = default)
+        => await _platformUserAppService.RemovePhotoAsync(id, cancellationToken);
+
     /// <summary>Downloads one of a user's resume files.</summary>
     [HttpGet("platform/resume-documents/{resumeId:guid}/file")]
     [Authorize(PlatformPermissions.Default)]

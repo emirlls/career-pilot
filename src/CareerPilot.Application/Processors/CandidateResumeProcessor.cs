@@ -5,6 +5,8 @@ using CareerPilot.AiServices;
 using CareerPilot.AiServices.Models;
 using CareerPilot.Constants;
 using CareerPilot.Entities.Talent;
+using CareerPilot.Enums;
+using CareerPilot.LiveUpdates;
 using CareerPilot.Managers.Talent;
 using CareerPilot.Profiles.Candidates;
 using CareerPilot.Repositories.Talent;
@@ -13,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.EventBus.Local;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
 using Volo.Abp.Uow;
@@ -33,6 +36,8 @@ public class CandidateResumeProcessor : ITransientDependency
     private readonly ICurrentTenant _currentTenant;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly IClock _clock;
+    private readonly ILocalEventBus _localEventBus;
+    private readonly LocalModelGate _localModelGate;
 
     public ILogger<CandidateResumeProcessor> Logger { get; set; } = NullLogger<CandidateResumeProcessor>.Instance;
 
@@ -44,7 +49,9 @@ public class CandidateResumeProcessor : ITransientDependency
         IDataFilter dataFilter,
         ICurrentTenant currentTenant,
         IUnitOfWorkManager unitOfWorkManager,
-        IClock clock
+        IClock clock,
+        LocalModelGate localModelGate,
+        ILocalEventBus localEventBus
     )
     {
         _candidateResumeRepository = candidateResumeRepository;
@@ -55,11 +62,15 @@ public class CandidateResumeProcessor : ITransientDependency
         _currentTenant = currentTenant;
         _unitOfWorkManager = unitOfWorkManager;
         _clock = clock;
+        _localEventBus = localEventBus;
+        _localModelGate = localModelGate;
     }
 
     /// <returns><c>false</c> when no resume was due.</returns>
     public async Task<bool> ProcessNextAsync(CancellationToken cancellationToken = default)
     {
+        // The item is claimed only once the model is free, so a queued item stays pending.
+        await using var slot = await _localModelGate.EnterAsync(cancellationToken);
         CandidateResume? resume;
         using (_dataFilter.Disable<IMultiTenant>())
         {
@@ -99,9 +110,22 @@ public class CandidateResumeProcessor : ITransientDependency
             }
 
             await _candidateResumeRepository.UpdateAsync(current, autoSave: true, cancellationToken);
+            await AnnounceIfFinishedAsync(current);
             await unitOfWork.CompleteAsync(cancellationToken);
             return true;
         }
+    }
+
+    private async Task AnnounceIfFinishedAsync(CandidateResume resume)
+    {
+        if (resume.ParseStatus is not (ResumeParseStatus.Completed or ResumeParseStatus.Failed))
+        {
+            return;
+        }
+
+        await _localEventBus.PublishAsync(new WorkFinishedEto(
+            resume.UploadedByUserId, resume.TenantId, LiveEventKind.CandidateResume, resume.CandidateId, resume.FileName,
+            resume.ParseStatus == ResumeParseStatus.Completed, resume.FailureCode));
     }
 
     private async Task<CandidateResume?> ClaimNextAsync(CancellationToken cancellationToken)

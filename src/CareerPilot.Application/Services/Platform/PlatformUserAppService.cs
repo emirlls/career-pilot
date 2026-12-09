@@ -8,6 +8,7 @@ using CareerPilot.Dtos.Platform;
 using CareerPilot.Identity;
 using CareerPilot.Managers.Documents;
 using CareerPilot.Managers.MyAccount;
+using CareerPilot.Managers.ProfilePhotos;
 using CareerPilot.Permissions.Platform;
 using CareerPilot.Profiles.Platform;
 using CareerPilot.Repositories.Companies;
@@ -34,6 +35,7 @@ public class PlatformUserAppService : PlatformAppService, IPlatformUserAppServic
     private readonly IJobRepository _jobRepository;
     private readonly ResumeDocumentManager _resumeDocumentManager;
     private readonly PersonalDataManager _personalDataManager;
+    private readonly ProfilePhotoManager _profilePhotoManager;
     private readonly IUserAccountService _userAccountService;
     private readonly PlatformMapper _platformMapper;
 
@@ -45,6 +47,7 @@ public class PlatformUserAppService : PlatformAppService, IPlatformUserAppServic
         IJobRepository jobRepository,
         ResumeDocumentManager resumeDocumentManager,
         PersonalDataManager personalDataManager,
+        ProfilePhotoManager profilePhotoManager,
         IUserAccountService userAccountService,
         PlatformMapper platformMapper
     )
@@ -56,6 +59,7 @@ public class PlatformUserAppService : PlatformAppService, IPlatformUserAppServic
         _jobRepository = jobRepository;
         _resumeDocumentManager = resumeDocumentManager;
         _personalDataManager = personalDataManager;
+        _profilePhotoManager = profilePhotoManager;
         _userAccountService = userAccountService;
         _platformMapper = platformMapper;
     }
@@ -128,6 +132,14 @@ public class PlatformUserAppService : PlatformAppService, IPlatformUserAppServic
         await _personalDataManager.LeaveCompaniesAsync(id, cancellationToken);
         await _personalDataManager.DeleteAsync(id, cancellationToken);
         await _userAccountService.DeactivateAsync(id, removePersonalDetails: true, cancellationToken);
+    }
+
+    /// <summary>Removes a photo that should not be shown; removing a photo that is not there changes nothing.</summary>
+    [Authorize(PlatformPermissions.Manage)]
+    public async Task RemovePhotoAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        EnsureHostContext();
+        await _profilePhotoManager.DeleteUserAsync(id, cancellationToken);
     }
 
     public async Task<IRemoteStreamContent> GetResumeFileAsync(Guid resumeId, CancellationToken cancellationToken = default)

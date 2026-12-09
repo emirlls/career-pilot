@@ -16,8 +16,8 @@ using Microsoft.AspNetCore.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi;
@@ -48,6 +48,7 @@ using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.PermissionManagement.HttpApi;
 using Volo.Abp.PermissionManagement.Identity;
 using Volo.Abp.PermissionManagement.OpenIddict;
+using Volo.Abp.Security.Claims;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.TenantManagement;
@@ -143,6 +144,9 @@ public class CareerPilotHttpApiHostModule : AbpModule
 
         Configure<AbpClockOptions>(options => options.Kind = DateTimeKind.Utc);
         Configure<AbpMultiTenancyOptions>(options => options.IsEnabled = true);
+        // Claims that can change during a session (e.g. a confirmed email, a new name) are read from the user, not
+        // from the token issued at sign-in; the cache behind them is cleared whenever the user changes.
+        Configure<AbpClaimsPrincipalFactoryOptions>(options => options.IsDynamicClaimsEnabled = true);
         Configure<AbpLocalizationOptions>(options =>
         {
             options.Languages.Add(new LanguageInfo("tr", "tr", "Türkçe"));
@@ -292,7 +296,9 @@ public class CareerPilotHttpApiHostModule : AbpModule
                             .ToArray() ?? [])
                     .WithAbpExposedHeaders()
                     .AllowAnyHeader()
-                    .AllowAnyMethod();
+                    .AllowAnyMethod()
+                    // Browsers then skip the OPTIONS check before each call (Chrome caps this at two hours).
+                    .SetPreflightMaxAge(TimeSpan.FromSeconds(CorsConstants.PreflightMaxAgeSeconds));
             });
         });
     }
@@ -381,6 +387,7 @@ public class CareerPilotHttpApiHostModule : AbpModule
         app.UseAbpOpenIddictValidation();
         app.UseMultiTenancy();
         app.UseUnitOfWork();
+        app.UseDynamicClaims();
         app.UseAuthorization();
 
         // The API reference is a development aid; production does not advertise its surface.
