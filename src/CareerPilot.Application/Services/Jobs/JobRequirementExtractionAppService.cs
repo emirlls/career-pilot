@@ -9,6 +9,7 @@ using CareerPilot.Entities.AiTasks;
 using CareerPilot.Entities.Jobs;
 using CareerPilot.Enums;
 using CareerPilot.Extensions;
+using CareerPilot.Managers.Companies;
 using CareerPilot.Managers.Consents;
 using CareerPilot.Permissions.Jobs;
 using CareerPilot.Profiles.AiTasks;
@@ -27,18 +28,21 @@ public class JobRequirementExtractionAppService : CareerPilotAppService, IJobReq
     private readonly IAiTaskRepository _aiTaskRepository;
     private readonly ConsentManager _consentManager;
     private readonly AiTaskMapper _aiTaskMapper;
+    private readonly CompanyAccessManager _companyAccessManager;
 
     public JobRequirementExtractionAppService(
         IJobRepository jobRepository,
         IAiTaskRepository aiTaskRepository,
         ConsentManager consentManager,
-        AiTaskMapper aiTaskMapper
+        AiTaskMapper aiTaskMapper,
+        CompanyAccessManager companyAccessManager
     )
     {
         _jobRepository = jobRepository;
         _aiTaskRepository = aiTaskRepository;
         _consentManager = consentManager;
         _aiTaskMapper = aiTaskMapper;
+        _companyAccessManager = companyAccessManager;
     }
 
     [Authorize(JobPermissions.ManagePersonal)]
@@ -58,6 +62,7 @@ public class JobRequirementExtractionAppService : CareerPilotAppService, IJobReq
             throw new BusinessException(ExceptionCodes.Job.TenantRequired);
         }
 
+        await _companyAccessManager.EnsureActiveMemberAsync(CurrentUser.GetId(), cancellationToken);
         var job = await _jobRepository.FindCompanyAsync(jobId, cancellationToken)
                   ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
 

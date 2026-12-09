@@ -131,4 +131,17 @@ public class EfCoreCandidateRepository : EfCoreRepository<ICareerPilotDbContext,
             return await (await GetQueryableAsync()).FirstOrDefaultAsync(c => c.Id == id, GetCancellationToken(cancellationToken));
         }
     }
+
+    public async Task<Candidate?> FindByApplicantAsync(Guid applicantUserId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .FirstOrDefaultAsync(c => c.ApplicantUserId == applicantUserId, GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<List<Candidate>> GetListByApplicantAsync(Guid applicantUserId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(c => c.ApplicantUserId == applicantUserId)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
 }

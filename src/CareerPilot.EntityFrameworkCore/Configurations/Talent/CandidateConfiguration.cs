@@ -25,5 +25,6 @@ public class CandidateConfiguration : IEntityTypeConfiguration<Candidate>
 
         builder.HasIndex(c => new { c.TenantId, c.Status, c.LastModificationTime });
         builder.HasIndex(c => new { c.TenantId, c.Email });
+        builder.HasIndex(c => new { c.TenantId, c.ApplicantUserId });
     }
 }

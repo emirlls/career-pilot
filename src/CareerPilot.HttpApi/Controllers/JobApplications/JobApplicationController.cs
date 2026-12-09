@@ -60,4 +60,16 @@ public class JobApplicationController : CareerPilotController, IJobApplicationAp
     [Authorize(JobApplicationPermissions.Manage)]
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
         => await _jobApplicationAppService.DeleteAsync(id, cancellationToken);
+
+    /// <summary>Applies to a company's published posting with a copy of one of the user's approved resumes.</summary>
+    [HttpPost("jobs/published/{jobId:guid}/application")]
+    [Authorize(JobApplicationPermissions.Manage)]
+    public async Task<JobApplicationDto> ApplyAsync(Guid jobId, JobApplyDto input, CancellationToken cancellationToken = default)
+        => await _jobApplicationAppService.ApplyAsync(jobId, input, cancellationToken);
+
+    /// <summary>The user's application to the posting; empty (204) when there is none.</summary>
+    [HttpGet("jobs/published/{jobId:guid}/application")]
+    [Authorize(JobApplicationPermissions.Default)]
+    public async Task<JobApplicationDto?> FindByJobAsync(Guid jobId, CancellationToken cancellationToken = default)
+        => await _jobApplicationAppService.FindByJobAsync(jobId, cancellationToken);
 }

@@ -42,8 +42,9 @@ def schema_text(model_type: type[BaseModel]) -> str:
 RESUME = PromptVersion(
     resume_service.PROMPT_VERSION,
     (
-        resume_service.OVERVIEW_PROMPT,
-        resume_service.HISTORY_PROMPT,
+        resume_service.SYSTEM_PROMPT,
+        resume_service.OVERVIEW_TASK,
+        resume_service.HISTORY_TASK,
         structured_chat.REPAIR_PROMPT,
         schema_text(ResumeOverviewAnswer),
         schema_text(ResumeHistoryAnswer),

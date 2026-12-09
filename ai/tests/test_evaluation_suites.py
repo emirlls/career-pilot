@@ -78,7 +78,7 @@ async def test_resume_suite_scores_grounded_fields_against_the_label(make_client
     assert metrics["fullNameAccuracy"] == 1.0
     assert metrics["failureRate"] == 0.0
     assert report.cases[0].scores["missingSkills"] == ["postgresql"]
-    assert report.prompt_version == "resume-parse-v9"
+    assert report.prompt_version == "resume-parse-v11"
     assert metrics["overviewLatencyP50Seconds"] >= 0
     assert "overviewSeconds" in report.cases[0].scores
     assert report.model == "qwen3:4b"

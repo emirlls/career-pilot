@@ -9,6 +9,9 @@ public static class JobApplicationConstants
     public const int NotesMaxLength = 5_000;
     public const int StageMaxLength = 20;
 
+    /// <summary>The source of an application made to a posting published on CareerPilot.</summary>
+    public const string CareerPilotSource = "CareerPilot";
+
     /// <summary>How far in the future an application date may be recorded.</summary>
     public const int MaxAppliedAtFutureDays = 1;
 

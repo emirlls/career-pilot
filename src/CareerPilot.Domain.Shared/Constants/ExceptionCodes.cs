@@ -89,6 +89,9 @@ public static class ExceptionCodes
         public const string InvalidInput = $"{CodePrefix}002";
         public const string InvalidStage = $"{CodePrefix}003";
         public const string JobNotFound = $"{CodePrefix}004";
+        public const string AlreadyApplied = $"{CodePrefix}005";
+        public const string ResumeSharingConsentRequired = $"{CodePrefix}006";
+        public const string ApprovedResumeRequired = $"{CodePrefix}007";
     }
 
     public static class Consent

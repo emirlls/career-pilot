@@ -50,6 +50,17 @@ public class JobController : CareerPilotController, IJobAppService
     public async Task DeletePersonalAsync(Guid id, CancellationToken cancellationToken = default)
         => await _jobAppService.DeletePersonalAsync(id, cancellationToken);
 
+    /// <summary>Open postings of every company, for anyone looking for a job.</summary>
+    [HttpGet("jobs/published")]
+    [Authorize(JobPermissions.Default)]
+    public async Task<PagedResultDto<JobDto>> GetPublishedListAsync([FromQuery] JobListInput input, CancellationToken cancellationToken = default)
+        => await _jobAppService.GetPublishedListAsync(input, cancellationToken);
+
+    [HttpGet("jobs/published/{id:guid}")]
+    [Authorize(JobPermissions.Default)]
+    public async Task<JobDto> GetPublishedAsync(Guid id, CancellationToken cancellationToken = default)
+        => await _jobAppService.GetPublishedAsync(id, cancellationToken);
+
     /// <summary>Job postings of the current company (tenant).</summary>
     [HttpGet("jobs/company")]
     [Authorize(JobPermissions.Default)]

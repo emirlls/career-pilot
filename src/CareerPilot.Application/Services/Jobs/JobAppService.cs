@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.Jobs;
 using CareerPilot.Entities.Jobs;
+using CareerPilot.Managers.Companies;
 using CareerPilot.Managers.Jobs;
 using CareerPilot.Permissions.Jobs;
 using CareerPilot.Profiles.Jobs;
@@ -19,7 +20,7 @@ namespace CareerPilot.Services.Jobs;
 
 /// <summary>
 /// Personal jobs are saved by an individual user outside any company; company jobs belong to the current tenant
-/// and go through draft, published and closed.
+/// and go through draft, published and closed. Every company call needs an active membership of the selected company.
 /// </summary>
 [Authorize]
 public class JobAppService : CareerPilotAppService, IJobAppService
@@ -27,16 +28,19 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     private readonly IJobRepository _jobRepository;
     private readonly JobMapper _jobMapper;
     private readonly JobManager _jobManager;
+    private readonly CompanyAccessManager _companyAccessManager;
 
     public JobAppService(
         IJobRepository jobRepository,
         JobMapper jobMapper,
-        JobManager jobManager
+        JobManager jobManager,
+        CompanyAccessManager companyAccessManager
     )
     {
         _jobRepository = jobRepository;
         _jobMapper = jobMapper;
         _jobManager = jobManager;
+        _companyAccessManager = companyAccessManager;
     }
 
     [Authorize(JobPermissions.Default)]
@@ -79,9 +83,28 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     }
 
     [Authorize(JobPermissions.Default)]
+    public async Task<PagedResultDto<JobDto>> GetPublishedListAsync(JobListInput input, CancellationToken cancellationToken = default)
+    {
+        var now = Clock.Now;
+        var totalCount = await _jobRepository.GetPublishedCountAcrossTenantsAsync(now, cancellationToken);
+        var jobs = await _jobRepository.GetPublishedListAcrossTenantsAsync(now, input.SkipCount, input.MaxResultCount, cancellationToken);
+
+        return ToPagedResult(totalCount, jobs);
+    }
+
+    [Authorize(JobPermissions.Default)]
+    public async Task<JobDto> GetPublishedAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var job = await _jobRepository.FindPublishedAcrossTenantsAsync(id, Clock.Now, cancellationToken)
+                  ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
+
+        return _jobMapper.ToDto(job);
+    }
+
+    [Authorize(JobPermissions.Default)]
     public async Task<PagedResultDto<JobDto>> GetCompanyListAsync(JobListInput input, CancellationToken cancellationToken = default)
     {
-        EnsureCompanyContext();
+        await EnsureCompanyMemberAsync(cancellationToken);
         var totalCount = await _jobRepository.GetCompanyCountAsync(cancellationToken);
         var jobs = await _jobRepository.GetCompanyListAsync(input.SkipCount, input.MaxResultCount, cancellationToken);
 
@@ -97,7 +120,7 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     [Authorize(JobPermissions.ManageCompany)]
     public async Task<JobDto> CreateCompanyAsync(JobSaveDto input, CancellationToken cancellationToken = default)
     {
-        var job = CreateJob(EnsureCompanyContext(), ownerUserId: null, input);
+        var job = CreateJob(await EnsureCompanyMemberAsync(cancellationToken), ownerUserId: null, input);
         await _jobRepository.InsertAsync(job, autoSave: true, cancellationToken);
 
         return _jobMapper.ToDto(job);
@@ -182,14 +205,20 @@ public class JobAppService : CareerPilotAppService, IJobAppService
 
     private async Task<Job> GetCompanyJobAsync(Guid id, CancellationToken cancellationToken)
     {
-        EnsureCompanyContext();
+        await EnsureCompanyMemberAsync(cancellationToken);
         return await _jobRepository.FindCompanyAsync(id, cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
     }
 
-    private Guid EnsureCompanyContext()
+    /// <returns>The current company tenant.</returns>
+    private async Task<Guid> EnsureCompanyMemberAsync(CancellationToken cancellationToken)
     {
-        return CurrentTenant.Id ?? throw new BusinessException(ExceptionCodes.Job.TenantRequired);
+        if (CurrentTenant.Id is null)
+        {
+            throw new BusinessException(ExceptionCodes.Job.TenantRequired);
+        }
+
+        return await _companyAccessManager.EnsureActiveMemberAsync(CurrentUser.GetId(), cancellationToken);
     }
 
     private PagedResultDto<JobDto> ToPagedResult(long totalCount, List<Job> jobs)

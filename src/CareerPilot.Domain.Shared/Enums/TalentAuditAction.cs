@@ -18,5 +18,8 @@ public enum TalentAuditAction
     StageChanged = 13,
     RemovedFromPipeline = 14,
     EvaluationSaved = 15,
-    Searched = 16
+    Searched = 16,
+
+    /// <summary>A user applied to a published posting; the actor is the applicant.</summary>
+    Applied = 17
 }

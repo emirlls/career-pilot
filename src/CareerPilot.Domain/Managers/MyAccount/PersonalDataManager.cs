@@ -18,6 +18,7 @@ using CareerPilot.Repositories.Interviews;
 using CareerPilot.Repositories.JobApplications;
 using CareerPilot.Repositories.Jobs;
 using CareerPilot.Repositories.Notifications;
+using CareerPilot.Repositories.Talent;
 using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
@@ -31,7 +32,8 @@ namespace CareerPilot.Managers.MyAccount;
 /// the user (resumes and their files, parses, matches and embeddings, profile and its photo, personal jobs,
 /// applications, AI tasks, consents). Records
 /// are removed physically, including the ones that were soft deleted before, in every tenant.
-/// Company data the user created for a company (company jobs, invitations) stays with the company.
+/// Company data the user created for a company (company jobs, invitations) stays with the company, and so do the
+/// resume copies the user shared by applying to a posting: only their link to the account is removed.
 /// </summary>
 public class PersonalDataManager : DomainService
 {
@@ -49,6 +51,7 @@ public class PersonalDataManager : DomainService
     private readonly JobMatchManager _jobMatchManager;
     private readonly ProfilePhotoManager _profilePhotoManager;
     private readonly INotificationRepository _notificationRepository;
+    private readonly ICandidateRepository _candidateRepository;
 
     public PersonalDataManager(
         ICompanyMembershipRepository companyMembershipRepository,
@@ -64,7 +67,8 @@ public class PersonalDataManager : DomainService
         ResumeDocumentManager resumeDocumentManager,
         JobMatchManager jobMatchManager,
         ProfilePhotoManager profilePhotoManager,
-        INotificationRepository notificationRepository
+        INotificationRepository notificationRepository,
+        ICandidateRepository candidateRepository
     )
     {
         _companyMembershipRepository = companyMembershipRepository;
@@ -81,6 +85,7 @@ public class PersonalDataManager : DomainService
         _jobMatchManager = jobMatchManager;
         _profilePhotoManager = profilePhotoManager;
         _notificationRepository = notificationRepository;
+        _candidateRepository = candidateRepository;
     }
 
     /// <summary>
@@ -145,6 +150,14 @@ public class PersonalDataManager : DomainService
 
             var consents = await _userConsentRepository.GetListByUserAsync(userId, cancellationToken);
             await _userConsentRepository.DeleteManyAsync(consents, autoSave: true, cancellationToken);
+
+            var applicants = await _candidateRepository.GetListByApplicantAsync(userId, cancellationToken);
+            foreach (var applicant in applicants)
+            {
+                applicant.UnlinkApplicant();
+            }
+
+            await _candidateRepository.UpdateManyAsync(applicants, autoSave: true, cancellationToken);
 
             var photo = await _profilePhotoManager.DeleteUserAsync(userId, cancellationToken);
             var notifications = await _notificationRepository.DeleteOwnedAsync(userId, cancellationToken);

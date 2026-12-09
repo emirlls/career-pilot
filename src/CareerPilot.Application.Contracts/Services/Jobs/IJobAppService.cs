@@ -19,6 +19,11 @@ public interface IJobAppService : IApplicationService
 
     Task DeletePersonalAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>Published company jobs of every company that are still open.</summary>
+    Task<PagedResultDto<JobDto>> GetPublishedListAsync(JobListInput input, CancellationToken cancellationToken = default);
+
+    Task<JobDto> GetPublishedAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<PagedResultDto<JobDto>> GetCompanyListAsync(JobListInput input, CancellationToken cancellationToken = default);
 
     Task<JobDto> GetCompanyAsync(Guid id, CancellationToken cancellationToken = default);

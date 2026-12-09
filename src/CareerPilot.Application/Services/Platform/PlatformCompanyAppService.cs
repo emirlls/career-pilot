@@ -7,6 +7,7 @@ using CareerPilot.Constants;
 using CareerPilot.Dtos.Platform;
 using CareerPilot.Enums;
 using CareerPilot.Managers.Companies;
+using CareerPilot.Managers.Jobs;
 using CareerPilot.Managers.ProfilePhotos;
 using CareerPilot.Permissions.Platform;
 using CareerPilot.Profiles.Companies;
@@ -32,6 +33,7 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
     private readonly ICandidateRepository _candidateRepository;
     private readonly IIdentityUserRepository _identityUserRepository;
     private readonly CompanyInvitationManager _companyInvitationManager;
+    private readonly JobManager _jobManager;
     private readonly ProfilePhotoManager _profilePhotoManager;
     private readonly PlatformMapper _platformMapper;
     private readonly CompanyMapper _companyMapper;
@@ -43,6 +45,7 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
         ICandidateRepository candidateRepository,
         IIdentityUserRepository identityUserRepository,
         CompanyInvitationManager companyInvitationManager,
+        JobManager jobManager,
         ProfilePhotoManager profilePhotoManager,
         PlatformMapper platformMapper,
         CompanyMapper companyMapper
@@ -54,6 +57,7 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
         _candidateRepository = candidateRepository;
         _identityUserRepository = identityUserRepository;
         _companyInvitationManager = companyInvitationManager;
+        _jobManager = jobManager;
         _profilePhotoManager = profilePhotoManager;
         _platformMapper = platformMapper;
         _companyMapper = companyMapper;
@@ -143,7 +147,8 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
     }
 
     /// <summary>
-    /// Soft deletes the company: its members lose access at once and its data stays in the database, out of reach.
+    /// Soft deletes the company: its members lose access at once, its open postings close and its data stays in the
+    /// database, out of reach.
     /// </summary>
     [Authorize(PlatformPermissions.Delete)]
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
@@ -160,6 +165,7 @@ public class PlatformCompanyAppService : PlatformAppService, IPlatformCompanyApp
             }
 
             await _companyMembershipRepository.UpdateManyAsync(memberships, autoSave: true, cancellationToken);
+            await _jobManager.CloseCompanyJobsAsync(cancellationToken);
         }
 
         await TenantRepository.DeleteAsync(tenant, autoSave: true, cancellationToken);

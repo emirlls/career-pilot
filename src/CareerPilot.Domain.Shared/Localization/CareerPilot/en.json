@@ -98,6 +98,9 @@
     "CareerPilot:JobApplication:002": "The application details are invalid.",
     "CareerPilot:JobApplication:003": "The application stage is invalid.",
     "CareerPilot:JobApplication:004": "The linked job was not found.",
+    "CareerPilot:JobApplication:005": "You have already applied to this posting.",
+    "CareerPilot:JobApplication:006": "To apply, agree to share your resume with the company.",
+    "CareerPilot:JobApplication:007": "Choose a resume whose analysis you approved.",
 
     "Permission:CareerPilot.MyAccount": "My account",
     "Permission:CareerPilot.MyAccount.Default": "View account and consent status",

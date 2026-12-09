@@ -1691,6 +1691,10 @@ namespace CareerPilot.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ApplicantUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("applicant_user_id");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -1792,6 +1796,9 @@ namespace CareerPilot.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_candidates");
+
+                    b.HasIndex("TenantId", "ApplicantUserId")
+                        .HasDatabaseName("ix_candidates_tenant_id_applicant_user_id");
 
                     b.HasIndex("TenantId", "Email")
                         .HasDatabaseName("ix_candidates_tenant_id_email");

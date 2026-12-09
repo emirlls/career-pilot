@@ -98,6 +98,9 @@
     "CareerPilot:JobApplication:002": "Başvuru bilgileri geçersiz.",
     "CareerPilot:JobApplication:003": "Başvuru aşaması geçersiz.",
     "CareerPilot:JobApplication:004": "Bağlı iş ilanı bulunamadı.",
+    "CareerPilot:JobApplication:005": "Bu ilana zaten başvurdun.",
+    "CareerPilot:JobApplication:006": "Başvurmak için özgeçmişinin şirketle paylaşılmasını onaylaman gerekiyor.",
+    "CareerPilot:JobApplication:007": "Başvuru için analizi onaylanmış bir özgeçmiş seç.",
 
     "Permission:CareerPilot.MyAccount": "Hesabım",
     "Permission:CareerPilot.MyAccount.Default": "Hesap ve onay durumunu görüntüle",
