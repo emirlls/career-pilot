@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -13,7 +14,7 @@ using CareerPilot.Extensions;
 
 namespace CareerPilot.AiServices;
 
-/// <summary>Sends a resume file to the local AI service, which extracts its text and structures it with the local model.</summary>
+/// <summary>Sends a resume to the local AI service, which extracts its text and structures it with the local model.</summary>
 public class LocalAiResumeParsingProvider : IResumeParsingProvider
 {
     private readonly HttpClient _httpClient;
@@ -23,53 +24,118 @@ public class LocalAiResumeParsingProvider : IResumeParsingProvider
         _httpClient = httpClient;
     }
 
-    public async Task<ResumeParsingResult> ParseAsync(
+    public Task<ResumeParsingResult> ParseAsync(
         string fileName,
         string contentType,
         Stream content,
         CancellationToken cancellationToken = default
     )
     {
-        using var fileContent = new StreamContent(content);
-        fileContent.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-        using var form = new MultipartFormDataContent();
-        form.Add(fileContent, LocalAiServiceConstants.MultipartFileField, fileName);
+        return SendFileAsync(LocalAiServiceConstants.ResumeParsePath, fileName, contentType, content, cancellationToken);
+    }
 
+    public Task<ResumeParsingResult> ParseOverviewAsync(
+        string fileName,
+        string contentType,
+        Stream content,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return SendFileAsync(LocalAiServiceConstants.ResumeOverviewPath, fileName, contentType, content, cancellationToken);
+    }
+
+    public Task<ResumeHistoryResult> ParseHistoryAsync(string extractedText, CancellationToken cancellationToken = default)
+    {
+        return SendAsync(
+            token => _httpClient.PostAsJsonAsync(
+                LocalAiServiceConstants.ResumeHistoryPath, new HistoryRequest(extractedText), JsonSerializerOptionsProvider.Web, token),
+            async (response, token) =>
+            {
+                var answer = await response.Content.ReadFromJsonAsync<HistoryAnswer>(JsonSerializerOptionsProvider.Web, token);
+                return answer is null || !IsKnownModel(answer.Model, answer.PromptVersion) || answer.Experiences is null || answer.Education is null
+                    ? ResumeHistoryResult.Failed(LocalAiResponseClassifier.InvalidResponse)
+                    : ResumeHistoryResult.Success(answer.Model!, answer.PromptVersion!, answer.Experiences, answer.Education);
+            },
+            ResumeHistoryResult.Failed,
+            cancellationToken);
+    }
+
+    private Task<ResumeParsingResult> SendFileAsync(
+        string path,
+        string fileName,
+        string contentType,
+        Stream content,
+        CancellationToken cancellationToken
+    )
+    {
+        return SendAsync(
+            async token =>
+            {
+                using var fileContent = new StreamContent(content);
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+                using var form = new MultipartFormDataContent();
+                form.Add(fileContent, LocalAiServiceConstants.MultipartFileField, fileName);
+                return await _httpClient.PostAsync(path, form, token);
+            },
+            async (response, token) =>
+            {
+                var answer = await response.Content.ReadFromJsonAsync<ResumeAnswer>(JsonSerializerOptionsProvider.Web, token);
+                return answer is null
+                       || !IsKnownModel(answer.Model, answer.PromptVersion)
+                       || string.IsNullOrWhiteSpace(answer.ExtractedText)
+                       || answer.ParsedResume is null
+                    ? ResumeParsingResult.Failed(LocalAiResponseClassifier.InvalidResponse)
+                    : ResumeParsingResult.Success(answer.Model!, answer.PromptVersion!, answer.ExtractedText, answer.ParsedResume);
+            },
+            ResumeParsingResult.Failed,
+            cancellationToken);
+    }
+
+    /// <summary>Sends one request and turns a failed status, a timeout, a lost connection or unreadable JSON into a failure.</summary>
+    private static async Task<TResult> SendAsync<TResult>(
+        Func<CancellationToken, Task<HttpResponseMessage>> send,
+        Func<HttpResponseMessage, CancellationToken, Task<TResult>> read,
+        Func<AiServiceFailure, TResult> fail,
+        CancellationToken cancellationToken
+    )
+    {
         try
         {
-            using var response = await _httpClient.PostAsync(LocalAiServiceConstants.ResumeParsePath, form, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                return ResumeParsingResult.Failed(LocalAiResponseClassifier.Classify(response.StatusCode));
-            }
-
-            var answer = await response.Content.ReadFromJsonAsync<ResumeAnswer>(JsonSerializerOptionsProvider.Web, cancellationToken);
-            if (answer is null
-                || string.IsNullOrWhiteSpace(answer.Model)
-                || answer.Model.Length > ResumeParseConstants.ModelNameMaxLength
-                || string.IsNullOrWhiteSpace(answer.PromptVersion)
-                || answer.PromptVersion.Length > ResumeParseConstants.PromptVersionMaxLength
-                || string.IsNullOrWhiteSpace(answer.ExtractedText)
-                || answer.ParsedResume is null)
-            {
-                return ResumeParsingResult.Failed(LocalAiResponseClassifier.InvalidResponse);
-            }
-
-            return ResumeParsingResult.Success(answer.Model, answer.PromptVersion, answer.ExtractedText, answer.ParsedResume);
+            using var response = await send(cancellationToken);
+            return response.IsSuccessStatusCode
+                ? await read(response, cancellationToken)
+                : fail(LocalAiResponseClassifier.Classify(response.StatusCode));
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return ResumeParsingResult.Failed(LocalAiResponseClassifier.Timeout);
+            return fail(LocalAiResponseClassifier.Timeout);
         }
         catch (HttpRequestException)
         {
-            return ResumeParsingResult.Failed(LocalAiResponseClassifier.Unavailable);
+            return fail(LocalAiResponseClassifier.Unavailable);
         }
         catch (JsonException)
         {
-            return ResumeParsingResult.Failed(LocalAiResponseClassifier.InvalidResponse);
+            return fail(LocalAiResponseClassifier.InvalidResponse);
         }
     }
 
+    private static bool IsKnownModel(string? model, string? promptVersion)
+    {
+        return !string.IsNullOrWhiteSpace(model)
+               && model.Length <= ResumeParseConstants.ModelNameMaxLength
+               && !string.IsNullOrWhiteSpace(promptVersion)
+               && promptVersion.Length <= ResumeParseConstants.PromptVersionMaxLength;
+    }
+
     private sealed record ResumeAnswer(string? Model, string? PromptVersion, string? ExtractedText, ParsedResumeDto? ParsedResume);
+
+    private sealed record HistoryRequest(string ExtractedText);
+
+    private sealed record HistoryAnswer(
+        string? Model,
+        string? PromptVersion,
+        IReadOnlyList<ResumeExperienceDto>? Experiences,
+        IReadOnlyList<ResumeEducationDto>? Education
+    );
 }

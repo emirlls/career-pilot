@@ -13,9 +13,9 @@ public class LiveEventFormatterTests
     {
         var subjectId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
-        var text = LiveEventFormatter.Format(new LiveEventDto(LiveEventKind.InterviewQuestions, subjectId, "Analist", true, null, null));
+        var text = LiveEventFormatter.Format(new LiveEventDto(LiveEventKind.InterviewQuestions, subjectId, "Analist", true, null, null, false));
 
-        text.ShouldBe("event: work-finished\ndata: {\"kind\":3,\"subjectId\":\"11111111-1111-1111-1111-111111111111\",\"subject\":\"Analist\",\"succeeded\":true,\"failureCode\":null,\"tenantId\":null}\n\n");
+        text.ShouldBe("event: work-finished\ndata: {\"kind\":3,\"subjectId\":\"11111111-1111-1111-1111-111111111111\",\"subject\":\"Analist\",\"succeeded\":true,\"failureCode\":null,\"tenantId\":null,\"inProgress\":false}\n\n");
         LiveEventFormatter.Heartbeat.ShouldBe(": ping\n\n");
     }
 

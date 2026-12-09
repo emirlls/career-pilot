@@ -34,7 +34,7 @@ from app.job_service import PROMPT_VERSION as JOB_PROMPT_VERSION
 from app.job_service import JobRequirementsService
 from app.ollama_client import LocalModelError, LocalModelTimeout, OllamaClient
 from app.resume_parser import MAX_RESUME_BYTES, SUPPORTED_EXTENSIONS, ResumeExtractionError, extract_resume_text
-from app.resume_schemas import ParsedResumeResponse
+from app.resume_schemas import ParsedResumeResponse, ResumeHistoryRequest, ResumeHistoryResponse
 from app.resume_service import PROMPT_VERSION, ResumeService
 
 EXTRACTION_TIMEOUT_SECONDS = 30
@@ -135,12 +135,8 @@ async def chat(
     return ChatResponse(model=client.model, content=content)
 
 
-@app.post("/v1/resumes/parse", response_model=ParsedResumeResponse, response_model_by_alias=True)
-async def parse_resume(
-    settings: Annotated[Settings, Depends(settings_dependency)],
-    service: Annotated[ResumeService, Depends(resume_service_dependency)],
-    file: UploadFile = File(...),
-) -> ParsedResumeResponse:
+async def read_resume_text(file: UploadFile) -> str:
+    """The text of an uploaded PDF or DOCX resume; unusable files are rejected before the model is called."""
     file_name = file.filename or ""
     if file_name.rpartition(".")[2].lower() not in SUPPORTED_EXTENSIONS:
         raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported resume format")
@@ -153,18 +149,51 @@ async def parse_resume(
 
     try:
         async with asyncio.timeout(EXTRACTION_TIMEOUT_SECONDS):
-            extracted_text = await run_in_threadpool(extract_resume_text, file_name, content)
+            return await run_in_threadpool(extract_resume_text, file_name, content)
     except TimeoutError as exception:
         raise HTTPException(status_code=422, detail="Resume extraction timed out") from exception
     except ResumeExtractionError as exception:
         raise HTTPException(status_code=422, detail=str(exception)) from exception
 
+
+@app.post("/v1/resumes/parse", response_model=ParsedResumeResponse, response_model_by_alias=True)
+async def parse_resume(
+    settings: Annotated[Settings, Depends(settings_dependency)],
+    service: Annotated[ResumeService, Depends(resume_service_dependency)],
+    file: UploadFile = File(...),
+) -> ParsedResumeResponse:
+    """The whole resume in one request: the overview, then the history."""
+    extracted_text = await read_resume_text(file)
     parsed_resume = await within_deadline(settings, service.parse(extracted_text))
     return ParsedResumeResponse(
-        model=service.model,
-        prompt_version=PROMPT_VERSION,
-        extracted_text=extracted_text,
-        parsed_resume=parsed_resume,
+        model=service.model, prompt_version=PROMPT_VERSION, extracted_text=extracted_text, parsed_resume=parsed_resume
+    )
+
+
+@app.post("/v1/resumes/parse/overview", response_model=ParsedResumeResponse, response_model_by_alias=True)
+async def parse_resume_overview(
+    settings: Annotated[Settings, Depends(settings_dependency)],
+    service: Annotated[ResumeService, Depends(resume_service_dependency)],
+    file: UploadFile = File(...),
+) -> ParsedResumeResponse:
+    """The first stage: name, headline, skills, languages and certifications, with the extracted text for the second."""
+    extracted_text = await read_resume_text(file)
+    overview = await within_deadline(settings, service.parse_overview(extracted_text))
+    return ParsedResumeResponse(
+        model=service.model, prompt_version=PROMPT_VERSION, extracted_text=extracted_text, parsed_resume=overview
+    )
+
+
+@app.post("/v1/resumes/parse/history", response_model=ResumeHistoryResponse, response_model_by_alias=True)
+async def parse_resume_history(
+    request: ResumeHistoryRequest,
+    settings: Annotated[Settings, Depends(settings_dependency)],
+    service: Annotated[ResumeService, Depends(resume_service_dependency)],
+) -> ResumeHistoryResponse:
+    """The second stage: experiences and education, read from the text the overview returned."""
+    history = await within_deadline(settings, service.parse_history(request.extracted_text))
+    return ResumeHistoryResponse(
+        model=service.model, prompt_version=PROMPT_VERSION, experiences=history.experiences, education=history.education
     )
 
 

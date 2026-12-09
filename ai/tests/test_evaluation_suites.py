@@ -40,19 +40,18 @@ RESUME_TEXT = "Ada Lovelace\nSkills: C#, PostgreSQL, Docker\nLanguages: İngiliz
 
 
 async def test_resume_suite_scores_grounded_fields_against_the_label(make_client, settings) -> None:
-    parsed = {
+    overview = {
         "fullName": "Ada Lovelace",
-        "experiences": [],
-        "education": [],
         "skills": [
-            {"name": "C#", "category": "technical", "confidence": 0.9},
-            {"name": "Docker", "category": "tool", "confidence": 0.9},
+            {"name": "C#", "category": "technical"},
+            {"name": "Docker", "category": "tool"},
             # Not in the text: grounding removes it before scoring, so it does not count as a false positive.
-            {"name": "Kubernetes", "category": "tool", "confidence": 0.5},
+            {"name": "Kubernetes", "category": "tool"},
         ],
         "languages": [{"name": "English", "level": "B2"}],
         "certifications": [],
     }
+    history = {"experiences": [], "education": []}
     case = ResumeCase.model_validate(
         {
             "id": "r-1",
@@ -67,7 +66,8 @@ async def test_resume_suite_scores_grounded_fields_against_the_label(make_client
         }
     )
 
-    report = await run("resume", FakeOllama(ollama_answer(json.dumps(parsed))), make_client, settings, case)
+    fake = FakeOllama(ollama_answer(json.dumps(overview)), ollama_answer(json.dumps(history)))
+    report = await run("resume", fake, make_client, settings, case)
 
     metrics = values(report)
     assert metrics["skillPrecision"] == 1.0
@@ -78,7 +78,9 @@ async def test_resume_suite_scores_grounded_fields_against_the_label(make_client
     assert metrics["fullNameAccuracy"] == 1.0
     assert metrics["failureRate"] == 0.0
     assert report.cases[0].scores["missingSkills"] == ["postgresql"]
-    assert report.prompt_version == "resume-parse-v7"
+    assert report.prompt_version == "resume-parse-v8"
+    assert metrics["overviewLatencyP50Seconds"] >= 0
+    assert "overviewSeconds" in report.cases[0].scores
     assert report.model == "qwen3:4b"
 
 

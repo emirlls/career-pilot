@@ -68,4 +68,42 @@ public class ResumeParseTests
         parse.Status.ShouldBe(ResumeParseStatus.Failed);
         parse.FailureCode.ShouldBe(ExceptionCodes.LocalAiService.Timeout);
     }
+
+    [Fact]
+    public void The_overview_is_kept_while_the_history_is_still_being_read()
+    {
+        var parse = new ResumeParse(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, Now);
+        parse.Start(Now, StaleBefore);
+
+        parse.SaveOverview("extracted-1", "{\"fullName\":\"Ayşe\"}", "qwen3:4b", "resume-parse-v8");
+
+        parse.Status.ShouldBe(ResumeParseStatus.Processing);
+        parse.HasOverview.ShouldBeTrue();
+        parse.ExtractedTextBlobName.ShouldBe("extracted-1");
+        parse.ParsedResultJson.ShouldBe("{\"fullName\":\"Ayşe\"}");
+        Should.Throw<BusinessException>(() => parse.Approve(Now, [])).Code.ShouldBe(ExceptionCodes.ResumeParse.InvalidState);
+    }
+
+    [Fact]
+    public void A_retried_parse_keeps_its_overview()
+    {
+        var parse = new ResumeParse(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, Now);
+        parse.Start(Now, StaleBefore);
+        parse.SaveOverview("extracted-1", "{}", "qwen3:4b", "resume-parse-v8");
+
+        parse.RetryOrFail(ExceptionCodes.LocalAiService.Timeout, Now);
+
+        parse.Status.ShouldBe(ResumeParseStatus.Pending);
+        parse.HasOverview.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void An_overview_is_saved_only_while_processing()
+    {
+        var parse = new ResumeParse(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, Now);
+
+        Should.Throw<BusinessException>(() => parse.SaveOverview("extracted-1", "{}", "qwen3:4b", "resume-parse-v8"))
+            .Code.ShouldBe(ExceptionCodes.ResumeParse.InvalidState);
+        parse.HasOverview.ShouldBeFalse();
+    }
 }

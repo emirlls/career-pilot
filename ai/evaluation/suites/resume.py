@@ -1,17 +1,21 @@
-"""Resume parsing: structured fields the parser extracts (after grounding) against hand-labelled expectations."""
+"""Resume parsing: structured fields the parser extracts (after grounding) against hand-labelled expectations.
+
+Besides the whole parse, the time to the overview is measured: that is how long a user waits for the first result.
+"""
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Any
 
 from app.config import Settings
 from app.ollama_client import OllamaClient
-from app.resume_grounding import normalize
+from app.resume_grounding import combine, normalize
 from app.resume_service import ResumeService
 from evaluation import prompts
 from evaluation.cases import ResumeCase
-from evaluation.metrics import SetCounts, compare_sets, mean, set_differences, sum_counts
+from evaluation.metrics import SetCounts, compare_sets, mean, percentile, set_differences, sum_counts
 from evaluation.report import Metric
 from evaluation.suites.base import Suite, metric
 
@@ -26,6 +30,7 @@ class ResumeScore:
     full_name_correct: bool | None
     missing_skills: list[str]
     unexpected_skills: list[str]
+    overview_seconds: float
 
 
 class ResumeSuite(Suite[ResumeCase, ResumeScore]):
@@ -39,7 +44,10 @@ class ResumeSuite(Suite[ResumeCase, ResumeScore]):
         self._service = ResumeService(client, settings.max_prompt_characters)
 
     async def score(self, case: ResumeCase) -> ResumeScore:
-        resume = await self._service.parse(case.text)
+        started = time.perf_counter()
+        overview = await self._service.parse_overview(case.text)
+        overview_seconds = time.perf_counter() - started
+        resume = combine(overview, await self._service.parse_history(case.text))
         expected = case.expected
         skills = [skill.name for skill in resume.skills]
         missing, unexpected = set_differences(skills, expected.skills)
@@ -55,6 +63,7 @@ class ResumeSuite(Suite[ResumeCase, ResumeScore]):
             else normalize(resume.full_name or "") == normalize(expected.full_name),
             missing_skills=missing,
             unexpected_skills=unexpected,
+            overview_seconds=overview_seconds,
         )
 
     def describe(self, score: ResumeScore) -> dict[str, Any]:
@@ -66,10 +75,12 @@ class ResumeSuite(Suite[ResumeCase, ResumeScore]):
             "experienceCountCorrect": score.experience_count_correct,
             "educationCountCorrect": score.education_count_correct,
             "fullNameCorrect": score.full_name_correct,
+            "overviewSeconds": round(score.overview_seconds, 3),
         }
 
     def summarize(self, scores: list[ResumeScore]) -> list[Metric]:
         skills = sum_counts(score.skills for score in scores)
+        overview_seconds = [score.overview_seconds for score in scores]
         return [
             metric("skillPrecision", skills.precision),
             metric("skillRecall", skills.recall),
@@ -81,5 +92,14 @@ class ResumeSuite(Suite[ResumeCase, ResumeScore]):
             metric(
                 "fullNameAccuracy",
                 mean(None if score.full_name_correct is None else float(score.full_name_correct) for score in scores),
+            ),
+            *(
+                metric(
+                    f"overviewLatency{name}Seconds",
+                    percentile(overview_seconds, quantile),
+                    higher_is_better=False,
+                    gated=False,
+                )
+                for name, quantile in (("P50", 0.5), ("P95", 0.95))
             ),
         ]

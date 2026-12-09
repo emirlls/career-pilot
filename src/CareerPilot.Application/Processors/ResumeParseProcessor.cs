@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using CareerPilot.AiServices;
 using CareerPilot.AiServices.Models;
 using CareerPilot.Constants;
+using CareerPilot.Dtos.Documents;
 using CareerPilot.Entities.Documents;
 using CareerPilot.Enums;
 using CareerPilot.LiveUpdates;
@@ -23,8 +24,9 @@ using Volo.Abp.Uow;
 namespace CareerPilot.Processors;
 
 /// <summary>
-/// Runs one queued resume parse: claims it, sends the stored file to the local AI service outside any transaction
-/// and saves the extracted text and the structured draft. Transient runtime errors are retried with backoff.
+/// Runs one queued resume parse in two stages, each outside any transaction: the overview (with the extracted text) is
+/// saved and announced first, so the user sees it while the work history is read. A retry after a failed history
+/// reads only the history again, from the saved text. Transient runtime errors are retried with backoff.
 /// </summary>
 public class ResumeParseProcessor : ITransientDependency
 {
@@ -79,37 +81,109 @@ public class ResumeParseProcessor : ITransientDependency
                 return false;
             }
 
-            var result = await ParseAsync(parse, cancellationToken);
-            using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
-            if (result.Succeeded)
-            {
-                var blobName = await _resumeDocumentManager.SaveExtractedTextAsync(parse, result.ExtractedText!, cancellationToken);
-                parse.Complete(blobName, result.ParsedResultJson!, result.ModelName!, result.PromptVersion!, _clock.Now);
-            }
-            else if (result.Failure!.IsTransient)
-            {
-                parse.RetryOrFail(result.Failure.Code, _clock.Now);
-            }
-            else
-            {
-                parse.Fail(result.Failure.Code, _clock.Now);
-            }
-
-            await _resumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
-            await AnnounceIfFinishedAsync(parse, cancellationToken);
-            await unitOfWork.CompleteAsync(cancellationToken);
+            var document = await FindDocumentAsync(parse, cancellationToken);
+            var outcome = await RunGuardedAsync(parse, () => ParseAsync(parse, document, cancellationToken));
+            await FinishAsync(parse, document, outcome, cancellationToken);
             return true;
         }
     }
 
-    private async Task AnnounceIfFinishedAsync(ResumeParse parse, CancellationToken cancellationToken)
+    private async Task<StageOutcome> ParseAsync(ResumeParse parse, ResumeDocument? document, CancellationToken cancellationToken)
+    {
+        var overview = await LoadOverviewAsync(parse, cancellationToken);
+        if (overview is null)
+        {
+            if (document is null)
+            {
+                return StageOutcome.Failed(new AiServiceFailure(ExceptionCodes.ResumeDocument.NotFound, IsTransient: false));
+            }
+
+            var read = await ReadOverviewAsync(document, cancellationToken);
+            if (!read.Succeeded)
+            {
+                return StageOutcome.Failed(read.Failure!);
+            }
+
+            await SaveOverviewAsync(parse, document, read, cancellationToken);
+            overview = new SavedOverview(read.ExtractedText!, read.ParsedResume!);
+        }
+
+        var history = await _resumeParsingProvider.ParseHistoryAsync(overview.ExtractedText, cancellationToken);
+        if (!history.Succeeded)
+        {
+            return StageOutcome.Failed(history.Failure!);
+        }
+
+        var resume = overview.Resume with { Experiences = history.Experiences!, Education = history.Education! };
+        return new StageOutcome(history.ModelName, history.PromptVersion, _resumeParseMapper.SerializeResult(resume), null);
+    }
+
+    /// <summary>The overview a previous attempt saved, with its text; <c>null</c> when the overview is still to be read.</summary>
+    private async Task<SavedOverview?> LoadOverviewAsync(ResumeParse parse, CancellationToken cancellationToken)
+    {
+        if (!parse.HasOverview)
+        {
+            return null;
+        }
+
+        var resume = _resumeParseMapper.DeserializeResult(parse.ParsedResultJson);
+        var extractedText = await _resumeDocumentManager.GetExtractedTextAsync(parse, cancellationToken);
+        return resume is null || string.IsNullOrWhiteSpace(extractedText) ? null : new SavedOverview(extractedText, resume);
+    }
+
+    private async Task<ResumeParsingResult> ReadOverviewAsync(ResumeDocument document, CancellationToken cancellationToken)
+    {
+        var file = await _resumeDocumentManager.GetFileAsync(document, cancellationToken);
+        await using (file.Content)
+        {
+            return await _resumeParsingProvider.ParseOverviewAsync(file.FileName, file.ContentType, file.Content, cancellationToken);
+        }
+    }
+
+    private async Task SaveOverviewAsync(
+        ResumeParse parse,
+        ResumeDocument document,
+        ResumeParsingResult overview,
+        CancellationToken cancellationToken
+    )
+    {
+        using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+        var blobName = await _resumeDocumentManager.SaveExtractedTextAsync(parse, overview.ExtractedText!, cancellationToken);
+        parse.SaveOverview(blobName, _resumeParseMapper.SerializeResult(overview.ParsedResume!), overview.ModelName!, overview.PromptVersion!);
+        await _resumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
+        await _localEventBus.PublishAsync(new WorkProgressedEto(
+            parse.UserId, parse.TenantId, LiveEventKind.ResumeAnalysis, parse.ResumeDocumentId, document.FileName));
+        await unitOfWork.CompleteAsync(cancellationToken);
+    }
+
+    private async Task FinishAsync(ResumeParse parse, ResumeDocument? document, StageOutcome outcome, CancellationToken cancellationToken)
+    {
+        using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+        if (outcome.Succeeded)
+        {
+            parse.Complete(parse.ExtractedTextBlobName, outcome.ParsedResultJson!, outcome.ModelName!, outcome.PromptVersion!, _clock.Now);
+        }
+        else if (outcome.Failure!.IsTransient)
+        {
+            parse.RetryOrFail(outcome.Failure.Code, _clock.Now);
+        }
+        else
+        {
+            parse.Fail(outcome.Failure.Code, _clock.Now);
+        }
+
+        await _resumeParseRepository.UpdateAsync(parse, autoSave: true, cancellationToken);
+        await AnnounceIfFinishedAsync(parse, document, cancellationToken);
+        await unitOfWork.CompleteAsync(cancellationToken);
+    }
+
+    private async Task AnnounceIfFinishedAsync(ResumeParse parse, ResumeDocument? document, CancellationToken cancellationToken)
     {
         if (parse.Status is not (ResumeParseStatus.Completed or ResumeParseStatus.Failed))
         {
             return;
         }
 
-        var document = await _resumeDocumentRepository.FindAsync(parse.ResumeDocumentId, cancellationToken: cancellationToken);
         await _localEventBus.PublishAsync(new WorkFinishedEto(
             parse.UserId, parse.TenantId, LiveEventKind.ResumeAnalysis, parse.ResumeDocumentId, document?.FileName,
             parse.Status == ResumeParseStatus.Completed, parse.FailureCode));
@@ -131,61 +205,38 @@ public class ResumeParseProcessor : ITransientDependency
         return parse;
     }
 
-    private async Task<ParseOutcome> ParseAsync(ResumeParse parse, CancellationToken cancellationToken)
+    private async Task<ResumeDocument?> FindDocumentAsync(ResumeParse parse, CancellationToken cancellationToken)
+    {
+        using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
+        var document = await _resumeDocumentRepository.FindAsync(parse.ResumeDocumentId, cancellationToken: cancellationToken);
+        await unitOfWork.CompleteAsync(cancellationToken);
+        return document;
+    }
+
+    /// <summary>An answer that cannot be stored is an invalid response; any other unexpected error is retried.</summary>
+    private async Task<StageOutcome> RunGuardedAsync(ResumeParse parse, Func<Task<StageOutcome>> parseAsync)
     {
         try
         {
-            var result = await SendToAiServiceAsync(parse, cancellationToken);
-            if (!result.Succeeded)
-            {
-                return ParseOutcome.Failed(result.Failure!);
-            }
-
-            var parsedResultJson = _resumeParseMapper.SerializeResult(result.ParsedResume!);
-            return new ParseOutcome(result.ModelName, result.PromptVersion, result.ExtractedText, parsedResultJson, null);
+            return await parseAsync();
         }
         catch (BusinessException)
         {
-            return ParseOutcome.Failed(LocalAiResponseClassifier.InvalidResponse);
+            return StageOutcome.Failed(LocalAiResponseClassifier.InvalidResponse);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             Logger.LogWarning(exception, "Resume parse {ResumeParseId} could not be processed.", parse.Id);
-            return ParseOutcome.Failed(LocalAiResponseClassifier.Unavailable);
+            return StageOutcome.Failed(LocalAiResponseClassifier.Unavailable);
         }
     }
 
-    private async Task<ResumeParsingResult> SendToAiServiceAsync(ResumeParse parse, CancellationToken cancellationToken)
-    {
-        ResumeDocument? document;
-        using (var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
-        {
-            document = await _resumeDocumentRepository.FindAsync(parse.ResumeDocumentId, cancellationToken: cancellationToken);
-            await unitOfWork.CompleteAsync(cancellationToken);
-        }
+    private sealed record SavedOverview(string ExtractedText, ParsedResumeDto Resume);
 
-        if (document is null)
-        {
-            return ResumeParsingResult.Failed(new AiServiceFailure(ExceptionCodes.ResumeDocument.NotFound, IsTransient: false));
-        }
-
-        var file = await _resumeDocumentManager.GetFileAsync(document, cancellationToken);
-        await using (file.Content)
-        {
-            return await _resumeParsingProvider.ParseAsync(file.FileName, file.ContentType, file.Content, cancellationToken);
-        }
-    }
-
-    private sealed record ParseOutcome(
-        string? ModelName,
-        string? PromptVersion,
-        string? ExtractedText,
-        string? ParsedResultJson,
-        AiServiceFailure? Failure
-    )
+    private sealed record StageOutcome(string? ModelName, string? PromptVersion, string? ParsedResultJson, AiServiceFailure? Failure)
     {
         public bool Succeeded => Failure is null;
 
-        public static ParseOutcome Failed(AiServiceFailure failure) => new(null, null, null, null, failure);
+        public static StageOutcome Failed(AiServiceFailure failure) => new(null, null, null, failure);
     }
 }

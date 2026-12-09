@@ -70,6 +70,19 @@ public class ResumeParse : CreationAuditedAggregateRoot<Guid>, IMultiTenant
         FailureCode = null;
     }
 
+    /// <summary>
+    /// <c>true</c> once the first stage (name, headline, skills, languages) is saved: the user sees it while the work
+    /// history is still being read, and a retry reads only the history again.
+    /// </summary>
+    public bool HasOverview => !string.IsNullOrWhiteSpace(ExtractedTextBlobName) && ParsedResultJson is not null;
+
+    /// <summary>Saves the first stage of the result; the parse stays in progress and cannot be approved yet.</summary>
+    public void SaveOverview(string extractedTextBlobName, string parsedResultJson, string modelName, string promptVersion)
+    {
+        EnsureProcessing();
+        SetResult(extractedTextBlobName, parsedResultJson, modelName, promptVersion);
+    }
+
     public void Complete(
         string extractedTextBlobName,
         string parsedResultJson,
@@ -79,12 +92,7 @@ public class ResumeParse : CreationAuditedAggregateRoot<Guid>, IMultiTenant
     )
     {
         EnsureProcessing();
-        ExtractedTextBlobName = Check.NotNullOrWhiteSpace(
-            extractedTextBlobName, nameof(extractedTextBlobName), ResumeParseConstants.ExtractedTextBlobNameMaxLength);
-        ParsedResultJson = Check.NotNullOrWhiteSpace(
-            parsedResultJson, nameof(parsedResultJson), ResumeParseConstants.ParsedResultJsonMaxLength);
-        ModelName = Check.NotNullOrWhiteSpace(modelName, nameof(modelName), ResumeParseConstants.ModelNameMaxLength);
-        PromptVersion = Check.NotNullOrWhiteSpace(promptVersion, nameof(promptVersion), ResumeParseConstants.PromptVersionMaxLength);
+        SetResult(extractedTextBlobName, parsedResultJson, modelName, promptVersion);
         Status = ResumeParseStatus.Completed;
         CompletedAt = completedAt;
     }
@@ -131,6 +139,16 @@ public class ResumeParse : CreationAuditedAggregateRoot<Guid>, IMultiTenant
         FailureCode = Check.NotNullOrWhiteSpace(failureCode, nameof(failureCode), ResumeParseConstants.FailureCodeMaxLength);
         Status = ResumeParseStatus.Failed;
         CompletedAt = completedAt;
+    }
+
+    private void SetResult(string extractedTextBlobName, string parsedResultJson, string modelName, string promptVersion)
+    {
+        ExtractedTextBlobName = Check.NotNullOrWhiteSpace(
+            extractedTextBlobName, nameof(extractedTextBlobName), ResumeParseConstants.ExtractedTextBlobNameMaxLength);
+        ParsedResultJson = Check.NotNullOrWhiteSpace(
+            parsedResultJson, nameof(parsedResultJson), ResumeParseConstants.ParsedResultJsonMaxLength);
+        ModelName = Check.NotNullOrWhiteSpace(modelName, nameof(modelName), ResumeParseConstants.ModelNameMaxLength);
+        PromptVersion = Check.NotNullOrWhiteSpace(promptVersion, nameof(promptVersion), ResumeParseConstants.PromptVersionMaxLength);
     }
 
     private void EnsureCompleted()

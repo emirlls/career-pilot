@@ -7,6 +7,8 @@ public static class LocalAiServiceConstants
 
     public const string ChatPath = "v1/chat";
     public const string ResumeParsePath = "v1/resumes/parse";
+    public const string ResumeOverviewPath = "v1/resumes/parse/overview";
+    public const string ResumeHistoryPath = "v1/resumes/parse/history";
     public const string JobRequirementsPath = "v1/jobs/requirements";
     public const string EmbeddingsPath = "v1/embeddings";
     public const string EmbeddingInfoPath = "v1/embeddings/info";

@@ -8,15 +8,21 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 # Output limits. A local model on CPU writes a few tokens a second and stops at its output limit, so a long resume
 # copied out in full is cut off and fails. The schema tells the model these limits; text or lists that still run
 # over are shortened (at a sentence or word end, so evidence stays a quote of the resume) instead of rejected.
-SUMMARY_MAX_LENGTH = 600
-DESCRIPTION_MAX_LENGTH = 600
+SUMMARY_MAX_LENGTH = 400
+DESCRIPTION_MAX_LENGTH = 400
 EVIDENCE_MAX_LENGTH = 120
 EXPERIENCE_EVIDENCE_MAX_LENGTH = 200
 EXPERIENCE_SKILLS_MAX_COUNT = 10
 SKILLS_MAX_COUNT = 40
+NAME_MAX_LENGTH = 100
+LANGUAGES_MAX_COUNT = 50
+ENTRY_MAX_COUNT = 100
+TITLE_MAX_LENGTH = 200
+# The text a history request may carry: well above what a 10 MiB resume yields after extraction.
+EXTRACTED_TEXT_MAX_LENGTH = 200_000
 
 
-def _shorten(limit: int) -> Callable[[Any], Any]:
+def shorten(limit: int) -> Callable[[Any], Any]:
     def shorten(value: Any) -> Any:
         if not isinstance(value, str) or len(value) <= limit:
             return value
@@ -30,16 +36,16 @@ def _shorten(limit: int) -> Callable[[Any], Any]:
     return shorten
 
 
-def _first(count: int) -> Callable[[Any], Any]:
+def first(count: int) -> Callable[[Any], Any]:
     return lambda value: value[:count] if isinstance(value, list) else value
 
 
-def _limited_text(limit: int) -> Any:
-    return Annotated[str, BeforeValidator(_shorten(limit)), Field(max_length=limit)]
+def limited_text(limit: int) -> Any:
+    return Annotated[str, BeforeValidator(shorten(limit)), Field(max_length=limit)]
 
 
-def _limited_list(item: type, count: int) -> Any:
-    return Annotated[list[item], BeforeValidator(_first(count)), Field(max_length=count)]
+def limited_list(item: type, count: int) -> Any:
+    return Annotated[list[item], BeforeValidator(first(count)), Field(max_length=count)]
 
 
 def to_camel_case(value: str) -> str:
@@ -57,9 +63,9 @@ class ResumeExperience(ResumeModel):
     start_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
     end_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
     is_current: bool = False
-    description: _limited_text(DESCRIPTION_MAX_LENGTH) | None = None
-    skills: _limited_list(str, EXPERIENCE_SKILLS_MAX_COUNT) = Field(default_factory=list)
-    evidence: _limited_text(EXPERIENCE_EVIDENCE_MAX_LENGTH) | None = None
+    description: limited_text(DESCRIPTION_MAX_LENGTH) | None = None
+    skills: limited_list(str, EXPERIENCE_SKILLS_MAX_COUNT) = Field(default_factory=list)
+    evidence: limited_text(EXPERIENCE_EVIDENCE_MAX_LENGTH) | None = None
 
     @model_validator(mode="after")
     def validate_date_range(self) -> "ResumeExperience":
@@ -76,7 +82,7 @@ class ResumeEducation(ResumeModel):
     field: str | None = Field(default=None, max_length=200)
     start_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
     end_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
-    evidence: _limited_text(EVIDENCE_MAX_LENGTH) | None = None
+    evidence: limited_text(EVIDENCE_MAX_LENGTH) | None = None
 
     @model_validator(mode="after")
     def validate_date_range(self) -> "ResumeEducation":
@@ -88,25 +94,25 @@ class ResumeEducation(ResumeModel):
 class ResumeSkill(ResumeModel):
     name: str = Field(min_length=1, max_length=100)
     category: Literal["technical", "language", "tool", "other"]
-    evidence: _limited_text(EVIDENCE_MAX_LENGTH) | None = None
+    evidence: limited_text(EVIDENCE_MAX_LENGTH) | None = None
     confidence: float = Field(ge=0, le=1)
 
 
 class ResumeLanguage(ResumeModel):
     name: str = Field(min_length=1, max_length=100)
     level: str | None = Field(default=None, max_length=100)
-    evidence: _limited_text(EVIDENCE_MAX_LENGTH) | None = None
+    evidence: limited_text(EVIDENCE_MAX_LENGTH) | None = None
 
 
 class ParsedResume(ResumeModel):
     full_name: str | None = Field(default=None, max_length=200)
     headline: str | None = Field(default=None, max_length=300)
-    summary: _limited_text(SUMMARY_MAX_LENGTH) | None = None
+    summary: limited_text(SUMMARY_MAX_LENGTH) | None = None
     location: str | None = Field(default=None, max_length=200)
     experiences: list[ResumeExperience] = Field(default_factory=list, max_length=100)
     education: list[ResumeEducation] = Field(default_factory=list, max_length=100)
-    skills: _limited_list(ResumeSkill, SKILLS_MAX_COUNT) = Field(default_factory=list)
-    languages: list[ResumeLanguage] = Field(default_factory=list, max_length=50)
+    skills: limited_list(ResumeSkill, SKILLS_MAX_COUNT) = Field(default_factory=list)
+    languages: list[ResumeLanguage] = Field(default_factory=list, max_length=LANGUAGES_MAX_COUNT)
     certifications: list[str] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="after")
@@ -122,6 +128,19 @@ class ParsedResumeResponse(ResumeModel):
     prompt_version: str
     extracted_text: str
     parsed_resume: ParsedResume
+
+
+class ResumeHistoryRequest(ResumeModel):
+    """The text a resume overview returned: the history is read from it without sending the file again."""
+
+    extracted_text: str = Field(min_length=1, max_length=EXTRACTED_TEXT_MAX_LENGTH, pattern=r"\S")
+
+
+class ResumeHistoryResponse(ResumeModel):
+    model: str
+    prompt_version: str
+    experiences: list[ResumeExperience]
+    education: list[ResumeEducation]
 
 
 def _language_key(name: str) -> str:
