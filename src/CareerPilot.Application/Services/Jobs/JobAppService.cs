@@ -127,6 +127,24 @@ public class JobAppService : CareerPilotAppService, IJobAppService
     }
 
     [Authorize(JobPermissions.ManageCompany)]
+    public async Task<JobDto> CopyPersonalToCompanyAsync(Guid personalJobId, CancellationToken cancellationToken = default)
+    {
+        var tenantId = await EnsureCompanyMemberAsync(cancellationToken);
+
+        // Saved jobs belong to the personal workspace (no tenant), which the company context filters out.
+        Job personal;
+        using (CurrentTenant.Change(null))
+        {
+            personal = await GetPersonalJobAsync(personalJobId, cancellationToken);
+        }
+
+        var draft = personal.CopyToCompany(GuidGenerator.Create(), tenantId, CurrentTenant.Name);
+        await _jobRepository.InsertAsync(draft, autoSave: true, cancellationToken);
+
+        return _jobMapper.ToDto(draft);
+    }
+
+    [Authorize(JobPermissions.ManageCompany)]
     public async Task<JobDto> UpdateCompanyAsync(Guid id, JobSaveDto input, CancellationToken cancellationToken = default)
     {
         var job = await GetCompanyJobAsync(id, cancellationToken);
