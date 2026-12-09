@@ -1,10 +1,19 @@
 import json
 
+import httpx
 import pytest
 
 from app.answer_schema import answer_schema
-from app.ollama_client import LocalModelBadResponse
-from app.resume_schemas import ParsedResume
+from app.ollama_client import LocalModelAnswerCutOff, LocalModelBadResponse
+from app.resume_schemas import (
+    DESCRIPTION_MAX_LENGTH,
+    EVIDENCE_MAX_LENGTH,
+    EXPERIENCE_EVIDENCE_MAX_LENGTH,
+    EXPERIENCE_SKILLS_MAX_COUNT,
+    SKILLS_MAX_COUNT,
+    SUMMARY_MAX_LENGTH,
+    ParsedResume,
+)
 from app.resume_service import ResumeService
 from tests.conftest import FakeOllama, ollama_answer
 
@@ -85,3 +94,43 @@ async def test_only_the_prompt_limit_of_the_text_is_sent(make_client) -> None:
     await service.parse(RESUME_TEXT + "\n" + "x" * 5_000)
 
     assert len(fake.requests[0]["messages"][1]["content"]) < 2_100
+
+
+async def test_an_answer_cut_off_at_the_output_limit_is_not_repaired(make_client) -> None:
+    cut_off = httpx.Response(
+        200,
+        json={"model": "qwen3:4b", "message": {"role": "assistant", "content": '{"fullName": "Ay'}, "done_reason": "length"},
+    )
+    fake = FakeOllama(cut_off)
+    service = ResumeService(make_client(fake), max_prompt_characters=12_000)
+
+    with pytest.raises(LocalModelAnswerCutOff):
+        await service.parse(RESUME_TEXT)
+
+    assert len(fake.requests) == 1
+
+
+def test_overlong_text_and_lists_are_shortened_instead_of_rejected() -> None:
+    experience = json.loads(model_output())["experiences"][0] | {
+        "description": "Ödeme servisleri geliştirdim. " * 100,
+        "evidence": "Backend Developer - Acme " * 40,
+        "skills": [f"Skill {index}" for index in range(30)],
+    }
+    skills = [{"name": f"Skill {index}", "category": "technical", "evidence": "C# " * 200, "confidence": 0.9} for index in range(60)]
+
+    resume = ParsedResume.model_validate_json(model_output(summary="Özet. " * 400, experiences=[experience], skills=skills))
+
+    assert len(resume.summary) <= SUMMARY_MAX_LENGTH
+    assert len(resume.experiences[0].description) <= DESCRIPTION_MAX_LENGTH
+    assert resume.experiences[0].description.endswith("geliştirdim.")
+    assert len(resume.experiences[0].evidence) <= EXPERIENCE_EVIDENCE_MAX_LENGTH
+    assert len(resume.experiences[0].skills) == EXPERIENCE_SKILLS_MAX_COUNT
+    assert len(resume.skills) == SKILLS_MAX_COUNT
+    assert len(resume.skills[0].evidence) <= EVIDENCE_MAX_LENGTH
+
+
+def test_the_answer_schema_tells_the_model_the_limits() -> None:
+    schema = answer_schema(ParsedResume)
+
+    assert schema["properties"]["skills"]["maxItems"] == SKILLS_MAX_COUNT
+    assert schema["$defs"]["ResumeSkill"]["properties"]["evidence"]["anyOf"][0]["maxLength"] == EVIDENCE_MAX_LENGTH

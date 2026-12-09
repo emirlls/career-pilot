@@ -2,8 +2,8 @@
   "datasets": {
     "resume": {
       "file": "resume_cases.jsonl",
-      "version": "1",
-      "description": "Short Turkish and English resumes (one with an injected instruction) with the expected name, skills, languages, certifications and entry counts.",
+      "version": "2",
+      "description": "Short Turkish and English resumes (one with an injected instruction) and one long, real-length resume, with the expected name, skills, languages, certifications and entry counts.",
       "labelledBy": "manual",
       "synthetic": true,
       "containsPersonalData": false

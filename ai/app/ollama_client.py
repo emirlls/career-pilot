@@ -39,6 +39,10 @@ class LocalModelBadResponse(LocalModelError):
     status_code = 502
 
 
+class LocalModelAnswerCutOff(LocalModelBadResponse):
+    """A JSON answer stopped at the output limit: it cannot be valid, and asking again would only hit the limit again."""
+
+
 def strip_thinking(content: str) -> str:
     """Removes reasoning blocks some models emit even with thinking disabled."""
     without_blocks = THINK_BLOCK.sub("", content)
@@ -110,6 +114,8 @@ class OllamaClient:
             payload["format"] = json_schema
 
         data = await self._post("/api/chat", payload)
+        if json_schema is not None and data.get("done_reason") == "length":
+            raise LocalModelAnswerCutOff("Local model answer reached the output limit")
         message = data.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str):
