@@ -58,6 +58,7 @@ public static class CareerPilotHttpStatusCodes
         [ExceptionCodes.ResumeParse.InvalidState] = HttpStatusCode.Conflict,
         [ExceptionCodes.Job.InvalidState] = HttpStatusCode.Conflict,
         [ExceptionCodes.JobApplication.InvalidStage] = HttpStatusCode.Conflict,
+        [ExceptionCodes.JobApplication.AlreadyApplied] = HttpStatusCode.Conflict,
         [ExceptionCodes.Consent.OutdatedVersion] = HttpStatusCode.Conflict,
         [ExceptionCodes.MyAccount.LastCompanyOwner] = HttpStatusCode.Conflict,
         [ExceptionCodes.JobMatch.InvalidState] = HttpStatusCode.Conflict,

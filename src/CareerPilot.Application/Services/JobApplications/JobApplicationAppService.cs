@@ -5,8 +5,14 @@ using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.JobApplications;
 using CareerPilot.Entities.JobApplications;
+using CareerPilot.Entities.Jobs;
+using CareerPilot.Enums;
+using CareerPilot.Managers.Documents;
+using CareerPilot.Managers.Talent;
+using CareerPilot.Models.Documents;
 using CareerPilot.Permissions.JobApplications;
 using CareerPilot.Profiles.JobApplications;
+using CareerPilot.Repositories.Documents;
 using CareerPilot.Repositories.JobApplications;
 using CareerPilot.Repositories.Jobs;
 using Microsoft.AspNetCore.Authorization;
@@ -21,16 +27,28 @@ public class JobApplicationAppService : CareerPilotAppService, IJobApplicationAp
 {
     private readonly IJobApplicationRepository _jobApplicationRepository;
     private readonly IJobRepository _jobRepository;
+    private readonly IResumeDocumentRepository _resumeDocumentRepository;
+    private readonly IResumeParseRepository _resumeParseRepository;
+    private readonly ResumeDocumentManager _resumeDocumentManager;
+    private readonly JobApplicantManager _jobApplicantManager;
     private readonly JobApplicationMapper _jobApplicationMapper;
 
     public JobApplicationAppService(
         IJobApplicationRepository jobApplicationRepository,
         IJobRepository jobRepository,
+        IResumeDocumentRepository resumeDocumentRepository,
+        IResumeParseRepository resumeParseRepository,
+        ResumeDocumentManager resumeDocumentManager,
+        JobApplicantManager jobApplicantManager,
         JobApplicationMapper jobApplicationMapper
     )
     {
         _jobApplicationRepository = jobApplicationRepository;
         _jobRepository = jobRepository;
+        _resumeDocumentRepository = resumeDocumentRepository;
+        _resumeParseRepository = resumeParseRepository;
+        _resumeDocumentManager = resumeDocumentManager;
+        _jobApplicantManager = jobApplicantManager;
         _jobApplicationMapper = jobApplicationMapper;
     }
 
@@ -121,6 +139,93 @@ public class JobApplicationAppService : CareerPilotAppService, IJobApplicationAp
     {
         var application = await GetOwnedAsync(id, cancellationToken);
         await _jobApplicationRepository.DeleteAsync(application, autoSave: true, cancellationToken);
+    }
+
+    /// <remarks>Personal records live in the host scope, whatever company the request selects.</remarks>
+    [Authorize(JobApplicationPermissions.Manage)]
+    public async Task<JobApplicationDto> ApplyAsync(Guid jobId, JobApplyDto input, CancellationToken cancellationToken = default)
+    {
+        if (!input.ShareResume)
+        {
+            throw new BusinessException(ExceptionCodes.JobApplication.ResumeSharingConsentRequired);
+        }
+
+        var userId = CurrentUser.GetId();
+        var job = await _jobRepository.FindPublishedAcrossTenantsAsync(jobId, Clock.Now, cancellationToken)
+                  ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
+
+        using (CurrentTenant.Change(null))
+        {
+            if (await _jobApplicationRepository.FindOwnedByJobAsync(userId, job.Id, cancellationToken) is not null)
+            {
+                throw new BusinessException(ExceptionCodes.JobApplication.AlreadyApplied);
+            }
+
+            var file = await GetApprovedResumeFileAsync(input.ResumeDocumentId, userId, cancellationToken);
+            await using (file.Content)
+            using (CurrentTenant.Change(job.TenantId))
+            {
+                await _jobApplicantManager.AddAsync(job, userId, GetApplicantName(), CurrentUser.Email, file.FileName, file.Content, cancellationToken);
+            }
+
+            var application = CreateApplication(job, userId);
+            await _jobApplicationRepository.InsertAsync(application, autoSave: true, cancellationToken);
+            return _jobApplicationMapper.ToDto(application);
+        }
+    }
+
+    [Authorize(JobApplicationPermissions.Default)]
+    public async Task<JobApplicationDto?> FindByJobAsync(Guid jobId, CancellationToken cancellationToken = default)
+    {
+        using (CurrentTenant.Change(null))
+        {
+            var application = await _jobApplicationRepository.FindOwnedByJobAsync(CurrentUser.GetId(), jobId, cancellationToken);
+            return application is null ? null : _jobApplicationMapper.ToDto(application);
+        }
+    }
+
+    private async Task<ResumeDocumentFile> GetApprovedResumeFileAsync(
+        Guid resumeDocumentId,
+        Guid userId,
+        CancellationToken cancellationToken
+    )
+    {
+        var document = await _resumeDocumentRepository.FindOwnedAsync(resumeDocumentId, userId, cancellationToken)
+                       ?? throw new BusinessException(ExceptionCodes.ResumeDocument.NotFound);
+        var parses = await _resumeParseRepository.GetOwnedListByDocumentAsync(document.Id, userId, cancellationToken);
+        if (!parses.Any(p => p.Status == ResumeParseStatus.Approved))
+        {
+            throw new BusinessException(ExceptionCodes.JobApplication.ApprovedResumeRequired);
+        }
+
+        return await _resumeDocumentManager.GetFileAsync(document, cancellationToken);
+    }
+
+    private JobApplication CreateApplication(Job job, Guid userId)
+    {
+        var now = Clock.Now;
+        var application = new JobApplication(
+            GuidGenerator.Create(),
+            GuidGenerator.Create(),
+            userId,
+            job.Id,
+            job.Title,
+            job.CompanyName,
+            JobApplicationConstants.CareerPilotSource,
+            jobUrl: null,
+            notes: null,
+            appliedAt: now,
+            followUpAt: null,
+            now
+        );
+        application.ChangeStage(GuidGenerator.Create(), ApplicationStage.Applied, now, note: null);
+        return application;
+    }
+
+    private string GetApplicantName()
+    {
+        var fullName = $"{CurrentUser.Name} {CurrentUser.SurName}".Trim();
+        return string.IsNullOrWhiteSpace(fullName) ? CurrentUser.UserName ?? CurrentUser.GetId().ToString() : fullName;
     }
 
     private async Task<JobApplication> GetOwnedAsync(Guid id, CancellationToken cancellationToken)

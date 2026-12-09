@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using CareerPilot.Entities.Jobs;
+using CareerPilot.Enums;
 using CareerPilot.Managers.Matching;
 using CareerPilot.Repositories.CareerNotes;
 using CareerPilot.Repositories.Interviews;
@@ -32,6 +33,19 @@ public class JobManager : DomainService
         _careerNoteRepository = careerNoteRepository;
         _interviewPracticeRepository = interviewPracticeRepository;
         _pipelineEntryRepository = pipelineEntryRepository;
+    }
+
+    /// <summary>Closes the published jobs of the current company, so they leave the public list (company deletion).</summary>
+    public async Task CloseCompanyJobsAsync(CancellationToken cancellationToken = default)
+    {
+        var jobs = await _jobRepository.GetListAsync(
+            j => j.TenantId != null && j.Status == JobStatus.Published, cancellationToken: cancellationToken);
+        foreach (var job in jobs)
+        {
+            job.Close();
+        }
+
+        await _jobRepository.UpdateManyAsync(jobs, autoSave: true, cancellationToken);
     }
 
     public async Task DeleteAsync(Job job, CancellationToken cancellationToken = default)

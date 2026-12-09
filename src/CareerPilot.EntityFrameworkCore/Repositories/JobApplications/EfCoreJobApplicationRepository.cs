@@ -59,6 +59,13 @@ public class EfCoreJobApplicationRepository
         return await (await GetQueryableAsync()).LongCountAsync(a => a.UserId == userId, GetCancellationToken(cancellationToken));
     }
 
+    public async Task<JobApplication?> FindOwnedByJobAsync(Guid userId, Guid jobId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails()
+            .FirstOrDefaultAsync(a => a.UserId == userId && a.JobId == jobId, GetCancellationToken(cancellationToken));
+    }
+
     public async Task<List<JobApplication>> GetAllOwnedAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await (await GetQueryableAsync())

@@ -48,4 +48,10 @@ public interface ICandidateRepository : IRepository<Candidate, Guid>
         CancellationToken cancellationToken = default);
 
     Task<Candidate?> FindAcrossTenantsAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>The current company's candidate created when the user applied to one of its postings.</summary>
+    Task<Candidate?> FindByApplicantAsync(Guid applicantUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Candidates linked to the user in every company; the caller decides which data filters apply.</summary>
+    Task<List<Candidate>> GetListByApplicantAsync(Guid applicantUserId, CancellationToken cancellationToken = default);
 }

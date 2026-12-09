@@ -23,6 +23,14 @@ public interface IJobRepository : IRepository<Job, Guid>
 
     Task<long> GetCompanyCountAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Published company jobs of every company that are still open at <paramref name="now"/>, newest first.</summary>
+    Task<List<Job>> GetPublishedListAcrossTenantsAsync(DateTime now, int skipCount, int maxResultCount, CancellationToken cancellationToken = default);
+
+    Task<long> GetPublishedCountAcrossTenantsAsync(DateTime now, CancellationToken cancellationToken = default);
+
+    /// <summary>The job if it is a published company job still open at <paramref name="now"/>, whatever its company.</summary>
+    Task<Job?> FindPublishedAcrossTenantsAsync(Guid id, DateTime now, CancellationToken cancellationToken = default);
+
     /// <summary>Every personal job of the user; the caller decides which data filters apply.</summary>
     Task<List<Job>> GetAllPersonalAsync(Guid ownerUserId, CancellationToken cancellationToken = default);
 

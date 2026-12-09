@@ -77,6 +77,48 @@ public class EfCoreJobRepository : EfCoreRepository<ICareerPilotDbContext, Job, 
         return (await GetQueryableAsync()).Where(j => j.TenantId != null);
     }
 
+    public async Task<List<Job>> GetPublishedListAcrossTenantsAsync(
+        DateTime now,
+        int skipCount,
+        int maxResultCount,
+        CancellationToken cancellationToken = default
+    )
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetPublishedQueryableAsync(now))
+                .OrderByDescending(j => j.PublishedAt)
+                .ThenByDescending(j => j.CreationTime)
+                .Skip(skipCount)
+                .Take(maxResultCount)
+                .ToListAsync(GetCancellationToken(cancellationToken));
+        }
+    }
+
+    public async Task<long> GetPublishedCountAcrossTenantsAsync(DateTime now, CancellationToken cancellationToken = default)
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetPublishedQueryableAsync(now)).LongCountAsync(GetCancellationToken(cancellationToken));
+        }
+    }
+
+    public async Task<Job?> FindPublishedAcrossTenantsAsync(Guid id, DateTime now, CancellationToken cancellationToken = default)
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            return await (await GetPublishedQueryableAsync(now))
+                .FirstOrDefaultAsync(j => j.Id == id, GetCancellationToken(cancellationToken));
+        }
+    }
+
+    /// <summary>Call with the multi-tenant data filter disabled.</summary>
+    private async Task<IQueryable<Job>> GetPublishedQueryableAsync(DateTime now)
+    {
+        return (await GetQueryableAsync())
+            .Where(j => j.TenantId != null && j.Status == JobStatus.Published && (j.ClosingAt == null || j.ClosingAt > now));
+    }
+
     public async Task<List<Job>> GetAllPersonalAsync(Guid ownerUserId, CancellationToken cancellationToken = default)
     {
         return await (await GetPersonalQueryableAsync(ownerUserId)).ToListAsync(GetCancellationToken(cancellationToken));

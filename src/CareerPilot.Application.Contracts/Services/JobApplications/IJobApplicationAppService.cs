@@ -20,4 +20,13 @@ public interface IJobApplicationAppService : IApplicationService
     Task<JobApplicationDto> ChangeStageAsync(Guid id, JobApplicationStageChangeDto input, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Applies to a company's published posting: a copy of the chosen resume goes to the company, which finds the
+    /// applicant in the posting's pipeline, and the user gets an application record to follow it.
+    /// </summary>
+    Task<JobApplicationDto> ApplyAsync(Guid jobId, JobApplyDto input, CancellationToken cancellationToken = default);
+
+    /// <summary>The user's application to the given job; <c>null</c> when there is none.</summary>
+    Task<JobApplicationDto?> FindByJobAsync(Guid jobId, CancellationToken cancellationToken = default);
 }

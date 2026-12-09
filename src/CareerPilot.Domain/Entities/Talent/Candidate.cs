@@ -14,8 +14,9 @@ namespace CareerPilot.Entities.Talent;
 
 /// <summary>
 /// A candidate in one company's talent pool. The record and everything under it (resume copies, notes, pipeline,
-/// evaluations) belong to that company tenant only; it is never linked to or shared with another company or with
-/// a user's personal account.
+/// evaluations) belong to that company tenant only and are never shared with another company. A candidate who
+/// applied to a posting is linked to the applicant's account (<see cref="ApplicantUserId"/>) only to recognise them
+/// when they apply again; the link goes when the applicant deletes their personal data, the company's copy stays.
 /// </summary>
 public class Candidate : FullAuditedAggregateRoot<Guid>, IMultiTenant
 {
@@ -35,6 +36,9 @@ public class Candidate : FullAuditedAggregateRoot<Guid>, IMultiTenant
 
     /// <summary>The latest approved resume version: the one search and matching use.</summary>
     public Guid? CurrentResumeId { get; private set; }
+
+    /// <summary>The account of a candidate who applied to a posting; empty for candidates the company added.</summary>
+    public Guid? ApplicantUserId { get; private set; }
 
     protected Candidate()
     {
@@ -108,6 +112,16 @@ public class Candidate : FullAuditedAggregateRoot<Guid>, IMultiTenant
         }
 
         Status = CandidateStatus.Active;
+    }
+
+    public void LinkApplicant(Guid userId)
+    {
+        ApplicantUserId = Check.NotDefaultOrNull<Guid>(userId, nameof(userId));
+    }
+
+    public void UnlinkApplicant()
+    {
+        ApplicantUserId = null;
     }
 
     public void UseResume(Guid resumeId)
