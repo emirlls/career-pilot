@@ -83,7 +83,7 @@ def test_a_resume_is_returned_in_the_camel_case_contract(api) -> None:
     assert response.status_code == 200
     body = response.json()
     assert set(body) == {"model", "promptVersion", "extractedText", "parsedResume"}
-    assert body["promptVersion"] == "resume-parse-v8"
+    assert body["promptVersion"] == "resume-parse-v9"
     assert body["extractedText"].startswith("Ayşe Yılmaz")
     assert body["parsedResume"]["experiences"][0]["isCurrent"] is True
     assert body["parsedResume"]["skills"][0]["name"] == "C#"
@@ -96,7 +96,7 @@ def test_the_overview_of_a_resume_comes_with_its_text_and_without_its_history(ap
 
     assert response.status_code == 200
     body = response.json()
-    assert body["promptVersion"] == "resume-parse-v8"
+    assert body["promptVersion"] == "resume-parse-v9"
     assert body["extractedText"].startswith("Ayşe Yılmaz")
     assert body["parsedResume"]["skills"][0]["name"] == "C#"
     assert body["parsedResume"]["experiences"] == []
