@@ -1,4 +1,5 @@
 import json
+import os
 
 import httpx
 import pytest
@@ -134,6 +135,22 @@ async def test_a_full_parse_reads_the_overview_then_the_history(make_client) -> 
     ]
 
 
+async def test_both_stages_send_the_resume_before_their_own_rules(make_client) -> None:
+    # The runtime reuses its reading of a shared beginning, so the second stage does not read the resume again.
+    service, fake = service_with(make_client, overview_output(), history_output())
+
+    await service.parse(RESUME_TEXT)
+
+    overview, history = (request["messages"] for request in fake.requests)
+    assert overview[0] == history[0]
+    shared = os.path.commonprefix([overview[1]["content"], history[1]["content"]])
+    resume = json.dumps(RESUME_TEXT, ensure_ascii=False)
+    assert resume in shared
+    resume_end = overview[1]["content"].index(resume) + len(resume)
+    assert "skills" in overview[1]["content"][resume_end:]
+    assert "experiences" in history[1]["content"][resume_end:]
+
+
 async def test_dates_the_model_writes_differently_are_corrected_instead_of_rejected(make_client) -> None:
     experiences = [
         {"company": "Acme", "title": "Backend Developer", "startDate": "2024-07-01", "endDate": "2026-11-30",
@@ -197,7 +214,8 @@ async def test_only_the_prompt_limit_of_the_text_is_sent(make_client) -> None:
 
     await service.parse_overview(RESUME_TEXT + "\n" + "x" * 5_000)
 
-    assert len(fake.requests[0]["messages"][1]["content"]) < 2_100
+    content = fake.requests[0]["messages"][1]["content"]
+    assert "x" * 1_500 in content and "x" * 2_000 not in content
 
 
 async def test_an_answer_cut_off_at_the_output_limit_is_not_repaired(make_client) -> None:
