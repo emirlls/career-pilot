@@ -74,7 +74,7 @@ public class AiTaskProcessor : ITransientDependency
     public async Task<bool> ProcessNextAsync(CancellationToken cancellationToken = default)
     {
         // The item is claimed only once the model is free, so a queued item stays pending.
-        await using var slot = await _localModelGate.EnterAsync(cancellationToken);
+        await using var slot = await _localModelGate.EnterAsync(LocalModelPriority.Interactive, cancellationToken);
         var aiTask = await ClaimNextAsync(cancellationToken);
         if (aiTask is null)
         {
