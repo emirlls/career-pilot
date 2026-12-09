@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from app.ollama_client import (
+    LocalModelAnswerCutOff,
     LocalModelBadResponse,
     LocalModelTimeout,
     LocalModelUnavailable,
@@ -123,3 +124,23 @@ async def test_embeddings_use_the_embedding_model_with_a_small_context(make_clie
 async def test_an_embedding_answer_without_vectors_is_a_bad_response(make_client) -> None:
     with pytest.raises(LocalModelBadResponse):
         await make_client(FakeOllama(httpx.Response(200, json={"embeddings": "x"}))).embed(["a"])
+
+
+def ollama_cut_off_answer(content: str) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={"model": "qwen3:4b", "message": {"role": "assistant", "content": content}, "done_reason": "length"},
+    )
+
+
+async def test_a_structured_answer_cut_off_at_the_output_limit_is_reported(make_client) -> None:
+    client = make_client(FakeOllama(ollama_cut_off_answer('{"fullName": "Ay')))
+
+    with pytest.raises(LocalModelAnswerCutOff):
+        await client.chat([{"role": "user", "content": "x"}], temperature=0, json_schema={"type": "object"})
+
+
+async def test_a_plain_answer_cut_off_at_the_output_limit_is_still_returned(make_client) -> None:
+    client = make_client(FakeOllama(ollama_cut_off_answer("Uzun bir yanıtın başı")))
+
+    assert await client.chat([{"role": "user", "content": "x"}], temperature=0) == "Uzun bir yanıtın başı"

@@ -1,6 +1,43 @@
-from typing import Literal
+from collections.abc import Callable
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
+# Output limits. A local model on CPU writes a few tokens a second and stops at its output limit, so a long resume
+# copied out in full is cut off and fails. The schema tells the model these limits; text or lists that still run
+# over are shortened (at a sentence or word end, so evidence stays a quote of the resume) instead of rejected.
+SUMMARY_MAX_LENGTH = 600
+DESCRIPTION_MAX_LENGTH = 600
+EVIDENCE_MAX_LENGTH = 120
+EXPERIENCE_EVIDENCE_MAX_LENGTH = 200
+EXPERIENCE_SKILLS_MAX_COUNT = 10
+SKILLS_MAX_COUNT = 40
+
+
+def _shorten(limit: int) -> Callable[[Any], Any]:
+    def shorten(value: Any) -> Any:
+        if not isinstance(value, str) or len(value) <= limit:
+            return value
+        head = value[:limit]
+        sentence_end = head.rfind(".")
+        if sentence_end > 0:
+            return head[: sentence_end + 1]
+        word_end = head.rfind(" ")
+        return (head[:word_end] if word_end > 0 else head).rstrip()
+
+    return shorten
+
+
+def _first(count: int) -> Callable[[Any], Any]:
+    return lambda value: value[:count] if isinstance(value, list) else value
+
+
+def _limited_text(limit: int) -> Any:
+    return Annotated[str, BeforeValidator(_shorten(limit)), Field(max_length=limit)]
+
+
+def _limited_list(item: type, count: int) -> Any:
+    return Annotated[list[item], BeforeValidator(_first(count)), Field(max_length=count)]
 
 
 def to_camel_case(value: str) -> str:
@@ -18,9 +55,9 @@ class ResumeExperience(ResumeModel):
     start_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
     end_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
     is_current: bool = False
-    description: str | None = Field(default=None, max_length=4_000)
-    skills: list[str] = Field(default_factory=list, max_length=50)
-    evidence: str | None = Field(default=None, max_length=1_000)
+    description: _limited_text(DESCRIPTION_MAX_LENGTH) | None = None
+    skills: _limited_list(str, EXPERIENCE_SKILLS_MAX_COUNT) = Field(default_factory=list)
+    evidence: _limited_text(EXPERIENCE_EVIDENCE_MAX_LENGTH) | None = None
 
     @model_validator(mode="after")
     def validate_date_range(self) -> "ResumeExperience":
@@ -37,7 +74,7 @@ class ResumeEducation(ResumeModel):
     field: str | None = Field(default=None, max_length=200)
     start_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
     end_date: str | None = Field(default=None, pattern=r"^\d{4}(-(0[1-9]|1[0-2]))?$")
-    evidence: str | None = Field(default=None, max_length=1_000)
+    evidence: _limited_text(EVIDENCE_MAX_LENGTH) | None = None
 
     @model_validator(mode="after")
     def validate_date_range(self) -> "ResumeEducation":
@@ -49,24 +86,24 @@ class ResumeEducation(ResumeModel):
 class ResumeSkill(ResumeModel):
     name: str = Field(min_length=1, max_length=100)
     category: Literal["technical", "language", "tool", "other"]
-    evidence: str | None = Field(default=None, max_length=1_000)
+    evidence: _limited_text(EVIDENCE_MAX_LENGTH) | None = None
     confidence: float = Field(ge=0, le=1)
 
 
 class ResumeLanguage(ResumeModel):
     name: str = Field(min_length=1, max_length=100)
     level: str | None = Field(default=None, max_length=100)
-    evidence: str | None = Field(default=None, max_length=1_000)
+    evidence: _limited_text(EVIDENCE_MAX_LENGTH) | None = None
 
 
 class ParsedResume(ResumeModel):
     full_name: str | None = Field(default=None, max_length=200)
     headline: str | None = Field(default=None, max_length=300)
-    summary: str | None = Field(default=None, max_length=4_000)
+    summary: _limited_text(SUMMARY_MAX_LENGTH) | None = None
     location: str | None = Field(default=None, max_length=200)
     experiences: list[ResumeExperience] = Field(default_factory=list, max_length=100)
     education: list[ResumeEducation] = Field(default_factory=list, max_length=100)
-    skills: list[ResumeSkill] = Field(default_factory=list, max_length=100)
+    skills: _limited_list(ResumeSkill, SKILLS_MAX_COUNT) = Field(default_factory=list)
     languages: list[ResumeLanguage] = Field(default_factory=list, max_length=50)
     certifications: list[str] = Field(default_factory=list, max_length=100)
 

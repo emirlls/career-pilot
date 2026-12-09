@@ -14,7 +14,7 @@ public class ModelQueueTests : CareerPilotApplicationTestBase
     {
         var document = await UploadResumeAsync();
         var parse = await ResumeParseAppService.CreateAsync(document.Id);
-        var slot = await GetRequiredService<LocalModelGate>().EnterAsync();
+        var slot = await GetRequiredService<LocalModelGate>().EnterAsync(LocalModelPriority.Interactive);
 
         var processing = Task.Run(() => ResumeParseProcessor.ProcessNextAsync());
         await Task.Delay(200);
