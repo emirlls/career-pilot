@@ -47,6 +47,21 @@ public class EfCoreJobMatchRepository : EfCoreRepository<ICareerPilotDbContext, 
             .LongCountAsync(GetCancellationToken(cancellationToken));
     }
 
+    public async Task<List<JobMatch>> GetReusableAsync(
+        Guid userId,
+        Guid jobId,
+        Guid resumeParseId,
+        string scoringVersion,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await (await GetQueryableAsync())
+            .Where(m => m.UserId == userId && m.JobId == jobId && m.ResumeParseId == resumeParseId
+                        && m.ScoringVersion == scoringVersion && m.Status != JobMatchStatus.Failed)
+            .OrderByDescending(m => m.CreationTime)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
     public async Task<JobMatch?> FindNextDueAsync(DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default)
     {
         return await (await GetQueryableAsync())

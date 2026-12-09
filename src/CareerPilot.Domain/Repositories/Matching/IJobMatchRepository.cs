@@ -22,6 +22,15 @@ public interface IJobMatchRepository : IRepository<JobMatch, Guid>
 
     Task<long> GetOwnedCountAsync(Guid userId, Guid? jobId, Guid? resumeDocumentId, CancellationToken cancellationToken = default);
 
+    /// <summary>The user's matches of a job with one resume analysis that did not fail, newest first.</summary>
+    Task<List<JobMatch>> GetReusableAsync(
+        Guid userId,
+        Guid jobId,
+        Guid resumeParseId,
+        string scoringVersion,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>Returns the oldest match that is due (pending and past its next attempt time) or stuck in processing.</summary>
     Task<JobMatch?> FindNextDueAsync(DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default);
 
