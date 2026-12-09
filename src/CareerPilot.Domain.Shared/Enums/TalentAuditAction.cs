@@ -21,5 +21,8 @@ public enum TalentAuditAction
     Searched = 16,
 
     /// <summary>A user applied to a published posting; the actor is the applicant.</summary>
-    Applied = 17
+    Applied = 17,
+
+    /// <summary>The candidates of a posting's pipeline were scored against its requirements.</summary>
+    Scored = 18
 }

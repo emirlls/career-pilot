@@ -16,4 +16,9 @@ public record MatchJob(
     string? Location,
     JobWorkMode WorkMode,
     EmploymentType EmploymentType
-);
+)
+{
+    /// <summary>Whether there is anything to compare a resume with: skills, languages or a minimum experience.</summary>
+    public bool HasRequirements =>
+        RequiredSkills.Count + PreferredSkills.Count + LanguageRequirements.Count > 0 || MinimumExperienceYears is not null;
+}

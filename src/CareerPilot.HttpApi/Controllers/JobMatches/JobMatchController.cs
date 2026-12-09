@@ -30,6 +30,12 @@ public class JobMatchController : CareerPilotController, IJobMatchAppService
     public async Task<JobMatchDto> CreatePersonalAsync(Guid jobId, JobMatchCreateDto input, CancellationToken cancellationToken = default)
         => await _jobMatchAppService.CreatePersonalAsync(jobId, input, cancellationToken);
 
+    /// <summary>Queues a match against a published job, or returns the earlier one for the same resume and requirements.</summary>
+    [HttpPost("jobs/published/{jobId:guid}/matches")]
+    [Authorize(JobMatchPermissions.Create)]
+    public async Task<JobMatchDto> CreatePublishedAsync(Guid jobId, JobMatchCreateDto input, CancellationToken cancellationToken = default)
+        => await _jobMatchAppService.CreatePublishedAsync(jobId, input, cancellationToken);
+
     [HttpGet("job-matches/{id:guid}")]
     [Authorize(JobMatchPermissions.Default)]
     public async Task<JobMatchDto> GetAsync(Guid id, CancellationToken cancellationToken = default)

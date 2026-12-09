@@ -48,6 +48,27 @@ public class MailSendLimiter : ISingletonDependency
         _logger = logger;
     }
 
+    /// <summary>
+    /// Counts a mail that a signed-in member with the right permission sends to someone else (an invitation) against the
+    /// site's daily quota only: an owner inviting a team must not wait out the per-user cooldown.
+    /// </summary>
+    public bool TryAcquireSiteQuota(string kind)
+    {
+        var siteKey = $"{KeyPrefix}:all:{_clock.Now:yyyyMMdd}";
+        lock (_sync)
+        {
+            var siteCount = _cache.Get<int>(siteKey);
+            if (siteCount >= _options.PerDay)
+            {
+                _logger.LogWarning("Skipped a {Kind} mail: the daily limit of {Limit} mails for the whole site is reached.", kind, _options.PerDay);
+                return false;
+            }
+
+            _cache.Set(siteKey, siteCount + 1, TimeSpan.FromDays(2));
+            return true;
+        }
+    }
+
     public bool TryAcquire(string kind, Guid userId)
     {
         var day = _clock.Now.ToString("yyyyMMdd");

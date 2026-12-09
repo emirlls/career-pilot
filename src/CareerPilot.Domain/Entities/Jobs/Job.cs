@@ -63,6 +63,38 @@ public class Job : FullAuditedAggregateRoot<Guid>, IMultiTenant
             minimumExperienceYears, maximumExperienceYears, location, workMode, employmentType, closingAt, sourceUrl);
     }
 
+    /// <summary>
+    /// A company draft with the content of this personal job, which stays as it is. The draft is edited and published
+    /// like any company job; the copy is never linked back to the personal one.
+    /// </summary>
+    /// <param name="companyName">The company's own name for the posting; <c>null</c> keeps the copied one.</param>
+    public Job CopyToCompany(Guid id, Guid tenantId, string? companyName)
+    {
+        if (!IsPersonal)
+        {
+            throw new BusinessException(ExceptionCodes.Job.InvalidState);
+        }
+
+        return new Job(
+            id,
+            Check.NotDefaultOrNull<Guid>(tenantId, nameof(tenantId)),
+            ownerUserId: null,
+            Title,
+            string.IsNullOrWhiteSpace(companyName) ? CompanyName : companyName,
+            Description,
+            RequiredSkillsJson,
+            PreferredSkillsJson,
+            LanguageRequirementsJson,
+            MinimumExperienceYears,
+            MaximumExperienceYears,
+            Location,
+            WorkMode,
+            EmploymentType,
+            ClosingAt,
+            SourceUrl
+        );
+    }
+
     public void Update(
         string title,
         string companyName,

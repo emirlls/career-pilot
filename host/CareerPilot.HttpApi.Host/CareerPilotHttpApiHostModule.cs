@@ -348,6 +348,7 @@ public class CareerPilotHttpApiHostModule : AbpModule
             app.RootUrl = configuration["App:ClientUrl"];
             app.Urls[AccountUrlNames.PasswordReset] = "reset-password";
             app.Urls[CareerPilotAccountEmailer.EmailConfirmationUrlName] = "confirm-email";
+            app.Urls[CompanyInvitationMailer.AcceptUrlName] = "company/join";
         });
 
         Configure<AbpVirtualFileSystemOptions>(options => options.FileSets.AddEmbedded<CareerPilotHttpApiHostModule>(ApplicationName));

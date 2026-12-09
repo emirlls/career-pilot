@@ -78,6 +78,12 @@ public class JobController : CareerPilotController, IJobAppService
     public async Task<JobDto> CreateCompanyAsync(JobSaveDto input, CancellationToken cancellationToken = default)
         => await _jobAppService.CreateCompanyAsync(input, cancellationToken);
 
+    /// <summary>Creates a draft posting in the current company from one of the user's own saved jobs.</summary>
+    [HttpPost("jobs/company/from-personal/{personalJobId:guid}")]
+    [Authorize(JobPermissions.ManageCompany)]
+    public async Task<JobDto> CopyPersonalToCompanyAsync(Guid personalJobId, CancellationToken cancellationToken = default)
+        => await _jobAppService.CopyPersonalToCompanyAsync(personalJobId, cancellationToken);
+
     [HttpPut("jobs/company/{id:guid}")]
     [Authorize(JobPermissions.ManageCompany)]
     public async Task<JobDto> UpdateCompanyAsync(Guid id, JobSaveDto input, CancellationToken cancellationToken = default)

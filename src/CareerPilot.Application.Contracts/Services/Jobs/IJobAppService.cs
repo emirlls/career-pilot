@@ -30,6 +30,9 @@ public interface IJobAppService : IApplicationService
 
     Task<JobDto> CreateCompanyAsync(JobSaveDto input, CancellationToken cancellationToken = default);
 
+    /// <summary>A draft of the current company with the content of one of the user's own saved jobs.</summary>
+    Task<JobDto> CopyPersonalToCompanyAsync(Guid personalJobId, CancellationToken cancellationToken = default);
+
     Task<JobDto> UpdateCompanyAsync(Guid id, JobSaveDto input, CancellationToken cancellationToken = default);
 
     Task<JobDto> PublishCompanyAsync(Guid id, CancellationToken cancellationToken = default);

@@ -30,6 +30,45 @@ public class JobTests
     }
 
     [Fact]
+    public void A_personal_job_becomes_a_company_draft_with_the_same_content()
+    {
+        var personal = NewJob(tenantId: null);
+        var tenantId = Guid.NewGuid();
+
+        var draft = personal.CopyToCompany(Guid.NewGuid(), tenantId, "Leylek Teknoloji");
+
+        draft.Id.ShouldNotBe(personal.Id);
+        draft.TenantId.ShouldBe(tenantId);
+        draft.OwnerUserId.ShouldBeNull();
+        draft.Status.ShouldBe(JobStatus.Draft);
+        draft.CompanyName.ShouldBe("Leylek Teknoloji");
+        draft.Title.ShouldBe(personal.Title);
+        draft.Description.ShouldBe(personal.Description);
+        draft.RequiredSkillsJson.ShouldBe(personal.RequiredSkillsJson);
+        draft.MinimumExperienceYears.ShouldBe(personal.MinimumExperienceYears);
+        draft.MaximumExperienceYears.ShouldBe(personal.MaximumExperienceYears);
+        draft.Location.ShouldBe(personal.Location);
+        draft.WorkMode.ShouldBe(personal.WorkMode);
+        draft.EmploymentType.ShouldBe(personal.EmploymentType);
+        personal.TenantId.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_copy_without_a_company_name_keeps_the_posting_company()
+    {
+        var draft = NewJob(tenantId: null).CopyToCompany(Guid.NewGuid(), Guid.NewGuid(), companyName: null);
+
+        draft.CompanyName.ShouldBe("Acme");
+    }
+
+    [Fact]
+    public void Only_a_personal_job_can_be_copied_to_a_company()
+    {
+        Should.Throw<BusinessException>(() => NewJob(Guid.NewGuid()).CopyToCompany(Guid.NewGuid(), Guid.NewGuid(), "Leylek"))
+            .Code.ShouldBe(ExceptionCodes.Job.InvalidState);
+    }
+
+    [Fact]
     public void A_personal_job_is_saved_and_cannot_be_published()
     {
         var job = NewJob(tenantId: null);

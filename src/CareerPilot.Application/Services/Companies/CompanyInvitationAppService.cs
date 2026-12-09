@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using CareerPilot.Companies;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.Companies;
 using CareerPilot.Enums;
@@ -25,6 +26,7 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
 {
     private readonly ICompanyInvitationRepository _companyInvitationRepository;
     private readonly CompanyInvitationManager _companyInvitationManager;
+    private readonly CompanyInvitationIssuer _companyInvitationIssuer;
     private readonly CompanyMembershipManager _companyMembershipManager;
     private readonly ITenantRepository _tenantRepository;
     private readonly IIdentityUserRepository _identityUserRepository;
@@ -34,6 +36,7 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
     public CompanyInvitationAppService(
         ICompanyInvitationRepository companyInvitationRepository,
         CompanyInvitationManager companyInvitationManager,
+        CompanyInvitationIssuer companyInvitationIssuer,
         CompanyMembershipManager companyMembershipManager,
         ITenantRepository tenantRepository,
         IIdentityUserRepository identityUserRepository,
@@ -43,6 +46,7 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
     {
         _companyInvitationRepository = companyInvitationRepository;
         _companyInvitationManager = companyInvitationManager;
+        _companyInvitationIssuer = companyInvitationIssuer;
         _companyMembershipManager = companyMembershipManager;
         _tenantRepository = tenantRepository;
         _identityUserRepository = identityUserRepository;
@@ -56,15 +60,8 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
         var tenantId = GetRequiredTenantId();
         await _companyMembershipManager.EnsureOwnerAsync(CurrentUser.GetId(), cancellationToken);
 
-        var created = await _companyInvitationManager.CreateAsync(
-            tenantId,
-            input.Email,
-            input.Role,
-            input.ValidityHours ?? CompanyInvitationConstants.DefaultValidityHours,
-            cancellationToken
-        );
-
-        return _companyMapper.ToDto(created.Invitation, created.Token);
+        return await _companyInvitationIssuer.IssueAsync(
+            tenantId, CurrentTenant.Name, input.Email, input.Role, input.ValidityHours, cancellationToken);
     }
 
     [Authorize(CompanyPermissions.Provision)]
@@ -73,22 +70,13 @@ public class CompanyInvitationAppService : CareerPilotAppService, ICompanyInvita
         CancellationToken cancellationToken = default
     )
     {
-        if (await _tenantRepository.FindAsync(input.TenantId, includeDetails: false, cancellationToken) is null)
-        {
-            throw new BusinessException(ExceptionCodes.CompanyInvitation.TenantNotFound);
-        }
+        var tenant = await _tenantRepository.FindAsync(input.TenantId, includeDetails: false, cancellationToken)
+                     ?? throw new BusinessException(ExceptionCodes.CompanyInvitation.TenantNotFound);
 
-        using (CurrentTenant.Change(input.TenantId))
+        using (CurrentTenant.Change(tenant.Id, tenant.Name))
         {
-            var created = await _companyInvitationManager.CreateAsync(
-                input.TenantId,
-                input.Email,
-                CompanyRole.Owner,
-                input.ValidityHours ?? CompanyInvitationConstants.DefaultValidityHours,
-                cancellationToken
-            );
-
-            return _companyMapper.ToDto(created.Invitation, created.Token);
+            return await _companyInvitationIssuer.IssueAsync(
+                tenant.Id, tenant.Name, input.Email, CompanyRole.Owner, input.ValidityHours, cancellationToken);
         }
     }
 

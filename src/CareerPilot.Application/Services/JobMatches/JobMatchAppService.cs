@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CareerPilot.Constants;
 using CareerPilot.Dtos.JobMatches;
 using CareerPilot.Entities.Documents;
+using CareerPilot.Entities.Jobs;
 using CareerPilot.Entities.Matching;
 using CareerPilot.Enums;
 using CareerPilot.Managers.Consents;
@@ -64,38 +65,27 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
 
         var job = await _jobRepository.FindPersonalAsync(jobId, userId, cancellationToken)
                   ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
-        var matchJob = _jobMatchMapper.ToMatchJob(job);
-        if (matchJob.RequiredSkills.Count == 0
-            && matchJob.PreferredSkills.Count == 0
-            && matchJob.LanguageRequirements.Count == 0
-            && matchJob.MinimumExperienceYears is null)
-        {
-            throw new BusinessException(ExceptionCodes.JobMatch.JobHasNoRequirements);
-        }
+        var request = await PrepareAsync(userId, job, input.ResumeDocumentId, cancellationToken);
 
-        var document = await FindResumeAsync(userId, input.ResumeDocumentId, cancellationToken);
-        var parse = (await _resumeParseRepository.GetOwnedListByDocumentAsync(document.Id, userId, cancellationToken))
-                    .FirstOrDefault(p => p.Status == ResumeParseStatus.Approved);
-        var resume = _resumeParseMapper.DeserializeResult(parse?.ParsedResultJson)
-                     ?? throw new BusinessException(ExceptionCodes.JobMatch.ResumeNotApproved);
+        return _jobMatchMapper.ToDto(await QueueAsync(job.TenantId, userId, job.Id, request, cancellationToken));
+    }
 
-        var profile = await _individualProfileRepository.FindByUserIdAsync(userId, includeDetails: false, cancellationToken);
+    [Authorize(JobMatchPermissions.Create)]
+    public async Task<JobMatchDto> CreatePublishedAsync(Guid jobId, JobMatchCreateDto input, CancellationToken cancellationToken = default)
+    {
+        var userId = CurrentUser.GetId();
+        await _consentManager.EnsureGrantedAsync(userId, ConsentType.AiProcessing, cancellationToken);
 
-        // A snapshot without personal attributes: later edits of the resume, profile or job do not change this match.
-        var snapshot = new JobMatchInput(_jobMatchMapper.ToCandidate(resume, profile), matchJob, Clock.Now);
-        var match = new JobMatch(
-            GuidGenerator.Create(),
-            job.TenantId,
-            userId,
-            job.Id,
-            document.Id,
-            parse!.Id,
-            _jobMatchMapper.SerializeInput(snapshot),
-            Clock.Now
-        );
+        var job = await _jobRepository.FindPublishedAcrossTenantsAsync(jobId, Clock.Now, cancellationToken)
+                  ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
+        var request = await PrepareAsync(userId, job, input.ResumeDocumentId, cancellationToken);
 
-        await _jobMatchRepository.InsertAsync(match, autoSave: true, cancellationToken);
-        return _jobMatchMapper.ToDto(match);
+        var earlier = (await _jobMatchRepository.GetReusableAsync(
+                userId, job.Id, request.ResumeParseId, JobMatchConstants.ScoringVersion, cancellationToken))
+            .FirstOrDefault(m => _jobMatchMapper.HasSameInput(m, request.Input));
+
+        // The match is the user's own data, kept outside the company: TenantId stays empty.
+        return _jobMatchMapper.ToDto(earlier ?? await QueueAsync(null, userId, job.Id, request, cancellationToken));
     }
 
     [Authorize(JobMatchPermissions.Default)]
@@ -121,6 +111,45 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
         await _jobMatchRepository.DeleteAsync(await GetOwnedAsync(id, cancellationToken), autoSave: true, cancellationToken);
     }
 
+    /// <summary>
+    /// Checks the job has requirements and the resume an approved analysis, and takes the snapshot the match scores:
+    /// without personal attributes, so later edits of the resume, profile or job do not change a queued match.
+    /// </summary>
+    private async Task<MatchRequest> PrepareAsync(Guid userId, Job job, Guid? resumeDocumentId, CancellationToken cancellationToken)
+    {
+        var matchJob = _jobMatchMapper.ToMatchJob(job);
+        if (!matchJob.HasRequirements)
+        {
+            throw new BusinessException(ExceptionCodes.JobMatch.JobHasNoRequirements);
+        }
+
+        var document = await FindResumeAsync(userId, resumeDocumentId, cancellationToken);
+        var parse = (await _resumeParseRepository.GetOwnedListByDocumentAsync(document.Id, userId, cancellationToken))
+                    .FirstOrDefault(p => p.Status == ResumeParseStatus.Approved);
+        var resume = _resumeParseMapper.DeserializeResult(parse?.ParsedResultJson)
+                     ?? throw new BusinessException(ExceptionCodes.JobMatch.ResumeNotApproved);
+
+        var profile = await _individualProfileRepository.FindByUserIdAsync(userId, includeDetails: false, cancellationToken);
+        var input = new JobMatchInput(_jobMatchMapper.ToCandidate(resume, profile), matchJob, Clock.Now);
+        return new MatchRequest(document.Id, parse!.Id, input);
+    }
+
+    private async Task<JobMatch> QueueAsync(Guid? tenantId, Guid userId, Guid jobId, MatchRequest request, CancellationToken cancellationToken)
+    {
+        var match = new JobMatch(
+            GuidGenerator.Create(),
+            tenantId,
+            userId,
+            jobId,
+            request.ResumeDocumentId,
+            request.ResumeParseId,
+            _jobMatchMapper.SerializeInput(request.Input),
+            Clock.Now
+        );
+
+        return await _jobMatchRepository.InsertAsync(match, autoSave: true, cancellationToken);
+    }
+
     private async Task<ResumeDocument> FindResumeAsync(Guid userId, Guid? resumeDocumentId, CancellationToken cancellationToken)
     {
         var document = resumeDocumentId.HasValue
@@ -135,4 +164,6 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
         return await _jobMatchRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)
                ?? throw new BusinessException(ExceptionCodes.JobMatch.NotFound);
     }
+
+    private sealed record MatchRequest(Guid ResumeDocumentId, Guid ResumeParseId, JobMatchInput Input);
 }

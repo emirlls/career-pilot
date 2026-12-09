@@ -38,6 +38,7 @@ public static class DatabaseConstants
         public const string PipelineEntries = "candidate_pipeline_entries";
         public const string PipelineStageChanges = "candidate_pipeline_stage_changes";
         public const string CandidateEvaluations = "candidate_evaluations";
+        public const string CandidateFitScores = "candidate_fit_scores";
         public const string TalentAuditEntries = "talent_audit_entries";
     }
 

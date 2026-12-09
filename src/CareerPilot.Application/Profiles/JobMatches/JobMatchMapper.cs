@@ -56,6 +56,17 @@ public class JobMatchMapper : ITransientDependency
 
     public JobMatchInput? DeserializeInput(string json) => Deserialize<JobMatchInput>(json);
 
+    /// <summary>
+    /// Whether the match compared the same candidate with the same requirements. The reference date is left out:
+    /// a match does not go stale only because time passed.
+    /// </summary>
+    public bool HasSameInput(JobMatch match, JobMatchInput input)
+    {
+        var stored = DeserializeInput(match.InputJson);
+        return stored is not null
+               && SerializeInput(stored with { ReferenceDate = default }) == SerializeInput(input with { ReferenceDate = default });
+    }
+
     public string SerializeReport(JobMatchReport report) => JsonSerializer.Serialize(report, JsonSerializerOptionsProvider.Web);
 
     public JobMatchDto ToDto(JobMatch match)
