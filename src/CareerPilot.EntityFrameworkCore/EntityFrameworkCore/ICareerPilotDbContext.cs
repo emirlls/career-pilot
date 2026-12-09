@@ -42,5 +42,6 @@ public interface ICareerPilotDbContext : IEfCoreDbContext
     DbSet<CandidateNote> CandidateNotes { get; }
     DbSet<PipelineEntry> PipelineEntries { get; }
     DbSet<CandidateEvaluation> CandidateEvaluations { get; }
+    DbSet<CandidateFitScore> CandidateFitScores { get; }
     DbSet<TalentAuditEntry> TalentAuditEntries { get; }
 }

@@ -28,6 +28,9 @@ public static class TalentConstants
     public const int MaxRating = 5;
     public const int CriteriaJsonMaxLength = 16_000;
 
+    /// <summary>A stored fit score: the explained comparison and what limits it, as JSON.</summary>
+    public const int FitScoreResultJsonMaxLength = JobMatchConstants.ResultJsonMaxLength;
+
     public const int AuditDetailsMaxLength = 1_000;
     public const int AuditActionMaxLength = 32;
 

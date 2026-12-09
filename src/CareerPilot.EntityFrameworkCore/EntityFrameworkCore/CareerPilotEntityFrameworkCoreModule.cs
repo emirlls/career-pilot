@@ -59,6 +59,7 @@ public class CareerPilotEntityFrameworkCoreModule : AbpModule
             options.AddRepository<CandidateNote, EfCoreCandidateNoteRepository>();
             options.AddRepository<PipelineEntry, EfCorePipelineEntryRepository>();
             options.AddRepository<CandidateEvaluation, EfCoreCandidateEvaluationRepository>();
+            options.AddRepository<CandidateFitScore, EfCoreCandidateFitScoreRepository>();
             options.AddRepository<TalentAuditEntry, EfCoreTalentAuditEntryRepository>();
         });
     }

@@ -60,7 +60,7 @@ public class TalentSearchAppService : CareerPilotAppService, ITalentSearchAppSer
             EmploymentType: default);
 
         return await SearchAsync(
-            actor, HasCriteria(criteria) ? criteria : null, input.Text, input.Tag, input.IncludeArchived, candidateIds: null,
+            actor, criteria.HasRequirements ? criteria : null, input.Text, input.Tag, input.IncludeArchived, candidateIds: null,
             input.SkipCount, input.MaxResultCount, cancellationToken);
     }
 
@@ -71,7 +71,7 @@ public class TalentSearchAppService : CareerPilotAppService, ITalentSearchAppSer
         var job = await _jobRepository.FindCompanyAsync(jobId, cancellationToken)
                   ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
         var criteria = _jobMatchMapper.ToMatchJob(job);
-        if (!HasCriteria(criteria))
+        if (!criteria.HasRequirements)
         {
             throw new BusinessException(ExceptionCodes.TalentSearch.JobHasNoCriteria);
         }
@@ -117,12 +117,6 @@ public class TalentSearchAppService : CareerPilotAppService, ITalentSearchAppSer
             truncated,
             outcome.TextMode,
             outcome.SemanticMatchingUsed);
-    }
-
-    private static bool HasCriteria(MatchJob criteria)
-    {
-        return criteria.RequiredSkills.Count + criteria.PreferredSkills.Count + criteria.LanguageRequirements.Count > 0
-               || criteria.MinimumExperienceYears is not null;
     }
 
     private static IReadOnlyList<string> Clean(IEnumerable<string>? values)

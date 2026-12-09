@@ -1894,6 +1894,95 @@ namespace CareerPilot.Migrations
                     b.ToTable("candidate_evaluations", "career_pilot");
                 });
 
+            modelBuilder.Entity("CareerPilot.Entities.Talent.CandidateFitScore", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<Guid>("CandidateResumeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_resume_id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_time");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("CriteriaHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("criteria_hash");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<int?>("OverallScore")
+                        .HasColumnType("integer")
+                        .HasColumnName("overall_score");
+
+                    b.Property<Guid>("PipelineEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pipeline_entry_id");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasMaxLength(262144)
+                        .HasColumnType("character varying(262144)")
+                        .HasColumnName("result_json");
+
+                    b.Property<DateTime>("ScoredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scored_at");
+
+                    b.Property<string>("ScoringVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("scoring_version");
+
+                    b.Property<bool>("SemanticMatchingUsed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("semantic_matching_used");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_candidate_fit_scores");
+
+                    b.HasIndex("JobId")
+                        .HasDatabaseName("ix_candidate_fit_scores_job_id");
+
+                    b.HasIndex("PipelineEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_candidate_fit_scores_pipeline_entry_id");
+
+                    b.ToTable("candidate_fit_scores", "career_pilot");
+                });
+
             modelBuilder.Entity("CareerPilot.Entities.Talent.CandidateNote", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4059,6 +4148,16 @@ namespace CareerPilot.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_candidate_evaluations_candidate_pipeline_entries_pipeline_e~");
+                });
+
+            modelBuilder.Entity("CareerPilot.Entities.Talent.CandidateFitScore", b =>
+                {
+                    b.HasOne("CareerPilot.Entities.Talent.PipelineEntry", null)
+                        .WithMany()
+                        .HasForeignKey("PipelineEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_fit_scores_candidate_pipeline_entries_pipeline_en~");
                 });
 
             modelBuilder.Entity("CareerPilot.Entities.Talent.CandidateNote", b =>

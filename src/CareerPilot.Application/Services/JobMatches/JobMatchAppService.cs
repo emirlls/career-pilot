@@ -65,10 +65,7 @@ public class JobMatchAppService : CareerPilotAppService, IJobMatchAppService
         var job = await _jobRepository.FindPersonalAsync(jobId, userId, cancellationToken)
                   ?? throw new BusinessException(ExceptionCodes.Job.NotFound);
         var matchJob = _jobMatchMapper.ToMatchJob(job);
-        if (matchJob.RequiredSkills.Count == 0
-            && matchJob.PreferredSkills.Count == 0
-            && matchJob.LanguageRequirements.Count == 0
-            && matchJob.MinimumExperienceYears is null)
+        if (!matchJob.HasRequirements)
         {
             throw new BusinessException(ExceptionCodes.JobMatch.JobHasNoRequirements);
         }

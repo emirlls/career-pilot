@@ -72,6 +72,7 @@ public class CareerPilotHttpApiHostDbContext :
     public DbSet<CandidateNote> CandidateNotes { get; set; } = default!;
     public DbSet<PipelineEntry> PipelineEntries { get; set; } = default!;
     public DbSet<CandidateEvaluation> CandidateEvaluations { get; set; } = default!;
+    public DbSet<CandidateFitScore> CandidateFitScores { get; set; } = default!;
     public DbSet<TalentAuditEntry> TalentAuditEntries { get; set; } = default!;
 
     // Identity
