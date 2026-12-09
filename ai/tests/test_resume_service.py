@@ -129,6 +129,23 @@ def test_overlong_text_and_lists_are_shortened_instead_of_rejected() -> None:
     assert len(resume.skills[0].evidence) <= EVIDENCE_MAX_LENGTH
 
 
+def test_a_spoken_language_listed_as_a_skill_is_kept_only_in_languages() -> None:
+    skills = [
+        {"name": "Python", "category": "language", "evidence": "Python", "confidence": 0.9},
+        {"name": "İngilizce (C1)", "category": "language", "evidence": "İngilizce C1", "confidence": 0.9},
+        {"name": "almanca", "category": "other", "evidence": "Almanca A2", "confidence": 0.6},
+    ]
+    languages = [
+        {"name": "İngilizce", "level": "C1", "evidence": "İngilizce C1"},
+        {"name": "Almanca", "level": "A2", "evidence": "Almanca A2"},
+    ]
+
+    resume = ParsedResume.model_validate_json(model_output(skills=skills, languages=languages))
+
+    assert [skill.name for skill in resume.skills] == ["Python"]
+    assert [language.name for language in resume.languages] == ["İngilizce", "Almanca"]
+
+
 def test_the_answer_schema_tells_the_model_the_limits() -> None:
     schema = answer_schema(ParsedResume)
 
