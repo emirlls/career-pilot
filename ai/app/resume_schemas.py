@@ -1,3 +1,5 @@
+import re
+import unicodedata
 from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
@@ -107,12 +109,26 @@ class ParsedResume(ResumeModel):
     languages: list[ResumeLanguage] = Field(default_factory=list, max_length=50)
     certifications: list[str] = Field(default_factory=list, max_length=100)
 
+    @model_validator(mode="after")
+    def keep_spoken_languages_out_of_skills(self) -> "ParsedResume":
+        # The model sometimes lists a spoken language ("İngilizce") as a skill as well; it belongs in languages only.
+        spoken = {_language_key(language.name) for language in self.languages}
+        self.skills = [skill for skill in self.skills if _language_key(skill.name) not in spoken]
+        return self
+
 
 class ParsedResumeResponse(ResumeModel):
     model: str
     prompt_version: str
     extracted_text: str
     parsed_resume: ParsedResume
+
+
+def _language_key(name: str) -> str:
+    """A language name without its level, case or accents: "İngilizce (C1)" and "ingilizce" are the same key."""
+    without_level = re.sub(r"\(.*?\)", "", name)
+    letters = unicodedata.normalize("NFKD", without_level.casefold())
+    return "".join(char for char in letters if not unicodedata.combining(char)).strip()
 
 
 def _date_range_is_invalid(start_date: str | None, end_date: str | None) -> bool:

@@ -11,7 +11,7 @@ from app.ollama_client import LocalModelBadResponse, OllamaClient
 from app.resume_grounding import ground_resume
 from app.resume_schemas import ParsedResume
 
-PROMPT_VERSION = "resume-parse-v6"
+PROMPT_VERSION = "resume-parse-v7"
 MAX_RESULT_CHARACTERS = 100_000
 
 SYSTEM_PROMPT = """You extract factual career information from a resume and answer with JSON only.
@@ -28,7 +28,8 @@ Rules:
 - Every evidence value is a short phrase of at most ten words, copied word for word from the resume.
 - Keep the answer short: an experience description is at most three sentences of that job's own text, the summary
   at most three sentences; list at most 10 skills per experience and the 40 most relevant skills overall.
-- Skill category is one of: technical, language, tool, other. Confidence is between 0 and 1."""
+- Skill category is one of: technical, language (a programming language), tool, other. Spoken languages such as
+  English or Türkçe go only in languages, never in skills. Confidence is between 0 and 1."""
 
 REPAIR_PROMPT = """Your previous answer was not valid for the required JSON schema ({error}).
 Answer again with only the corrected JSON object for the same resume."""
