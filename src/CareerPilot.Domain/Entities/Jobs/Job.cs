@@ -59,7 +59,7 @@ public class Job : FullAuditedAggregateRoot<Guid>, IMultiTenant
         TenantId = tenantId;
         OwnerUserId = tenantId is null ? Check.NotDefaultOrNull<Guid>(ownerUserId, nameof(ownerUserId)) : null;
         Status = tenantId is null ? JobStatus.Saved : JobStatus.Draft;
-        Update(title, companyName, description, requiredSkillsJson, preferredSkillsJson, languageRequirementsJson,
+        SetContent(title, companyName, description, requiredSkillsJson, preferredSkillsJson, languageRequirementsJson,
             minimumExperienceYears, maximumExperienceYears, location, workMode, employmentType, closingAt, sourceUrl);
     }
 
@@ -95,7 +95,42 @@ public class Job : FullAuditedAggregateRoot<Guid>, IMultiTenant
         );
     }
 
+    /// <summary>
+    /// Corrects the job. A published job stays published and must keep a closing date that has not passed, as when it
+    /// was published; a closed job is final.
+    /// </summary>
     public void Update(
+        string title,
+        string companyName,
+        string description,
+        string requiredSkillsJson,
+        string preferredSkillsJson,
+        string languageRequirementsJson,
+        int? minimumExperienceYears,
+        int? maximumExperienceYears,
+        string? location,
+        JobWorkMode workMode,
+        EmploymentType employmentType,
+        DateTime? closingAt,
+        string? sourceUrl,
+        DateTime now
+    )
+    {
+        if (Status == JobStatus.Closed)
+        {
+            throw new BusinessException(ExceptionCodes.Job.InvalidState);
+        }
+
+        if (Status == JobStatus.Published)
+        {
+            EnsureOpenOn(closingAt, now);
+        }
+
+        SetContent(title, companyName, description, requiredSkillsJson, preferredSkillsJson, languageRequirementsJson,
+            minimumExperienceYears, maximumExperienceYears, location, workMode, employmentType, closingAt, sourceUrl);
+    }
+
+    private void SetContent(
         string title,
         string companyName,
         string description,
@@ -111,11 +146,6 @@ public class Job : FullAuditedAggregateRoot<Guid>, IMultiTenant
         string? sourceUrl
     )
     {
-        if (Status is JobStatus.Published or JobStatus.Closed)
-        {
-            throw new BusinessException(ExceptionCodes.Job.InvalidState);
-        }
-
         if (!IsValidExperienceRange(minimumExperienceYears, maximumExperienceYears)
             || !Enum.IsDefined(workMode)
             || !Enum.IsDefined(employmentType))
@@ -141,11 +171,12 @@ public class Job : FullAuditedAggregateRoot<Guid>, IMultiTenant
 
     public void Publish(DateTime now)
     {
-        if (IsPersonal || Status != JobStatus.Draft || ClosingAt <= now)
+        if (IsPersonal || Status != JobStatus.Draft)
         {
             throw new BusinessException(ExceptionCodes.Job.InvalidState);
         }
 
+        EnsureOpenOn(ClosingAt, now);
         Status = JobStatus.Published;
         PublishedAt = now;
     }
@@ -158,6 +189,15 @@ public class Job : FullAuditedAggregateRoot<Guid>, IMultiTenant
         }
 
         Status = JobStatus.Closed;
+    }
+
+    /// <summary>A published job takes applications until its closing date, so that date cannot have passed.</summary>
+    private static void EnsureOpenOn(DateTime? closingAt, DateTime now)
+    {
+        if (closingAt <= now)
+        {
+            throw new BusinessException(ExceptionCodes.Job.ClosingDatePassed);
+        }
     }
 
     private static bool IsValidExperienceRange(int? minimum, int? maximum)

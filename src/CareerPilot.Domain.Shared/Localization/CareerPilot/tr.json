@@ -79,6 +79,7 @@
     "CareerPilot:Job:002": "İş ilanı bilgileri geçersiz.",
     "CareerPilot:Job:003": "İş ilanı mevcut durumunda değiştirilemez.",
     "CareerPilot:Job:004": "Şirket iş ilanı için şirket bağlamı gerekli.",
+    "CareerPilot:Job:005": "Yayındaki bir ilanın son başvuru tarihi geçmiş bir tarih olamaz. Bugün ya da ileri bir tarih seç veya alanı boş bırak.",
     "CareerPilot:JobMatch:001": "İş eşleştirmesi bulunamadı.",
     "CareerPilot:JobMatch:002": "İş eşleştirmesi mevcut durumunda işlenemez.",
     "CareerPilot:JobMatch:003": "İş eşleştirme girdisi geçersiz.",

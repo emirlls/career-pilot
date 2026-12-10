@@ -75,6 +75,23 @@ public class PublishedJobTests : TalentTestBase
     }
 
     [Fact]
+    public async Task A_published_posting_is_corrected_in_place_and_stays_open()
+    {
+        var job = await WithinCompanyAsync(CompanyA, TestUsers.Ayse, async () =>
+        {
+            var created = await JobAppService.CreateCompanyAsync(Posting("Backend Developr"));
+            await JobAppService.PublishCompanyAsync(created.Id);
+
+            var corrected = await JobAppService.UpdateCompanyAsync(created.Id, Posting("Backend Developer"));
+            corrected.Status.ShouldBe(JobStatus.Published);
+            return corrected;
+        });
+
+        await AsUserAsync(TestUsers.Can, async () =>
+            (await JobAppService.GetPublishedAsync(job.Id)).Title.ShouldBe("Backend Developer"));
+    }
+
+    [Fact]
     public async Task A_deleted_company_takes_its_postings_off_the_list()
     {
         var job = await WithinCompanyAsync(CompanyA, TestUsers.Ayse, async () =>

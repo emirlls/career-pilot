@@ -78,15 +78,64 @@ public class JobTests
     }
 
     [Fact]
-    public void A_published_job_cannot_be_edited()
+    public void A_published_job_can_be_corrected_and_stays_published()
     {
         var job = NewJob(Guid.NewGuid());
         job.Publish(Now);
 
-        Should.Throw<BusinessException>(() => job.Update(
-                "x", "y", "z", "[]", "[]", "[]", null, null, null, JobWorkMode.Remote, EmploymentType.Contract, null, null))
+        UpdateTitle(job, "Kıdemli .NET Developer", closingAt: Now.AddDays(10));
+
+        job.Title.ShouldBe("Kıdemli .NET Developer");
+        job.ClosingAt.ShouldBe(Now.AddDays(10));
+        job.Status.ShouldBe(JobStatus.Published);
+        job.PublishedAt.ShouldBe(Now);
+    }
+
+    [Fact]
+    public void A_published_job_cannot_be_given_a_closing_date_that_has_passed()
+    {
+        var job = NewJob(Guid.NewGuid());
+        job.Publish(Now);
+
+        Should.Throw<BusinessException>(() => UpdateTitle(job, "x", closingAt: Now))
+            .Code.ShouldBe(ExceptionCodes.Job.ClosingDatePassed);
+        job.Title.ShouldBe(".NET Developer");
+    }
+
+    [Fact]
+    public void A_job_whose_closing_date_has_passed_cannot_be_published()
+    {
+        var job = NewJob(Guid.NewGuid());
+        UpdateTitle(job, "x", closingAt: Now.AddDays(-1));
+
+        Should.Throw<BusinessException>(() => job.Publish(Now)).Code.ShouldBe(ExceptionCodes.Job.ClosingDatePassed);
+        job.Status.ShouldBe(JobStatus.Draft);
+    }
+
+    [Fact]
+    public void A_draft_can_keep_a_closing_date_that_has_passed_until_it_is_published()
+    {
+        var job = NewJob(Guid.NewGuid());
+
+        UpdateTitle(job, "x", closingAt: Now.AddDays(-1));
+
+        job.ClosingAt.ShouldBe(Now.AddDays(-1));
+    }
+
+    [Fact]
+    public void A_closed_job_cannot_be_edited()
+    {
+        var job = NewJob(Guid.NewGuid());
+        job.Publish(Now);
+        job.Close();
+
+        Should.Throw<BusinessException>(() => UpdateTitle(job, "x"))
             .Code.ShouldBe(ExceptionCodes.Job.InvalidState);
     }
+
+    private static void UpdateTitle(Job job, string title, DateTime? closingAt = null) => job.Update(
+        title, "Acme", "ABP ve PostgreSQL", "[]", "[]", "[]", null, null, null, JobWorkMode.Remote, EmploymentType.Contract,
+        closingAt, null, Now);
 
     [Theory]
     [InlineData(5, 2)]

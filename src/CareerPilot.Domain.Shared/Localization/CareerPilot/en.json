@@ -79,6 +79,7 @@
     "CareerPilot:Job:002": "The job details are invalid.",
     "CareerPilot:Job:003": "The job cannot be changed in its current state.",
     "CareerPilot:Job:004": "A company context is required for company jobs.",
+    "CareerPilot:Job:005": "A published job cannot have a closing date that has passed. Choose today or a later date, or leave it empty.",
     "CareerPilot:JobMatch:001": "The job match was not found.",
     "CareerPilot:JobMatch:002": "The job match cannot be processed in its current state.",
     "CareerPilot:JobMatch:003": "The job match input is invalid.",

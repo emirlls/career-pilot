@@ -208,7 +208,8 @@ public class JobAppService : CareerPilotAppService, IJobAppService
             input.WorkMode,
             input.EmploymentType,
             input.ClosingAt,
-            input.SourceUrl
+            input.SourceUrl,
+            Clock.Now
         );
         await _jobRepository.UpdateAsync(job, autoSave: true, cancellationToken);
 
