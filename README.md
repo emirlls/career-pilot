@@ -6,8 +6,6 @@ Live: **https://careerpilot.com.tr**
 
 This repository contains the **ABP backend** and the **local AI service**. The web client lives in a separate repository: [career-pilot-ui](https://github.com/emirlls/career-pilot-ui).
 
-![Match report](docs/screenshots/match-report.png)
-
 ## What it does
 
 **For job seekers**
@@ -26,14 +24,6 @@ This repository contains the **ABP backend** and the **local AI service**. The w
 **Platform**
 - Versioned privacy and AI-processing consents, account deactivation and personal data deletion (KVKK).
 - Live updates over Server-Sent Events when long-running AI work finishes.
-
-| Resume analysis | Fit score on a published job |
-|---|---|
-| ![Resume analysis](docs/screenshots/resume-analysis.png) | ![Fit score on a published job](docs/screenshots/opening-fit-score.png) |
-| **Career assistant (RAG)** | **Company pipeline with AI scores** |
-| ![Career assistant](docs/screenshots/career-assistant.png) | ![Company pipeline](docs/screenshots/company-pipeline.png) |
-
-![Suggested candidates for a job](docs/screenshots/suggested-candidates.png)
 
 ## Architecture
 
