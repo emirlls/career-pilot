@@ -80,6 +80,7 @@ public static class ExceptionCodes
         public const string InvalidInput = $"{CodePrefix}002";
         public const string InvalidState = $"{CodePrefix}003";
         public const string TenantRequired = $"{CodePrefix}004";
+        public const string ClosingDatePassed = $"{CodePrefix}005";
     }
 
     public static class JobApplication
