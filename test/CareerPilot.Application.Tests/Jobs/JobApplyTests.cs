@@ -51,6 +51,7 @@ public class JobApplyTests : CareerPilotApplicationTestBase
 
             var applied = await JobApplicationAppService.ApplyAsync(job.Id, new JobApplyDto(document.Id, ShareResume: true));
             (await JobApplicationAppService.FindByJobAsync(job.Id)).ShouldNotBeNull().Id.ShouldBe(applied.Id);
+            (await JobApplicationAppService.GetListAsync(new JobApplicationListInput())).Items.ShouldHaveSingleItem().Id.ShouldBe(applied.Id);
             (await Should.ThrowAsync<BusinessException>(
                     JobApplicationAppService.ApplyAsync(job.Id, new JobApplyDto(document.Id, ShareResume: true))))
                 .Code.ShouldBe(ExceptionCodes.JobApplication.AlreadyApplied);
